@@ -5491,7 +5491,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatincAidCMD.menu(InteractionDialogAPI dialog, MarketAPI market)` :239
 - `ThreatincAidCMD.deliver(InteractionDialogAPI dialog, MarketAPI market, String commodityId, int tier)` :305
 
-## ThreatincMarketCMD (1219 lines)
+## ThreatincMarketCMD (1254 lines)
 - `ThreatincMarketCMD.execute(String ruleId, com.fs.starfarer.api.campaign.InteractionDialogAPI dialog, List<com.fs.starfarer.api.util.Misc.Token> params, Map<String, com.fs.starfarer.api.campaign.rules.MemoryAPI> memoryMap)` :92 - Custom command dispatch.
 - `ThreatincMarketCMD.isThreatTarget()` :118
 - `ThreatincMarketCMD.waiveAtrocity()` :123
@@ -5501,34 +5501,35 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatincMarketCMD.reach()` :201 - How far from the world a swarm fleet is a defender the menu lists and Engage can reach:
 - `ThreatincMarketCMD.getInteractionTargetForFIDPI()` :213 - Vanilla's defender pick, taken from threatDefenders for Threat targets:
 - `ThreatincMarketCMD.gateOnDefenders(boolean withText)` :261 - Writes the final state of Engage, raid and bombardment from the swarm fleets defending the world (threatDefenders), not from vanilla's fleet-AI reading of them.
-- `ThreatincMarketCMD.showDefenses(boolean withText)` :387 - The military options of a Threat colony:
-- `ThreatincMarketCMD.engage()` :419 - Backstop on vanilla's engage:
-- `ThreatincMarketCMD.groundOps()` :433 - The ground-operations menu:
-- `ThreatincMarketCMD.marinesToLand(float share)` :581 - Marines a share of the hold lands:
-- `ThreatincMarketCMD.armsToLand(ThreatGroundFronts.GroundFront front, int landing)` :593 - Heavy armaments that go down with a landing of this many marines:
-- `ThreatincMarketCMD.transferLabel(ThreatGroundFronts.GroundFront front, int marines, String which)` :603 - "Transfer all marines (1,200) and 1,200 heavy armaments to the front";
-- `ThreatincMarketCMD.gateLanding(String id, int marines, int minMarines)` :611 - A landing option's state:
-- `ThreatincMarketCMD.groundDeploy(float share)` :624 - The landing, of all (share 1) or half the marines aboard with the armaments they need (#armsToLand).
-- `ThreatincMarketCMD.groundPush()` :662
-- `ThreatincMarketCMD.groundEntrench()` :675
-- `ThreatincMarketCMD.groundResupply(float share)` :687 - All (share 1) or half the marines aboard go down to the front, with the armaments the army then needs (#armsToLand).
-- `ThreatincMarketCMD.groundWithdraw()` :711
-- `ThreatincMarketCMD.tacticalFuel()` :737 - Fuel a day of tactical bombardment by the player's fleet costs:
-- `ThreatincMarketCMD.bombardBonus()` :743 - Vanilla's specialised fleet bombardment capability:
-- `ThreatincMarketCMD.saturationPour()` :748 - Fuel a day of saturation pours:
-- `ThreatincMarketCMD.saturationFuel(float pour)` :754 - What that day costs from the tanks:
-- `ThreatincMarketCMD.pct(float fraction)` :763
-- `ThreatincMarketCMD.bombardReady()` :768 - Whether the player's fleet may organize a bombardment now (the once-a-day lock).
-- `ThreatincMarketCMD.bombardMenu()` :781 - The bombardment menu (docs/suppression-balance.md v2):
-- `ThreatincMarketCMD.bombardTactical()` :846 - Over a hive the tactical bombardment is the strata day (#strataBombardPrompt);
-- `ThreatincMarketCMD.strataBombardMenu()` :860 - The bombardment menu over a hive (phase D, docs/strata-are-the-threat.md 6, v3 docs/suppression-balance.md 10):
-- `ThreatincMarketCMD.satBombPrompt()` :923 - THE SAT BOMB over a hive (the user, 2026-10-27, docs/suppression-balance.md 10):
-- `ThreatincMarketCMD.strataBombardPrompt()` :958
-- `ThreatincMarketCMD.gateConfirm(boolean fuelEnough)` :994 - The confirm's state, set after its shape:
-- `ThreatincMarketCMD.bombardSaturation()` :1013 - A day of saturation bombardment, before it is flown (docs/suppression-balance.md v2 section 4):
-- `ThreatincMarketCMD.bombardConfirm()` :1028
-- `ThreatincMarketCMD.bombardDay(boolean saturation)` :1068 - One day of the player's bombardment (docs/suppression-balance.md v2):
-- `ThreatincMarketCMD.countAtrocity()` :1204 - Vanilla's atrocity bookkeeping, once a campaign rather than once a day:
+- `ThreatincMarketCMD.showDefenses(boolean withText)` :391 - The military options of a Threat colony:
+- `ThreatincMarketCMD.addAboveGoBack(String label, String id)` :427 - Slots an option in above "Go back", the last option vanilla's showDefenses adds, by rebuilding the panel from its saved list less that last entry - never by removeOption followed by addOption.
+- `ThreatincMarketCMD.engage()` :454 - Backstop on vanilla's engage:
+- `ThreatincMarketCMD.groundOps()` :468 - The ground-operations menu:
+- `ThreatincMarketCMD.marinesToLand(float share)` :616 - Marines a share of the hold lands:
+- `ThreatincMarketCMD.armsToLand(ThreatGroundFronts.GroundFront front, int landing)` :628 - Heavy armaments that go down with a landing of this many marines:
+- `ThreatincMarketCMD.transferLabel(ThreatGroundFronts.GroundFront front, int marines, String which)` :638 - "Transfer all marines (1,200) and 1,200 heavy armaments to the front";
+- `ThreatincMarketCMD.gateLanding(String id, int marines, int minMarines)` :646 - A landing option's state:
+- `ThreatincMarketCMD.groundDeploy(float share)` :659 - The landing, of all (share 1) or half the marines aboard with the armaments they need (#armsToLand).
+- `ThreatincMarketCMD.groundPush()` :697
+- `ThreatincMarketCMD.groundEntrench()` :710
+- `ThreatincMarketCMD.groundResupply(float share)` :722 - All (share 1) or half the marines aboard go down to the front, with the armaments the army then needs (#armsToLand).
+- `ThreatincMarketCMD.groundWithdraw()` :746
+- `ThreatincMarketCMD.tacticalFuel()` :772 - Fuel a day of tactical bombardment by the player's fleet costs:
+- `ThreatincMarketCMD.bombardBonus()` :778 - Vanilla's specialised fleet bombardment capability:
+- `ThreatincMarketCMD.saturationPour()` :783 - Fuel a day of saturation pours:
+- `ThreatincMarketCMD.saturationFuel(float pour)` :789 - What that day costs from the tanks:
+- `ThreatincMarketCMD.pct(float fraction)` :798
+- `ThreatincMarketCMD.bombardReady()` :803 - Whether the player's fleet may organize a bombardment now (the once-a-day lock).
+- `ThreatincMarketCMD.bombardMenu()` :816 - The bombardment menu (docs/suppression-balance.md v2):
+- `ThreatincMarketCMD.bombardTactical()` :881 - Over a hive the tactical bombardment is the strata day (#strataBombardPrompt);
+- `ThreatincMarketCMD.strataBombardMenu()` :895 - The bombardment menu over a hive (phase D, docs/strata-are-the-threat.md 6, v3 docs/suppression-balance.md 10):
+- `ThreatincMarketCMD.satBombPrompt()` :958 - THE SAT BOMB over a hive (the user, 2026-10-27, docs/suppression-balance.md 10):
+- `ThreatincMarketCMD.strataBombardPrompt()` :993
+- `ThreatincMarketCMD.gateConfirm(boolean fuelEnough)` :1029 - The confirm's state, set after its shape:
+- `ThreatincMarketCMD.bombardSaturation()` :1048 - A day of saturation bombardment, before it is flown (docs/suppression-balance.md v2 section 4):
+- `ThreatincMarketCMD.bombardConfirm()` :1063
+- `ThreatincMarketCMD.bombardDay(boolean saturation)` :1103 - One day of the player's bombardment (docs/suppression-balance.md v2):
+- `ThreatincMarketCMD.countAtrocity()` :1239 - Vanilla's atrocity bookkeeping, once a campaign rather than once a day:
 
 ## ThreatincNexCMD (57 lines)
 - `ThreatincNexCMD.execute(String ruleId, InteractionDialogAPI dialog, List<Misc.Token> params, Map<String, MemoryAPI> memoryMap)` :34

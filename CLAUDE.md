@@ -23,7 +23,10 @@ Quick facts:
   jar while running - close it (or kill `java.exe`) before building. Run it out of process
   (`powershell -NoProfile -ExecutionPolicy Bypass -File compile.ps1`) and check the jar's
   timestamp: in-process, javac's "unchecked" note stops the script before `jar` and the old jar stays.
-- Platform: Starsector 0.98a-RC8, vanilla-only, LunaLib optional. Sources in `src/threatinc`.
+- Platform: Starsector 0.98.5a-RC9 since 0.9.4 (2026-12-04; 0.98a-RC8 before), vanilla-only,
+  LunaLib optional. Sources in `src/threatinc`. Every "decompiled" note in `docs/` older than
+  that date describes RC8's obfuscated classes. After a game update run the three checkers in
+  `tools/engine-compat/` (`facts.md`, "Does 0.98.5a-RC9 break anything else").
 - Line endings are mixed: on 2026-10-01, 74 of `src/threatinc/*.java` were LF and 8 CRLF (git `autocrlf`
   true). Check a file with a raw Perl read (Git Bash grep misreports carriage returns; `sed -i` strips them)
   and normalise in patch scripts before matching.
@@ -73,6 +76,11 @@ now and nothing about how the mechanism works - that goes in `docs/`.
   gating for weeks (`docs/ground-war-fronts.md`, "removeOption drops the enabled state"). Plain
   fields like `temp.canRaid` survive it, so a menu can look half-fixed and send you hunting
   the detection code when the detection was never wrong.
+  **Never follow `removeOption` with `addOption`** (a player's crash, 2026-12-04, "May only
+  anchor on siblings"): 0.98.5a-RC9's `removeOption` works in place and leaves the panel's
+  last-added option pointing at the removed button, so the next `addOption` anchors to it.
+  Rebuild from `getSavedOptionList` / `restoreSavedOptions`
+  (`ThreatincMarketCMD.addAboveGoBack`). The paragraph above describes RC8's panel.
 
 ## Context discipline
 

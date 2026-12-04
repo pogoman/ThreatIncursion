@@ -382,6 +382,10 @@ public class ThreatincMarketCMD extends MarketCMD {
 	 * Vanilla calls removeOption nowhere in a menu build, so nothing in the base
 	 * game trips over it. Keep the structure settled before the state, and let
 	 * gateOnDefenders write the state last.
+	 *
+	 * <p>The slot-in itself no longer calls removeOption at all (#addAboveGoBack,
+	 * 2026-12-04, a player's crash "May only anchor on siblings" on opening this
+	 * menu at any hive).
 	 */
 	@Override
 	protected void showDefenses(boolean withText) {
@@ -396,15 +400,46 @@ public class ThreatincMarketCMD extends MarketCMD {
 		// the enabled flag gates NEW deployments; an existing front must stay
 		// reachable (resupply/withdraw) even after the setting is turned off
 		if (ThreatIncConfig.frontsEnabled() || front != null) {
-			options.removeOption(GO_BACK);
-			String label = front != null
-					? "Ground operations (front deployed)" : "Ground operations";
-			options.addOption(label, GROUND_OPS);
-			options.addOption("Go back", GO_BACK);
-			options.setShortcut(GO_BACK, org.lwjgl.input.Keyboard.KEY_ESCAPE,
-					false, false, false, true);
+			addAboveGoBack(front != null
+					? "Ground operations (front deployed)" : "Ground operations", GROUND_OPS);
 		}
 		gateOnDefenders(withText);
+	}
+
+	/**
+	 * Slots an option in above "Go back", the last option vanilla's showDefenses
+	 * adds, by rebuilding the panel from its saved list less that last entry -
+	 * never by removeOption followed by addOption. An option is laid out below
+	 * the last one added, and the panel checks on its next frame that every
+	 * option's anchor is still in it ("May only anchor on siblings", fatal and
+	 * thrown from the dialog's advance, outside any mod code). 0.98a-RC8's
+	 * removeOption was itself a clear and re-add, so the pair was safe there.
+	 * 0.98.5a-RC9's takes the button out in place and never resets the panel's
+	 * last-added option, so removing the LAST option and then adding one
+	 * anchors the new option to a button that is gone (a player's crash,
+	 * 2026-12-04, on every hive's military options and nowhere else - the one
+	 * menu that removed and then added). A clear resets it on both builds, and
+	 * restoreSavedOptions is a clear and re-add on both. The rebuild drops
+	 * enabled state, tooltips and shortcuts, so gateOnDefenders still writes
+	 * them last. Should the saved list not be the one expected (Go back not
+	 * last), the three vanilla options are added plainly instead.
+	 */
+	protected void addAboveGoBack(String label, String id) {
+		List<Object> saved = new ArrayList<Object>();
+		for (Object o : options.getSavedOptionList()) saved.add(o);
+		if (!saved.isEmpty()) saved.remove(saved.size() - 1);
+		options.restoreSavedOptions(saved);
+		if (options.hasOption(GO_BACK) || !options.hasOption(ENGAGE)
+				|| !options.hasOption(RAID) || !options.hasOption(BOMBARD)) {
+			options.clearOptions();
+			options.addOption("Engage the defenders", ENGAGE);
+			options.addOption("Launch a raid against " + market.getName(), RAID);
+			options.addOption("Consider an orbital bombardment of " + market.getName(), BOMBARD);
+		}
+		options.addOption(label, id);
+		options.addOption("Go back", GO_BACK);
+		options.setShortcut(GO_BACK, org.lwjgl.input.Keyboard.KEY_ESCAPE,
+				false, false, false, true);
 	}
 
 	/**

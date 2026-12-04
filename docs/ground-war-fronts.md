@@ -523,6 +523,30 @@ marines the figure counts.
   **Rule for this codebase: in any dialog menu, do all addOption/removeOption/clearOptions
   first, then all setEnabled/setTooltip.**
 
+- **removeOption then addOption crashed a player's game (forum report, 2026-12-04)**:
+  "May only anchor on siblings", thrown from the dialog's `advanceImpl` ->
+  `setContentSize` on every open of a hive's military options, and on no other menu. The
+  reporter was on 0.98.5a-RC9 (their stack names `newui.Oo0O`, `ui.privatesuper`, `ui.M` are
+  that build's dialog, scroller and position classes; RC8's were `newui.o0Oo`, `ui.g`,
+  `ui.OO0O`). The option panel lays each new option out `belowLeft` of the last one added (a
+  field), and the position class checks on every recompute that each child's anchor is still
+  a child.
+  - RC8 (`newui.OoOO`): the only thing that ever takes a child out is `clear()`, which also
+    resets that field. `removeOption` is `restoreSavedOptions(saved less the one)`, a clear
+    and re-add, so the pair could not fail - and it dropped the other options' state (above).
+  - RC9 (`newui.oo0O`): `removeOption` works in place. It re-bases the option after the
+    removed one onto the one before, removes the button, renumbers the rest - and never
+    touches the last-added field. Remove the LAST option and that field still names the
+    removed button; the next `addOption` anchors to it and the next layout is fatal.
+    `clear()`, `getSavedOptionList` and `restoreSavedOptions` are as on RC8.
+  Fix: `ThreatincMarketCMD.addAboveGoBack` no longer calls `removeOption`. It copies
+  `getSavedOptionList`, drops the last entry (vanilla adds "Go back" last), calls
+  `restoreSavedOptions`, then adds Ground operations and Go back - what RC8's `removeOption`
+  did, spelt out, and safe on both builds. If Go back is still there afterwards, or a vanilla
+  option is missing, it clears and adds the three vanilla options plainly. Built against RC9,
+  not run in game.
+  **Rule: never follow `removeOption` with `addOption`; rebuild the list instead.**
+
 ## What replaced "decline" in the UI
 
 - War board cards: `Front 1,250 push 2/6` in place of Reach; forecast column shows
