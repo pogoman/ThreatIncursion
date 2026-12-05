@@ -26,6 +26,8 @@ import com.fs.starfarer.api.util.Misc;
 public class ThreatRecoveredHulls implements EveryFrameScript, ShipRecoveryListener {
 
 	public static final String CREW_SUFFIX = "_crew";
+	/** The twin skins' tag (gen.py CREW_TAGS). */
+	public static final String CREW_TAG = "threatinc_converted_crew";
 
 	private final IntervalUtil sweep = new IntervalUtil(1f, 1f);
 	private boolean swept = false;
@@ -79,7 +81,14 @@ public class ThreatRecoveredHulls implements EveryFrameScript, ShipRecoveryListe
 		ShipHullSpecAPI spec = m.getHullSpec();
 		boolean dHull = spec.isDefaultDHull();
 		ShipHullSpecAPI base = dHull ? spec.getDParentHull() : spec;
-		if (base == null || !base.hasTag(ThreatFleetComposer.CONVERTED_TAG)) return false;
+		if (base == null) return false;
+		// already on its twin: only what the first build of this left behind (below) is cleared
+		if (base.hasTag(CREW_TAG)) {
+			String id = base.getHullId();
+			ShipHullSpecAPI conv = id.endsWith(CREW_SUFFIX) ? hull(id.substring(0, id.length() - CREW_SUFFIX.length())) : null;
+			return conv != null && strip(m.getVariant(), conv, spec);
+		}
+		if (!base.hasTag(ThreatFleetComposer.CONVERTED_TAG)) return false;
 		ShipHullSpecAPI twin = hull(base.getHullId() + CREW_SUFFIX);
 		if (twin == null) return false;
 		if (dHull) {
@@ -89,10 +98,29 @@ public class ThreatRecoveredHulls implements EveryFrameScript, ShipRecoveryListe
 		ShipVariantAPI v = m.getVariant().clone();
 		v.setSource(VariantSource.REFIT);
 		v.setHullSpecAPI(twin);
+		strip(v, spec, twin);
 		m.setVariant(v, false, true);
 		m.updateStats();
 		ThreatIncConfig.log("Recovered: " + m.getShipName() + " " + spec.getHullId() + " -> " + twin.getHullId());
 		return true;
+	}
+
+	/**
+	 * Takes off the variant every hullmod the converted hull builds in and its twin does not - the
+	 * automated hullmod. A variant keeps its hull's built-in mods in its own list, so after the hull
+	 * swap alone "Automated Ship" stayed on the recovered ship as an ordinary 0-point hullmod (the user,
+	 * 2026-12-05). True when anything came off.
+	 */
+	protected static boolean strip(ShipVariantAPI v, ShipHullSpecAPI converted, ShipHullSpecAPI twin) {
+		if (v == null || converted == null || twin == null) return false;
+		boolean any = false;
+		for (String id : new java.util.ArrayList<String>(converted.getBuiltInMods())) {
+			if (twin.getBuiltInMods().contains(id) || !v.hasHullMod(id)) continue;
+			v.removePermaMod(id);
+			v.removeMod(id);
+			any = true;
+		}
+		return any;
 	}
 
 	private static ShipHullSpecAPI hull(String id) {

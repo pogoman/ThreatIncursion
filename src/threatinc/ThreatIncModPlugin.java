@@ -142,6 +142,8 @@ public class ThreatIncModPlugin extends BaseModPlugin {
 		Global.getSector().addTransientListener(new ThreatReclaimed.Listener());
 		// converted hulls the player recovers go onto their crewed twin skin
 		ThreatRecoveredHulls.register();
+		// vanilla's refund fraction back the frame after a part-eaten industry's shut-down tooltip read it
+		ThreatOccupation.RefundFraction.register();
 		// unfound hives veiled on the map and intel screens while a core tab is open
 		ThreatMapFog fog = new ThreatMapFog();
 		Global.getSector().addTransientScript(fog);

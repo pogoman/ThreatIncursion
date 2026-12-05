@@ -3456,11 +3456,11 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatIncData.isPhase3Announced()` :510
 - `ThreatIncData.setPhase3Announced()` :515
 
-## ThreatIncModPlugin (195 lines)
+## ThreatIncModPlugin (197 lines)
 - `ThreatIncModPlugin.configureXStream(XStream x)` :25 - Keeps our plugin swaps out of the save file:
 - `ThreatIncModPlugin.onApplicationLoad()` :39
 - `ThreatIncModPlugin.onGameLoad(boolean newGame)` :47
-- `ThreatIncModPlugin.retireShields()` :171 - Rebuilds any Planetary Shield a save still holds on the retired ThreatPlanetaryShield stub on the spec's plugin - vanilla's, or another mod's - carrying over AI core, improvement, special item and dis
+- `ThreatIncModPlugin.retireShields()` :173 - Rebuilds any Planetary Shield a save still holds on the retired ThreatPlanetaryShield stub on the spec's plugin - vanilla's, or another mod's - carrying over AI core, improvement, special item and dis
 
 ## ThreatIncursionIntel (567 lines)
 - `ThreatIncursionIntel.getSelectedSystemId()` :32 - The system whose drill-down the war board shows;
@@ -3824,7 +3824,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatObjectives.what(String industry)` :154
 - `ThreatObjectives.n(float v)` :158
 
-## ThreatOccupation (1376 lines)
+## ThreatOccupation (1432 lines)
 - `ThreatOccupation.aliasPlugins(com.thoughtworks.xstream.XStream x)` :95 - XStream:
 - `ThreatOccupation.ensurePlugins(MarketAPI market, List<String> claims)` :111 - The alias's fallback:
 - `ThreatOccupation.registerPlugins()` :139 - At application load:
@@ -3927,18 +3927,24 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatOccupation.ratePerDay(MarketAPI market)` :1044 - The hive rate a day the pool would grow fed in full:
 - `ThreatOccupation.lump(MarketAPI market, Industry ind)` :1054 - What an industry pays the pool over its whole consumption, paid as it is eaten (#consume;
 - `ThreatOccupation.pay(GroundFront front, MarketAPI market, float troops)` :1060 - Troops into the occupation's pool, to the cap.
-- `ThreatOccupation.refundCost(Industry self, float own)` :1073 - The build cost vanilla's shut-down refund reads off a part-eaten industry (the Occupied plugins' getBuildCost;
-- `ThreatOccupation.inShutdownRefund()` :1095 - Whether the caller is vanilla's shut-down refund (the dialog's or Misc's computeShutdownRefund).
-- `ThreatOccupation.cap(MarketAPI market)` :1104 - The most the occupation holds, all told:
-- `ThreatOccupation.held(GroundFront front, MarketAPI market)` :1109 - What the occupation holds:
-- `ThreatOccupation.buddedFP(MarketAPI market)` :1118 - Fleet points of the swarms the pool budded that stand over the world.
-- `ThreatOccupation.standingFP(MarketAPI market)` :1129 - Fleet points of the swarm's Defend fleets over the world (the Infestation Swarms).
-- `ThreatOccupation.flowPerDay(GroundFront front, MarketAPI market)` :1140 - Strata a day the occupation moves, either way:
-- `ThreatOccupation.groundWant(GroundFront front, MarketAPI market)` :1150 - The troops the ground keeps standing:
-- `ThreatOccupation.shift(GroundFront front, MarketAPI market, float elapsedDays)` :1171 - The swarm shifts its strata between the ground and the orbit over time (the user, 2026-10-27:
-- `ThreatOccupation.absorb(GroundFront front, MarketAPI market, float fp)` :1266 - The smallest swarm over the world gives up to fp of its hulls to the pool, smallest first, the whole fleet when it is down to the bite or one ship (the shape of ThreatBudding.absorbHulls);
-- `ThreatOccupation.standDown(GroundFront front, MarketAPI market)` :1314 - A quiet orbit with a full pool (the user, 2026-10-27 23:00):
-- `ThreatOccupation.bud(GroundFront front, MarketAPI market, float against)` :1345 - The strata risen become a swarm over the world, whole:
+- `ThreatOccupation.refundCost(Industry self, float own)` :1081 - The build cost vanilla's shut-down refund reads off a part-eaten industry (the Occupied plugins' getBuildCost;
+- `ThreatOccupation.showRefundFraction(float base, float shown)` :1116 - The option menu's percent:
+- `ThreatOccupation.restoreRefundFraction()` :1126 - Puts vanilla's refund fraction back after #showRefundFraction.
+- `ThreatOccupation.register()` :1134 - Restores vanilla's refund fraction the frame after the option menu printed a part-eaten industry's (transient, runs paused:
+- `ThreatOccupation.advance(float amount)` :1138
+- `ThreatOccupation.isDone()` :1139
+- `ThreatOccupation.runWhilePaused()` :1140
+- `ThreatOccupation.shutdownFrame()` :1148 - Where the caller stands in vanilla's shut-down refund:
+- `ThreatOccupation.cap(MarketAPI market)` :1160 - The most the occupation holds, all told:
+- `ThreatOccupation.held(GroundFront front, MarketAPI market)` :1165 - What the occupation holds:
+- `ThreatOccupation.buddedFP(MarketAPI market)` :1174 - Fleet points of the swarms the pool budded that stand over the world.
+- `ThreatOccupation.standingFP(MarketAPI market)` :1185 - Fleet points of the swarm's Defend fleets over the world (the Infestation Swarms).
+- `ThreatOccupation.flowPerDay(GroundFront front, MarketAPI market)` :1196 - Strata a day the occupation moves, either way:
+- `ThreatOccupation.groundWant(GroundFront front, MarketAPI market)` :1206 - The troops the ground keeps standing:
+- `ThreatOccupation.shift(GroundFront front, MarketAPI market, float elapsedDays)` :1227 - The swarm shifts its strata between the ground and the orbit over time (the user, 2026-10-27:
+- `ThreatOccupation.absorb(GroundFront front, MarketAPI market, float fp)` :1322 - The smallest swarm over the world gives up to fp of its hulls to the pool, smallest first, the whole fleet when it is down to the bite or one ship (the shape of ThreatBudding.absorbHulls);
+- `ThreatOccupation.standDown(GroundFront front, MarketAPI market)` :1370 - A quiet orbit with a full pool (the user, 2026-10-27 23:00):
+- `ThreatOccupation.bud(GroundFront front, MarketAPI market, float against)` :1401 - The strata risen become a swarm over the world, whole:
 
 ## ThreatOffensive (1140 lines)
 - `ThreatOffensive.startDay()` :126 - The campaign's start (the last launch), or NaN for none - never -1:
@@ -4519,16 +4525,17 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatReclaimed.Listener()` :387 - Hears every battle a Threat fleet wins and claims the named hulls the other side lost (vanilla's snapshot, Misc.getSnapshotMembersLost), the player's included.
 - `ThreatReclaimed.reportBattleOccurred(CampaignFleetAPI primaryWinner, BattleAPI battle)` :392
 
-## ThreatRecoveredHulls (111 lines)
-- `ThreatRecoveredHulls.register()` :34 - Registers the transient sweep and recovery listener (ThreatIncModPlugin.onGameLoad).
-- `ThreatRecoveredHulls.reportShipsRecovered(List<FleetMemberAPI> ships, InteractionDialogAPI dialog)` :41
-- `ThreatRecoveredHulls.advance(float amount)` :49
-- `ThreatRecoveredHulls.sweepPlayerFleet()` :58 - Swaps every converted hull in the player's fleet onto its crewed twin.
-- `ThreatRecoveredHulls.sync()` :66
-- `ThreatRecoveredHulls.crew(FleetMemberAPI m)` :77 - Puts a converted hull (or its d-hull) onto its crewed twin, as vanilla's DModManager.setDHull swaps a hull spec.
-- `ThreatRecoveredHulls.hull(String id)` :98
-- `ThreatRecoveredHulls.isDone()` :107
-- `ThreatRecoveredHulls.runWhilePaused()` :110
+## ThreatRecoveredHulls (139 lines)
+- `ThreatRecoveredHulls.register()` :36 - Registers the transient sweep and recovery listener (ThreatIncModPlugin.onGameLoad).
+- `ThreatRecoveredHulls.reportShipsRecovered(List<FleetMemberAPI> ships, InteractionDialogAPI dialog)` :43
+- `ThreatRecoveredHulls.advance(float amount)` :51
+- `ThreatRecoveredHulls.sweepPlayerFleet()` :60 - Swaps every converted hull in the player's fleet onto its crewed twin.
+- `ThreatRecoveredHulls.sync()` :68
+- `ThreatRecoveredHulls.crew(FleetMemberAPI m)` :79 - Puts a converted hull (or its d-hull) onto its crewed twin, as vanilla's DModManager.setDHull swaps a hull spec.
+- `ThreatRecoveredHulls.strip(ShipVariantAPI v, ShipHullSpecAPI converted, ShipHullSpecAPI twin)` :114 - Takes off the variant every hullmod the converted hull builds in and its twin does not - the automated hullmod.
+- `ThreatRecoveredHulls.hull(String id)` :126
+- `ThreatRecoveredHulls.isDone()` :135
+- `ThreatRecoveredHulls.runWhilePaused()` :138
 
 ## ThreatReserves (1484 lines)
 - `ThreatReserves.get(String marketId)` :140

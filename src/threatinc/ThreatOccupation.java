@@ -1069,13 +1069,29 @@ public class ThreatOccupation {
 	 * (marketinfo.b.computeShutdownRefund, 0.98.5a-RC9), so this one's cost is set to make that sum the
 	 * uneaten share of it - (own + below) x (1 - eaten) - below. Its own cost everywhere else, and on an
 	 * industry not eaten at all.
+	 *
+	 * THE TOOLTIP'S PERCENT (the user, 2026-12-05, on "Returns 75% of the construction costs" over a
+	 * part-eaten Mining: "75% isnt accurate anymore"): the text is hard-coded in the option menu
+	 * (marketinfo.b's constructor), which reads industryRefundFraction again for it right after its
+	 * computeShutdownRefund. Called from that constructor, the setting is put to the fraction really
+	 * paid - the true one x the uneaten share - so the line reads "Returns 52%"; {@link #restoreRefundFraction}
+	 * puts it back the next frame ({@link RefundFraction}). Should a refund ever be computed while it is
+	 * still changed, the cost returned here is scaled so the sum paid is the same.
 	 */
 	public static float refundCost(Industry self, float own) {
 		try {
 			float eaten = eatenShare(self);
-			if (eaten <= 0f || !inShutdownRefund()) return own;
+			if (eaten <= 0f && refundFractionTrue == null) return own;
+			int in = shutdownFrame();
+			if (in == 0) return own;
 			MarketAPI market = self.getMarket();
 			if (market == null || self.getId() == null || market.getIndustry(self.getId()) != self) return own;
+			// what vanilla multiplies this refund's costs by (read before this call), and the true fraction
+			float now = Global.getSettings().getFloat(REFUND_FRACTION);
+			float base = refundFractionTrue != null ? refundFractionTrue : now;
+			float uneaten = 1f - Math.min(1f, Math.max(0f, eaten));
+			if (in == 2) showRefundFraction(base, base * uneaten);
+			if (eaten <= 0f && now == base) return own;
 			float below = 0f;
 			String down = self.getSpec() != null ? self.getSpec().getDowngrade() : null;
 			int guard = 8;
@@ -1085,19 +1101,59 @@ public class ThreatOccupation {
 				below += d.getBuildCost();
 				down = d.getSpec() != null ? d.getSpec().getDowngrade() : null;
 			}
-			return (own + below) * (1f - Math.min(1f, eaten)) - below;
+			return (own + below) * uneaten * (now > 0f ? base / now : 1f) - below;
 		} catch (RuntimeException e) {
 			return own;
 		}
 	}
 
-	/** Whether the caller is vanilla's shut-down refund (the dialog's or Misc's computeShutdownRefund). */
-	protected static boolean inShutdownRefund() {
+	/** Vanilla's setting: the share of the construction costs a shut-down returns. */
+	public static final String REFUND_FRACTION = "industryRefundFraction";
+	/** That setting's true value while {@link #refundCost} has the option menu printing a part-eaten industry's; null otherwise. */
+	private static Float refundFractionTrue;
+
+	/** The option menu's percent: the setting reads {@code shown} until the next frame; the true value again when they are the same. */
+	protected static void showRefundFraction(float base, float shown) {
+		if (Math.abs(shown - base) < 0.0005f) {
+			restoreRefundFraction();
+			return;
+		}
+		if (refundFractionTrue == null) refundFractionTrue = base;
+		Global.getSettings().setFloat(REFUND_FRACTION, shown);
+	}
+
+	/** Puts vanilla's refund fraction back after {@link #showRefundFraction}. */
+	public static void restoreRefundFraction() {
+		if (refundFractionTrue == null) return;
+		Global.getSettings().setFloat(REFUND_FRACTION, refundFractionTrue);
+		refundFractionTrue = null;
+	}
+
+	/** Restores vanilla's refund fraction the frame after the option menu printed a part-eaten industry's (transient, runs paused: the colony screen pauses the game). */
+	public static class RefundFraction implements com.fs.starfarer.api.EveryFrameScript {
+		public static void register() {
+			restoreRefundFraction();
+			Global.getSector().addTransientScript(new RefundFraction());
+		}
+		public void advance(float amount) { restoreRefundFraction(); }
+		public boolean isDone() { return false; }
+		public boolean runWhilePaused() { return true; }
+	}
+
+	/**
+	 * Where the caller stands in vanilla's shut-down refund: 0 outside it, 2 in the option menu's (the
+	 * colony screen's computeShutdownRefund called from its own constructor, which prints the percent
+	 * next), 1 in any other (the confirmation, Misc's).
+	 */
+	protected static int shutdownFrame() {
 		StackTraceElement[] st = new Throwable().getStackTrace();
 		for (int i = 0; i < st.length && i < 12; i++) {
-			if ("computeShutdownRefund".equals(st[i].getMethodName())) return true;
+			if (!"computeShutdownRefund".equals(st[i].getMethodName())) continue;
+			boolean menu = i + 1 < st.length && "<init>".equals(st[i + 1].getMethodName())
+					&& st[i].getClassName().equals(st[i + 1].getClassName());
+			return menu ? 2 : 1;
 		}
-		return false;
+		return 0;
 	}
 
 	/** The most the occupation holds, all told: the strata a hive of the world's size begins at (ThreatStrata.sizeAt). */
