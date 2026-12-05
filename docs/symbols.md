@@ -3452,7 +3452,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatIncModPlugin.onGameLoad(boolean newGame)` :47
 - `ThreatIncModPlugin.retireShields()` :169 - Rebuilds any Planetary Shield a save still holds on the retired ThreatPlanetaryShield stub on the spec's plugin - vanilla's, or another mod's - carrying over AI core, improvement, special item and dis
 
-## ThreatIncursionIntel (538 lines)
+## ThreatIncursionIntel (561 lines)
 - `ThreatIncursionIntel.getSelectedSystemId()` :32 - The system whose drill-down the war board shows;
 - `ThreatIncursionIntel.setSelectedSystemId(String systemId)` :36
 - `ThreatIncursionIntel.getSelectedFactionId()` :43 - The board's faction view (docs/strategy-layer.md);
@@ -3473,23 +3473,24 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatIncursionIntel.ensureAdded()` :178
 - `ThreatIncursionIntel.isEradicated()` :192 - The incursion is over:
 - `ThreatIncursionIntel.checkEradicated()` :201 - Retires the board once the swarm is gone;
-- `ThreatIncursionIntel.isHidden()` :212 - Off the intel list until the player knows of at least one hive system.
-- `ThreatIncursionIntel.getName()` :217
-- `ThreatIncursionIntel.getIcon()` :222
-- `ThreatIncursionIntel.getIntelTags(SectorMapAPI map)` :233 - A major event, and only that:
-- `ThreatIncursionIntel.knownInfestedSystemIds()` :246 - The systems the player actually knows are infested:
-- `ThreatIncursionIntel.getSystemById(String systemId)` :254
-- `ThreatIncursionIntel.createIntelInfo(TooltipMakerAPI info, ListInfoMode mode)` :262
+- `ThreatIncursionIntel.isHidden()` :217 - Off the intel list until the player knows of at least one hive system or the swarm has come for one of their worlds (the user, 2026-12-05:
+- `ThreatIncursionIntel.playerStruck()` :225 - Whether the swarm is at the player's door:
+- `ThreatIncursionIntel.getName()` :240
+- `ThreatIncursionIntel.getIcon()` :245
+- `ThreatIncursionIntel.getIntelTags(SectorMapAPI map)` :256 - A major event, and only that:
+- `ThreatIncursionIntel.knownInfestedSystemIds()` :269 - The systems the player actually knows are infested:
+- `ThreatIncursionIntel.getSystemById(String systemId)` :277
+- `ThreatIncursionIntel.createIntelInfo(TooltipMakerAPI info, ListInfoMode mode)` :285
 ### The Abyssal War - the full-width board (see ThreatWarBoard)
-- `ThreatIncursionIntel.hasSmallDescription()` :276
-- `ThreatIncursionIntel.hasLargeDescription()` :281
-- `ThreatIncursionIntel.createLargeDescription(com.fs.starfarer.api.ui.CustomPanelAPI panel, float width, float height)` :286
-- `ThreatIncursionIntel.rerenderInPlace(com.fs.starfarer.api.ui.IntelUIAPI ui)` :315 - Re-renders the board where the player is reading it:
-- `ThreatIncursionIntel.tableRowClicked(com.fs.starfarer.api.ui.IntelUIAPI ui, TableRowClickData data)` :329 - Ledger rows carry a system id:
-- `ThreatIncursionIntel.doesButtonHaveConfirmDialog(Object buttonId)` :377
-- `ThreatIncursionIntel.createConfirmationPrompt(Object buttonId, TooltipMakerAPI prompt)` :385
-- `ThreatIncursionIntel.buttonPressConfirmed(Object buttonId, com.fs.starfarer.api.ui.IntelUIAPI ui)` :394
-- `ThreatIncursionIntel.createSmallDescription(TooltipMakerAPI info, float width, float height)` :501
+- `ThreatIncursionIntel.hasSmallDescription()` :299
+- `ThreatIncursionIntel.hasLargeDescription()` :304
+- `ThreatIncursionIntel.createLargeDescription(com.fs.starfarer.api.ui.CustomPanelAPI panel, float width, float height)` :309
+- `ThreatIncursionIntel.rerenderInPlace(com.fs.starfarer.api.ui.IntelUIAPI ui)` :338 - Re-renders the board where the player is reading it:
+- `ThreatIncursionIntel.tableRowClicked(com.fs.starfarer.api.ui.IntelUIAPI ui, TableRowClickData data)` :352 - Ledger rows carry a system id:
+- `ThreatIncursionIntel.doesButtonHaveConfirmDialog(Object buttonId)` :400
+- `ThreatIncursionIntel.createConfirmationPrompt(Object buttonId, TooltipMakerAPI prompt)` :408
+- `ThreatIncursionIntel.buttonPressConfirmed(Object buttonId, com.fs.starfarer.api.ui.IntelUIAPI ui)` :417
+- `ThreatIncursionIntel.createSmallDescription(TooltipMakerAPI info, float width, float height)` :524
 
 ## ThreatInfestation (115 lines)
 - `ThreatInfestation.apply()` :26

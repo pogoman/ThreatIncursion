@@ -207,10 +207,33 @@ public class ThreatIncursionIntel extends BaseIntelPlugin {
 		ThreatIncConfig.log("Threat eradicated - retiring the war board.");
 	}
 
-	/** Off the intel list until the player knows of at least one hive system. */
+	/**
+	 * Off the intel list until the player knows of at least one hive system or
+	 * the swarm has come for one of their worlds (the user, 2026-12-05: a strike
+	 * landed on Pelesius with no hive found and the board stayed hidden - and
+	 * Mobilise lives on the board).
+	 */
 	@Override
 	public boolean isHidden() {
-		return !ThreatIncConfig.debugMode() && knownInfestedSystemIds().isEmpty();
+		return !ThreatIncConfig.debugMode() && knownInfestedSystemIds().isEmpty() && !playerStruck();
+	}
+
+	/**
+	 * Whether the swarm is at the player's door: the player mobilised, a swarm
+	 * front stands on one of their worlds, or a strike on one of them has been seen.
+	 */
+	protected static boolean playerStruck() {
+		if (ThreatWarState.isAtWar(Factions.PLAYER)) return true;
+		for (com.fs.starfarer.api.campaign.econ.MarketAPI m : Misc.getPlayerMarkets(false)) {
+			if (ThreatGroundFronts.hasFront(m)) return true;
+		}
+		for (com.fs.starfarer.api.campaign.comm.IntelInfoPlugin curr
+				: Global.getSector().getIntelManager().getIntel(ThreatStrikeFGI.class)) {
+			ThreatStrikeFGI strike = (ThreatStrikeFGI) curr;
+			if (strike.isDetected() && !strike.isEnded()
+					&& ThreatStrikeFGI.targetsPlayer(strike.getParams())) return true;
+		}
+		return false;
 	}
 
 	@Override
