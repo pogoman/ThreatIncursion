@@ -329,117 +329,126 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `LunaConfigBridge.drop(JSONObject json, String key)` :219 - Removes a retired knob from the store, whatever it held;
 - `LunaConfigBridge.bumpBoolean(JSONObject json, String key, boolean oldDefault, boolean newDefault)` :229 - The Boolean twin of bump:
 
-## OccupiedFarming (67 lines)
+## OccupiedFarming (72 lines)
 - `OccupiedFarming.getCurrentImage()` :14
 - `OccupiedFarming.isBuilding()` :19
 - `OccupiedFarming.isFunctional()` :24 - Fix 1 (hw304):
 - `OccupiedFarming.isUpgrading()` :29 - Fix 2 (the user, 2026-10-28:
 - `OccupiedFarming.underConstruction()` :35 - Fix 4:
-- `OccupiedFarming.getBuildOrUpgradeProgress()` :39
-- `OccupiedFarming.getBuildOrUpgradeProgressText()` :44
-- `OccupiedFarming.getBuildOrUpgradeDaysText()` :50
-- `OccupiedFarming.getSpec()` :57 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
-- `OccupiedFarming.cancelUpgrade()` :63 - Refused while held:
+- `OccupiedFarming.getBuildCost()` :40 - Vanilla's shut-down refund reads the uneaten share of a part-eaten industry (ThreatOccupation.refundCost).
+- `OccupiedFarming.getBuildOrUpgradeProgress()` :44
+- `OccupiedFarming.getBuildOrUpgradeProgressText()` :49
+- `OccupiedFarming.getBuildOrUpgradeDaysText()` :55
+- `OccupiedFarming.getSpec()` :62 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
+- `OccupiedFarming.cancelUpgrade()` :68 - Refused while held:
 
-## OccupiedFuelProduction (67 lines)
+## OccupiedFuelProduction (72 lines)
 - `OccupiedFuelProduction.getCurrentImage()` :14
 - `OccupiedFuelProduction.isBuilding()` :19
 - `OccupiedFuelProduction.isFunctional()` :24 - Fix 1 (hw304):
 - `OccupiedFuelProduction.isUpgrading()` :29 - Fix 2 (the user, 2026-10-28:
 - `OccupiedFuelProduction.underConstruction()` :35 - Fix 4:
-- `OccupiedFuelProduction.getBuildOrUpgradeProgress()` :39
-- `OccupiedFuelProduction.getBuildOrUpgradeProgressText()` :44
-- `OccupiedFuelProduction.getBuildOrUpgradeDaysText()` :50
-- `OccupiedFuelProduction.getSpec()` :57 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
-- `OccupiedFuelProduction.cancelUpgrade()` :63 - Refused while held:
+- `OccupiedFuelProduction.getBuildCost()` :40 - Vanilla's shut-down refund reads the uneaten share of a part-eaten industry (ThreatOccupation.refundCost).
+- `OccupiedFuelProduction.getBuildOrUpgradeProgress()` :44
+- `OccupiedFuelProduction.getBuildOrUpgradeProgressText()` :49
+- `OccupiedFuelProduction.getBuildOrUpgradeDaysText()` :55
+- `OccupiedFuelProduction.getSpec()` :62 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
+- `OccupiedFuelProduction.cancelUpgrade()` :68 - Refused while held:
 
-## OccupiedGroundDefenses (74 lines)
+## OccupiedGroundDefenses (79 lines)
 - `OccupiedGroundDefenses.getCurrentImage()` :14 - Vanilla's GroundDefenses (Ground Defenses and Heavy Batteries) with the occupation's consumption bar (docs/occupation.md 7, 2026-10-28:
 - `OccupiedGroundDefenses.isBuilding()` :19
 - `OccupiedGroundDefenses.isFunctional()` :24 - Fix 1 (hw304):
 - `OccupiedGroundDefenses.apply()` :30 - THE EFFECT SCALES WITH WHAT STANDS (the user, 2026-10-28 evening):
 - `OccupiedGroundDefenses.isUpgrading()` :36 - Fix 2 (the user, 2026-10-28:
 - `OccupiedGroundDefenses.underConstruction()` :42 - Fix 4:
-- `OccupiedGroundDefenses.getBuildOrUpgradeProgress()` :46
-- `OccupiedGroundDefenses.getBuildOrUpgradeProgressText()` :51
-- `OccupiedGroundDefenses.getBuildOrUpgradeDaysText()` :57
-- `OccupiedGroundDefenses.getSpec()` :64 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
-- `OccupiedGroundDefenses.cancelUpgrade()` :70 - Refused while held:
+- `OccupiedGroundDefenses.getBuildCost()` :47 - Vanilla's shut-down refund reads the uneaten share of a part-eaten industry (ThreatOccupation.refundCost).
+- `OccupiedGroundDefenses.getBuildOrUpgradeProgress()` :51
+- `OccupiedGroundDefenses.getBuildOrUpgradeProgressText()` :56
+- `OccupiedGroundDefenses.getBuildOrUpgradeDaysText()` :62
+- `OccupiedGroundDefenses.getSpec()` :69 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
+- `OccupiedGroundDefenses.cancelUpgrade()` :75 - Refused while held:
 
-## OccupiedHeavyIndustry (67 lines)
+## OccupiedHeavyIndustry (72 lines)
 - `OccupiedHeavyIndustry.getCurrentImage()` :14
 - `OccupiedHeavyIndustry.isBuilding()` :19
 - `OccupiedHeavyIndustry.isFunctional()` :24 - Fix 1 (hw304):
 - `OccupiedHeavyIndustry.isUpgrading()` :29 - Fix 2 (the user, 2026-10-28:
 - `OccupiedHeavyIndustry.underConstruction()` :35 - Fix 4:
-- `OccupiedHeavyIndustry.getBuildOrUpgradeProgress()` :39
-- `OccupiedHeavyIndustry.getBuildOrUpgradeProgressText()` :44
-- `OccupiedHeavyIndustry.getBuildOrUpgradeDaysText()` :50
-- `OccupiedHeavyIndustry.getSpec()` :57 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
-- `OccupiedHeavyIndustry.cancelUpgrade()` :63 - Refused while held:
+- `OccupiedHeavyIndustry.getBuildCost()` :40 - Vanilla's shut-down refund reads the uneaten share of a part-eaten industry (ThreatOccupation.refundCost).
+- `OccupiedHeavyIndustry.getBuildOrUpgradeProgress()` :44
+- `OccupiedHeavyIndustry.getBuildOrUpgradeProgressText()` :49
+- `OccupiedHeavyIndustry.getBuildOrUpgradeDaysText()` :55
+- `OccupiedHeavyIndustry.getSpec()` :62 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
+- `OccupiedHeavyIndustry.cancelUpgrade()` :68 - Refused while held:
 
 ## OccupiedIndustry (12 lines)
 
-## OccupiedLightIndustry (67 lines)
+## OccupiedLightIndustry (72 lines)
 - `OccupiedLightIndustry.getCurrentImage()` :14
 - `OccupiedLightIndustry.isBuilding()` :19
 - `OccupiedLightIndustry.isFunctional()` :24 - Fix 1 (hw304):
 - `OccupiedLightIndustry.isUpgrading()` :29 - Fix 2 (the user, 2026-10-28:
 - `OccupiedLightIndustry.underConstruction()` :35 - Fix 4:
-- `OccupiedLightIndustry.getBuildOrUpgradeProgress()` :39
-- `OccupiedLightIndustry.getBuildOrUpgradeProgressText()` :44
-- `OccupiedLightIndustry.getBuildOrUpgradeDaysText()` :50
-- `OccupiedLightIndustry.getSpec()` :57 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
-- `OccupiedLightIndustry.cancelUpgrade()` :63 - Refused while held:
+- `OccupiedLightIndustry.getBuildCost()` :40 - Vanilla's shut-down refund reads the uneaten share of a part-eaten industry (ThreatOccupation.refundCost).
+- `OccupiedLightIndustry.getBuildOrUpgradeProgress()` :44
+- `OccupiedLightIndustry.getBuildOrUpgradeProgressText()` :49
+- `OccupiedLightIndustry.getBuildOrUpgradeDaysText()` :55
+- `OccupiedLightIndustry.getSpec()` :62 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
+- `OccupiedLightIndustry.cancelUpgrade()` :68 - Refused while held:
 
-## OccupiedMilitaryBase (74 lines)
+## OccupiedMilitaryBase (79 lines)
 - `OccupiedMilitaryBase.getCurrentImage()` :14 - Vanilla's MilitaryBase (Patrol HQ, Military Base and High Command) with the occupation's consumption bar (docs/occupation.md 7, 2026-10-28:
 - `OccupiedMilitaryBase.isBuilding()` :19
 - `OccupiedMilitaryBase.isFunctional()` :24 - Fix 1 (hw304):
 - `OccupiedMilitaryBase.apply()` :30 - THE EFFECT SCALES WITH WHAT STANDS (the user, 2026-10-28 evening):
 - `OccupiedMilitaryBase.isUpgrading()` :36 - Fix 2 (the user, 2026-10-28:
 - `OccupiedMilitaryBase.underConstruction()` :42 - Fix 4:
-- `OccupiedMilitaryBase.getBuildOrUpgradeProgress()` :46
-- `OccupiedMilitaryBase.getBuildOrUpgradeProgressText()` :51
-- `OccupiedMilitaryBase.getBuildOrUpgradeDaysText()` :57
-- `OccupiedMilitaryBase.getSpec()` :64 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
-- `OccupiedMilitaryBase.cancelUpgrade()` :70 - Refused while held:
+- `OccupiedMilitaryBase.getBuildCost()` :47 - Vanilla's shut-down refund reads the uneaten share of a part-eaten industry (ThreatOccupation.refundCost).
+- `OccupiedMilitaryBase.getBuildOrUpgradeProgress()` :51
+- `OccupiedMilitaryBase.getBuildOrUpgradeProgressText()` :56
+- `OccupiedMilitaryBase.getBuildOrUpgradeDaysText()` :62
+- `OccupiedMilitaryBase.getSpec()` :69 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
+- `OccupiedMilitaryBase.cancelUpgrade()` :75 - Refused while held:
 
-## OccupiedMining (67 lines)
+## OccupiedMining (72 lines)
 - `OccupiedMining.getCurrentImage()` :14
 - `OccupiedMining.isBuilding()` :19
 - `OccupiedMining.isFunctional()` :24 - Fix 1 (hw304):
 - `OccupiedMining.isUpgrading()` :29 - Fix 2 (the user, 2026-10-28:
 - `OccupiedMining.underConstruction()` :35 - Fix 4:
-- `OccupiedMining.getBuildOrUpgradeProgress()` :39
-- `OccupiedMining.getBuildOrUpgradeProgressText()` :44
-- `OccupiedMining.getBuildOrUpgradeDaysText()` :50
-- `OccupiedMining.getSpec()` :57 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
-- `OccupiedMining.cancelUpgrade()` :63 - Refused while held:
+- `OccupiedMining.getBuildCost()` :40 - Vanilla's shut-down refund reads the uneaten share of a part-eaten industry (ThreatOccupation.refundCost).
+- `OccupiedMining.getBuildOrUpgradeProgress()` :44
+- `OccupiedMining.getBuildOrUpgradeProgressText()` :49
+- `OccupiedMining.getBuildOrUpgradeDaysText()` :55
+- `OccupiedMining.getSpec()` :62 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
+- `OccupiedMining.cancelUpgrade()` :68 - Refused while held:
 
-## OccupiedRefining (67 lines)
+## OccupiedRefining (72 lines)
 - `OccupiedRefining.getCurrentImage()` :14
 - `OccupiedRefining.isBuilding()` :19
 - `OccupiedRefining.isFunctional()` :24 - Fix 1 (hw304):
 - `OccupiedRefining.isUpgrading()` :29 - Fix 2 (the user, 2026-10-28:
 - `OccupiedRefining.underConstruction()` :35 - Fix 4:
-- `OccupiedRefining.getBuildOrUpgradeProgress()` :39
-- `OccupiedRefining.getBuildOrUpgradeProgressText()` :44
-- `OccupiedRefining.getBuildOrUpgradeDaysText()` :50
-- `OccupiedRefining.getSpec()` :57 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
-- `OccupiedRefining.cancelUpgrade()` :63 - Refused while held:
+- `OccupiedRefining.getBuildCost()` :40 - Vanilla's shut-down refund reads the uneaten share of a part-eaten industry (ThreatOccupation.refundCost).
+- `OccupiedRefining.getBuildOrUpgradeProgress()` :44
+- `OccupiedRefining.getBuildOrUpgradeProgressText()` :49
+- `OccupiedRefining.getBuildOrUpgradeDaysText()` :55
+- `OccupiedRefining.getSpec()` :62 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
+- `OccupiedRefining.cancelUpgrade()` :68 - Refused while held:
 
-## OccupiedTechMining (67 lines)
+## OccupiedTechMining (72 lines)
 - `OccupiedTechMining.getCurrentImage()` :14
 - `OccupiedTechMining.isBuilding()` :19
 - `OccupiedTechMining.isFunctional()` :24 - Fix 1 (hw304):
 - `OccupiedTechMining.isUpgrading()` :29 - Fix 2 (the user, 2026-10-28:
 - `OccupiedTechMining.underConstruction()` :35 - Fix 4:
-- `OccupiedTechMining.getBuildOrUpgradeProgress()` :39
-- `OccupiedTechMining.getBuildOrUpgradeProgressText()` :44
-- `OccupiedTechMining.getBuildOrUpgradeDaysText()` :50
-- `OccupiedTechMining.getSpec()` :57 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
-- `OccupiedTechMining.cancelUpgrade()` :63 - Refused while held:
+- `OccupiedTechMining.getBuildCost()` :40 - Vanilla's shut-down refund reads the uneaten share of a part-eaten industry (ThreatOccupation.refundCost).
+- `OccupiedTechMining.getBuildOrUpgradeProgress()` :44
+- `OccupiedTechMining.getBuildOrUpgradeProgressText()` :49
+- `OccupiedTechMining.getBuildOrUpgradeDaysText()` :55
+- `OccupiedTechMining.getSpec()` :62 - No "Cancel upgrade" on a held card (the user, 2026-10-29):
+- `OccupiedTechMining.cancelUpgrade()` :68 - Refused while held:
 
 ## SeedingSwarmIntel (266 lines)
 - `SeedingSwarmIntel.SeedingSwarmIntel(String planetId, String systemId, String sourceName)` :34
@@ -3814,7 +3823,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatObjectives.what(String industry)` :154
 - `ThreatObjectives.n(float v)` :158
 
-## ThreatOccupation (1295 lines)
+## ThreatOccupation (1337 lines)
 - `ThreatOccupation.aliasPlugins(com.thoughtworks.xstream.XStream x)` :95 - XStream:
 - `ThreatOccupation.ensurePlugins(MarketAPI market, List<String> claims)` :111 - The alias's fallback:
 - `ThreatOccupation.registerPlugins()` :139 - At application load:
@@ -3905,24 +3914,27 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatOccupation.setDisruptDanger(MarketCMD.RaidDangerLevel d)` :823
 - `ThreatOccupation.getSourceMod()` :824
 - `ThreatOccupation.scaleEffect(Industry ind, String statId, String modId)` :836 - After vanilla's apply:
-- `ThreatOccupation.consume(GroundFront front, MarketAPI market, float elapsedDays)` :852 - One tick of the consumption:
-- `ThreatOccupation.consumeIndustry(GroundFront front, MarketAPI market, Industry ind)` :871 - The industry is eaten:
-- `ThreatOccupation.liftOff(GroundFront front, MarketAPI market)` :908 - THE LIFT-OFF (the user, 2026-10-28:
-- `ThreatOccupation.holdDeciv(MarketAPI market)` :964 - Vanilla's zero-stability decivilisation is held off while the swarm stands on the world (DecivTracker:
-- `ThreatOccupation.share(MarketAPI market, GroundFront front)` :976 - The share of the world's producers the swarm has claimed, 0-1:
-- `ThreatOccupation.growthPerDay(GroundFront front)` :993 - Strata a day the occupation grows:
-- `ThreatOccupation.ratePerDay(MarketAPI market)` :1007 - The hive rate a day the pool would grow fed in full:
-- `ThreatOccupation.lump(MarketAPI market, Industry ind)` :1017 - THE LUMP a consumed industry pays the pool (the user, 2026-10-28:
-- `ThreatOccupation.cap(MarketAPI market)` :1023 - The most the occupation holds, all told:
-- `ThreatOccupation.held(GroundFront front, MarketAPI market)` :1028 - What the occupation holds:
-- `ThreatOccupation.buddedFP(MarketAPI market)` :1037 - Fleet points of the swarms the pool budded that stand over the world.
-- `ThreatOccupation.standingFP(MarketAPI market)` :1048 - Fleet points of the swarm's Defend fleets over the world (the Infestation Swarms).
-- `ThreatOccupation.flowPerDay(GroundFront front, MarketAPI market)` :1059 - Strata a day the occupation moves, either way:
-- `ThreatOccupation.groundWant(GroundFront front, MarketAPI market)` :1069 - The troops the ground keeps standing:
-- `ThreatOccupation.shift(GroundFront front, MarketAPI market, float elapsedDays)` :1090 - The swarm shifts its strata between the ground and the orbit over time (the user, 2026-10-27:
-- `ThreatOccupation.absorb(GroundFront front, MarketAPI market, float fp)` :1185 - The smallest swarm over the world gives up to fp of its hulls to the pool, smallest first, the whole fleet when it is down to the bite or one ship (the shape of ThreatBudding.absorbHulls);
-- `ThreatOccupation.standDown(GroundFront front, MarketAPI market)` :1233 - A quiet orbit with a full pool (the user, 2026-10-27 23:00):
-- `ThreatOccupation.bud(GroundFront front, MarketAPI market, float against)` :1264 - The strata risen become a swarm over the world, whole:
+- `ThreatOccupation.consume(GroundFront front, MarketAPI market, float elapsedDays)` :855 - One tick of the consumption:
+- `ThreatOccupation.consumeIndustry(GroundFront front, MarketAPI market, Industry ind)` :878 - The industry is eaten:
+- `ThreatOccupation.liftOff(GroundFront front, MarketAPI market)` :906 - THE LIFT-OFF (the user, 2026-10-28:
+- `ThreatOccupation.holdDeciv(MarketAPI market)` :962 - Vanilla's zero-stability decivilisation is held off while the swarm stands on the world (DecivTracker:
+- `ThreatOccupation.share(MarketAPI market, GroundFront front)` :974 - The share of the world's producers the swarm has claimed, 0-1:
+- `ThreatOccupation.growthPerDay(GroundFront front)` :991 - Strata a day the occupation grows:
+- `ThreatOccupation.ratePerDay(MarketAPI market)` :1005 - The hive rate a day the pool would grow fed in full:
+- `ThreatOccupation.lump(MarketAPI market, Industry ind)` :1015 - What an industry pays the pool over its whole consumption, paid as it is eaten (#consume;
+- `ThreatOccupation.pay(GroundFront front, MarketAPI market, float troops)` :1021 - Troops into the occupation's pool, to the cap.
+- `ThreatOccupation.refundCost(Industry self, float own)` :1034 - The build cost vanilla's shut-down refund reads off a part-eaten industry (the Occupied plugins' getBuildCost;
+- `ThreatOccupation.inShutdownRefund()` :1056 - Whether the caller is vanilla's shut-down refund (the dialog's or Misc's computeShutdownRefund).
+- `ThreatOccupation.cap(MarketAPI market)` :1065 - The most the occupation holds, all told:
+- `ThreatOccupation.held(GroundFront front, MarketAPI market)` :1070 - What the occupation holds:
+- `ThreatOccupation.buddedFP(MarketAPI market)` :1079 - Fleet points of the swarms the pool budded that stand over the world.
+- `ThreatOccupation.standingFP(MarketAPI market)` :1090 - Fleet points of the swarm's Defend fleets over the world (the Infestation Swarms).
+- `ThreatOccupation.flowPerDay(GroundFront front, MarketAPI market)` :1101 - Strata a day the occupation moves, either way:
+- `ThreatOccupation.groundWant(GroundFront front, MarketAPI market)` :1111 - The troops the ground keeps standing:
+- `ThreatOccupation.shift(GroundFront front, MarketAPI market, float elapsedDays)` :1132 - The swarm shifts its strata between the ground and the orbit over time (the user, 2026-10-27:
+- `ThreatOccupation.absorb(GroundFront front, MarketAPI market, float fp)` :1227 - The smallest swarm over the world gives up to fp of its hulls to the pool, smallest first, the whole fleet when it is down to the bite or one ship (the shape of ThreatBudding.absorbHulls);
+- `ThreatOccupation.standDown(GroundFront front, MarketAPI market)` :1275 - A quiet orbit with a full pool (the user, 2026-10-27 23:00):
+- `ThreatOccupation.bud(GroundFront front, MarketAPI market, float against)` :1306 - The strata risen become a swarm over the world, whole:
 
 ## ThreatOffensive (1140 lines)
 - `ThreatOffensive.startDay()` :126 - The campaign's start (the last launch), or NaN for none - never -1:
