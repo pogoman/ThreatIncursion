@@ -1574,10 +1574,13 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 		return Math.max(1, (int) Math.ceil(fleets / (float) Math.max(1, worlds)));
 	}
 
+	/** Fleet memory: the remainder bank of {@link #buildFirst}'s trim, cleared at once. */
+	protected static final String GUARD_TRIM_KEY = "$threatinc_guardTrim";
+
 	/**
 	 * Builds the first entry of an unspawned strike - the pack spawnFleets
-	 * would have built for it - and takes it out of the strike, the bank
-	 * settling its points against its share of what the strike holds
+	 * would have built for it, trimmed to its share of what the strike holds -
+	 * and takes it out of the strike, the bank settling what is left over
 	 * (guardOne, recallUnspawned). The fleets are in no location yet. Null
 	 * when none was built; {@code out}, when given, gets the points built,
 	 * the share and what the strike held.
@@ -1630,6 +1633,18 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 		packsLeft = null;
 		overflow = null;
 		if (built.isEmpty()) return null;
+		// THE LOSSES SHOW (the user, Pelesius 2026-12-05: "did they lose anything of their fleet?" - a 350 FP
+		// strike lost 50 to the station, then left a 667 FP guard, the bank paying 219 to make the pack whole):
+		// what is built over the share comes off, smallest hulls first, so the fleet left over the world is
+		// what the strike has left of it. The pack's recipe ignores damage under 0.4 (specFor)
+		float over = (ledgerBuilt - before) - share;
+		for (CampaignFleetAPI f : built) {
+			if (over < 1f) break;
+			float cut = ThreatGroundFronts.applyFleetLosses(f, over, null, GUARD_TRIM_KEY);
+			f.getMemoryWithoutUpdate().unset(GUARD_TRIM_KEY);
+			ledgerBuilt -= cut;
+			over -= cut;
+		}
 
 		// the entry leaves the strike; fabricatedFP scales with the planned
 		// points, so ledgerShare - and what the rest holds - is unchanged
