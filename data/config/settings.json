@@ -508,6 +508,10 @@
 	# after arrival. A swarm strike under the ground doctrine runs its siege
 	# the same way (it never goes home); its bombardment doctrines keep one go
 	"threatinc_abstractSiegeDaily": true,
+	# the swarm strike's daily siege (above): off since 2026-12-05 - a strike
+	# off-screen is settled by vanilla's autoresolve a day after arrival, the
+	# station weighed and disrupted as vanilla does. true restores the daily siege
+	"threatinc_strikeSiegeDaily": false,
 	# a world whose Threat front is dry weighs this much more as the next
 	# strike's target: the front signals, the next expedition answers
 	"threatinc_strikeReinforceWeight": 4.0,

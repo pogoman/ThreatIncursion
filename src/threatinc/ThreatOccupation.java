@@ -444,8 +444,9 @@ public class ThreatOccupation {
 		// A VACANT SLOT (the user, Hadria 2026-12-05: Farming sold while claimed, Ground Defenses
 		// built after, and the swarm sat on the world neither eating nor lifting off): a claim whose
 		// industry left the market, or a district held with nothing to claim when it was taken, takes
-		// the next STANDING industry - never one rebuilding from a retake (next skips those), so a
-		// retake still stands; claims == districts held after a retake, so nothing bounces back
+		// the next STANDING industry - never one rebuilding from a retake (next skips those). A retake
+		// releases a claim only when the districts left cannot cover it (release), so claims == districts
+		// held then and nothing bounces back
 		int fill = 64;
 		while (claims(front).size() < front.strataHeld && fill-- > 0 && claimOne(front, market, false)) changed = true;
 		// CONSUMPTION (the user, 2026-10-28): the oldest claims, as many as districts held, are eaten over
@@ -463,7 +464,8 @@ public class ThreatOccupation {
 		holdDeciv(market);
 		// THE HIVE POOL (section 6): the eaten output grows the pool at a hive's rate, to the
 		// cap; the swarm shifts it between the ground and the orbit over time
-		float grow = growthPerDay(front) * elapsedDays;
+		// (under consumption growthPerDay is the stream's rate, already paid by consume above)
+		float grow = ThreatIncConfig.occupationConsume() ? 0f : growthPerDay(front) * elapsedDays;
 		if (grow > 0f) front.budPool += Math.min(grow, Math.max(0f, cap(market) - held(front, market)));
 		shift(front, market, elapsedDays);
 	}
@@ -529,7 +531,8 @@ public class ThreatOccupation {
 	}
 
 	/**
-	 * A district retaken releases one claim - the defenders' pick ({@link #nextRelease}; from
+	 * A district retaken releases one claim, when the districts left hold fewer than the claims (the user,
+	 * 2026-12-05; with room to spare the swarm keeps every industry) - the defenders' pick ({@link #nextRelease}; from
 	 * {@link ThreatGroundFronts#loseStratum}), rebuilt from its eaten share. Restored 2026-10-31
 	 * afternoon (the user, after the same afternoon's trim-only reading: "it kind of makes sense they
 	 * would try take back the military base first rather than 5 other random districts").
@@ -538,8 +541,23 @@ public class ThreatOccupation {
 		if (!occupies(front, market)) return;
 		List<String> claims = claims(front);
 		if (claims.isEmpty()) return;
+		// THE SWARM KEEPS WHAT ITS DISTRICTS STILL COVER (the user, 2026-12-05: "if a district is retaken but
+		// the swarm still have capacity to hold the industry they keep it ... the target for the humans would
+		// just be district"): read before the count drops, so a claim is released only when the districts
+		// left would hold fewer than the claims
+		if (claims.size() < front.strataHeld) return;
 		Industry pick = nextRelease(front, market);
 		releaseClaim(front, market, pick != null ? pick.getId() : claims.get(claims.size() - 1));
+	}
+
+	/**
+	 * What the world's next district retaken reclaims ({@link #release}): null while the districts the
+	 * swarm would have left still cover every claim - the district itself is the objective then.
+	 */
+	public static Industry nextReclaim(GroundFront front, MarketAPI market) {
+		if (front == null || market == null || !occupies(front, market)) return null;
+		if (claims(front).size() < front.strataHeld) return null;
+		return nextRelease(front, market);
 	}
 
 
@@ -990,15 +1008,36 @@ public class ThreatOccupation {
 	 */
 	public static float growthPerDay(GroundFront front) {
 		if (front == null) return 0f;
-		// under consumption the pool is paid by what is eaten (consume), never by the share
-		if (ThreatIncConfig.occupationConsume()) return 0f;
 		MarketAPI market = Global.getSector().getEconomy().getMarket(front.marketId);
 		if (market == null) return 0f;
+		// under consumption the pool is paid by what is eaten (consume), never by the share: the stream's rate
+		if (ThreatIncConfig.occupationConsume()) return streamPerDay(front, market);
 		float share = share(market, front);
 		if (share <= 0f || held(front, market) >= cap(market)) return 0f;
 		return Math.max(0f, ThreatIncConfig.coreStrataPerSizeMonth()) * Math.max(1, market.getSize()) / 30f
 				* share * Math.max(0f, ThreatIncConfig.occupationRateMult())
 				/ Math.max(0.01f, IncursionManager.timeScale());
+	}
+
+	/**
+	 * Strata a day THE STREAM pays the pool now ({@link #consume}): each industry being eaten pays one
+	 * industry's share of the hive rate ({@link #lump} over its consume time); 0 at the cap.
+	 */
+	public static float streamPerDay(GroundFront front, MarketAPI market) {
+		if (front == null || market == null || held(front, market) >= cap(market)) return 0f;
+		int eating = eating(front, market);
+		if (eating <= 0) return 0f;
+		int had = claimable(market).size() + consumed(market, false).size();
+		return ratePerDay(market) / Math.max(1, had) * eating;
+	}
+
+	/** How many industries the swarm is eating now ({@link #active}, those still on the market). */
+	public static int eating(GroundFront front, MarketAPI market) {
+		int n = 0;
+		for (String id : active(front, market)) {
+			if (market.getIndustry(id) != null) n++;
+		}
+		return n;
 	}
 
 	/** The hive rate a day the pool would grow fed in full: coreStrataPerSizeMonth x size x occupationRateMult, in game days. */

@@ -2576,7 +2576,8 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 		front.pushProgress = 0f;
 		// neither side's cover is touched by the district changing hands (the user, 2026-10-31 evening; see takeStratum)
 		if (front.strataHeld > 0) {
-			// a district retaken releases ONE claim - the defenders' pick, military first, soonest lost
+			// a district retaken releases ONE claim, when the districts left cannot cover the claims (the
+			// user, 2026-12-05: with room to spare the swarm keeps them all) - the defenders' pick, military first, soonest lost
 			// (ThreatOccupation.release; the user, 2026-10-31 afternoon: "a district taken either side gives
 			// either side a claim to one industry ... humans should prioritise military buildings, whichever
 			// will be lost soonest"), read before the district count drops; then never more claims than

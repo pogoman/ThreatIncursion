@@ -618,3 +618,22 @@ they get nothing" and "make shut down only refund proportional to amount consume
   swarm from lifting off - it sat on Hadria neither eating nor leaving.
 
 Built 2026-12-05 (javac clean), untested in game.
+
+## 11. A RETAKE FREES AN INDUSTRY ONLY WHEN THE DISTRICTS LEFT CANNOT COVER THE CLAIMS (2026-12-05 evening, the user)
+
+"If a district is retaken but the swarm still have capacity to hold the industry they keep it ... the
+target for the humans would just be district, not the industry as they wont get back til they take
+potentially the next district."
+
+- `ThreatOccupation.release` (from `loseStratum`, before the count drops) returns while the claims are
+  fewer than the districts held: the districts left still cover every claim, so nothing is released,
+  nothing goes to rebuilding and no Industry Reclaimed notice is sent. With claims == districts held it
+  releases the defenders pick as before (section 7, `nextRelease`). `trim` is unchanged.
+- The board: the world Target cell and its tooltip read `ThreatOccupation.nextReclaim` - null while the
+  swarm has room to spare, so the objective reads the district (`ThreatWarBoard.worldObjective`).
+- The vacant-slot fill of section 10 is untouched: a swarm holding districts with a slot free still
+  claims the next standing industry.
+- THE STREAM ON THE BOARD: `growthPerDay` under consumption is `streamPerDay` (each industry being eaten
+  pays one industry share of the hive rate, 0 at the cap); the tick does not pay it again.
+
+Built 2026-12-05, jar 21:00:57, untested in game.

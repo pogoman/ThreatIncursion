@@ -261,6 +261,8 @@ Vanilla stamps `totalFPSpawned` from those survivors, so `noteSpawnFP` divides i
 (`baselineFP`, `poolsHome`) stay fractions of the flotilla as it sailed. Cargo with no berth after
 the prune goes home: it already paid its share of the damage (review 2026-10-01).
 
+**OFF SINCE 2026-12-05** (the user: "just put it back on vanilla systems"; knob `threatinc_strikeSiegeDaily` false): a new unspawned strike is settled by vanilla's autoresolve a day after arrival (`ThreatPurgeFGI.resolveOnArrival` -> `AnnihilationAction.autoresolve`, with `planCharges` / `settleCharges` writing the loss before each landing); what follows describes the knob on, and strikes already taken on a save.
+
 **ThreatStrikeFGI runs its own copy** (2026-10-17, after Haven took a 600 FP strike's 54 days of
 bombardment in one frame: -9 unrest and 164-day disruptions at once, then the landing). `advanceDaily`
 runs in `advanceImpl` before `resolveOnArrival`, takes an unspawned ground-doctrine strike with

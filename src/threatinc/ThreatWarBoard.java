@@ -1007,7 +1007,7 @@ public class ThreatWarBoard {
 		return Misc.ucFirst(ThreatGroundFronts.layerName(m));
 	}
 
-	/** The world's next objective: the industry its next district reclaims, "Extermination" while the landing holds no layer (Arkoman 5/5, the user, 2026-10-31: "why does it still say district"), else the layer itself. */
+	/** The world's next objective: the industry its next district reclaims (none while the swarm's districts left would still cover its claims, ThreatOccupation.nextReclaim), "Extermination" while the landing holds no layer (Arkoman 5/5, the user, 2026-10-31: "why does it still say district"), else the layer itself. */
 	protected static String worldObjective(ThreatGroundFronts.GroundFront f, MarketAPI m, Industry release) {
 		if (release != null) return release.getCurrentName();
 		if (f.strataHeld <= 0) return "Extermination";
@@ -1299,7 +1299,7 @@ public class ThreatWarBoard {
 			// holding every layer
 			{
 				String obj = weLanded ? landingObjective(f, m, ThreatOccupation.nextClaim(m, f))
-						: worldObjective(f, m, ThreatOccupation.nextRelease(f, m));
+						: worldObjective(f, m, ThreatOccupation.nextReclaim(f, m));
 				cell(cells, Alignment.MID, weLanded ? landerColour : worldColour, main.shortenString(obj, w[i] - 10f));
 				i++;
 			}
@@ -1540,7 +1540,7 @@ public class ThreatWarBoard {
 		}
 		// Target: what the next district decides, both ways (the user, 2026-10-31)
 		Industry tClaim = ThreatOccupation.nextClaim(m, f);
-		Industry tRelease = ThreatOccupation.nextRelease(f, m);
+		Industry tRelease = ThreatOccupation.nextReclaim(f, m);
 		String army = Army.toLowerCase();
 		if (tClaim != null) {
 			tooltip.addPara("Objective of the " + army + ": %s, %s d to consume" + (ThreatOccupation.rebuilding(tClaim) ? " (resumed from the rebuild)" : "") + ".",
@@ -1578,7 +1578,10 @@ public class ThreatWarBoard {
 		tooltip.addPara(Army + " attrition %s/d = %s size x (" + World + " %s / " + Army + " %s) x 1/%s cover" + vetA
 				+ (orbit > 0f ? " + %s/d from orbit" : "") + ".", 4f, text, h, lossArgs.toArray(new String[0]));
 		float feed = ThreatGroundFronts.infestGrowthPerDay(m, f);
-		if (feed > 0f) {
+		if (feed > 0f && ThreatIncConfig.occupationConsume() && ThreatOccupation.occupies(f, m)) {
+			tooltip.addPara(Army + " grows %s/d from the %s industries it is eating.", 4f, text, h,
+					ThreatStrata.fmt(feed), "" + ThreatOccupation.eating(f, m));
+		} else if (feed > 0f) {
 			tooltip.addPara(Army + " grows %s/d = %s a month x " + World + " size %s x %s held / 30, on what it eats of the world.", 4f, text, h,
 					ThreatStrata.fmt(feed), ThreatStrata.fmt(ThreatIncConfig.coreStrataPerSizeMonth()), "" + m.getSize(),
 					f.strataHeld + "/" + m.getSize());

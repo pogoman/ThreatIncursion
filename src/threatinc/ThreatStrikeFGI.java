@@ -229,6 +229,14 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 		public void performRaid(com.fs.starfarer.api.campaign.CampaignFleetAPI fleet,
 				com.fs.starfarer.api.campaign.econ.MarketAPI market) {
 			if (market == null || !market.isInEconomy()) return;
+			// vanilla's autoresolve in flight: the loss up to this world is on the route before its first pass
+			if (fleet == null && resolveLeft != null && intel.getRoute() != null && intel.getRoute().getExtra() != null) {
+				Float left = resolveLeft.remove(market.getId());
+				if (left != null && left < 1f) {
+					resolveSeen = Math.min(1f, 1f - (1f - resolveBase) * left);
+					intel.getRoute().getExtra().damage = resolveSeen;
+				}
+			}
 			// an unspawned strike whose every fleet stayed over its landings has nothing left to pass with
 			if (fleet == null && intel instanceof ThreatStrikeFGI && ((ThreatStrikeFGI) intel).abstractSpent()) return;
 
@@ -309,11 +317,72 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 				before = strike.fightingFP();
 				strike.noteMet(def);
 			}
-			super.autoresolve();
+			planCharges();
+			try {
+				super.autoresolve();
+			} finally {
+				settleCharges();
+			}
 			if (strike != null) {
 				ThreatAbstractBattle.fought(strike.getFaction(), getParams().where, str, def,
 						before - strike.fightingFP(), "strike", defenders);
 			}
+		}
+
+		/** A vanilla autoresolve in flight ({@link #planCharges}): the route damage as it began, the share of the strike left when vanilla raids each world, and the damage last written ahead. Null outside one. */
+		private transient Float resolveBase;
+		private transient Map<String, Float> resolveLeft;
+		private transient float resolveSeen;
+
+		/**
+		 * THE LOSS BEFORE THE LANDING (2026-12-05): vanilla's autoresolve weighs each world, raids it, and
+		 * only after the last world writes the strike's loss to its route - so the fleet a landing leaves
+		 * over the world (buildFirst, sized by the route's damage) would stand as if the station and the
+		 * patrols had cost it nothing. Vanilla's own loop is replayed here - the same strengths, the same
+		 * 0.5 x defence / strength capped at 0.75 - and performRaid puts the loss up to each world on the
+		 * route before that world's first pass; {@link #settleCharges} then leaves vanilla's own total in
+		 * its place, so nothing is charged twice. An unspawned Threat strike only.
+		 */
+		protected void planCharges() {
+			resolveBase = null;
+			resolveLeft = null;
+			FGRaidParams p = getParams();
+			if (!(intel instanceof ThreatStrikeFGI) || isActionFinished() || intel.isSpawnedFleets()) return;
+			if (p == null || p.where == null || intel.getFaction() == null) return;
+			if (intel.getRoute() == null || intel.getRoute().getExtra() == null) return;
+			RouteManager.OptionalFleetData extra = intel.getRoute().getExtra();
+			float str = com.fs.starfarer.api.impl.campaign.command.WarSimScript.getFactionStrength(intel.getFaction(), p.where);
+			if (intel.getRoute().isExpired()) str += extra.getStrengthModifiedByDamage();
+			float enemy = com.fs.starfarer.api.impl.campaign.command.WarSimScript.getEnemyStrength(
+					intel.getFaction(), p.where, ((ThreatStrikeFGI) intel).getParams().playerTargeted);
+			float orig = str, mult = 1f;
+			Map<String, Float> left = new HashMap<String, Float>();
+			for (MarketAPI target : Misc.getMarketsInLocation(p.where)) {
+				if (!p.allowAnyHostileMarket && !p.allowedTargets.contains(target)) continue;
+				if (!p.allowNonHostileTargets && !intel.getFaction().isHostileTo(target.getFaction())) continue;
+				float def = enemy + com.fs.starfarer.api.impl.campaign.command.WarSimScript.getStationStrength(
+						target.getFaction(), p.where, target.getPrimaryEntity());
+				mult *= 1f - Math.min(0.75f, 0.5f * def / Math.max(str, 1f));
+				if (def >= str) continue;
+				left.put(target.getId(), mult);
+				str = orig * mult;
+			}
+			resolveBase = extra.damage != null ? extra.damage : 0f;
+			resolveSeen = resolveBase;
+			resolveLeft = left;
+		}
+
+		/** Vanilla's total loss in place of what was written ahead: it multiplied its share left into ours. */
+		protected void settleCharges() {
+			if (resolveLeft == null || resolveBase == null) return;
+			RouteManager.OptionalFleetData extra = intel.getRoute() != null ? intel.getRoute().getExtra() : null;
+			if (extra != null && resolveSeen > resolveBase) {
+				float wrote = extra.damage != null ? extra.damage : resolveSeen;
+				float mult = resolveSeen < 1f ? (1f - wrote) / (1f - resolveSeen) : 0f;
+				extra.damage = Math.max(0f, Math.min(1f, 1f - (1f - resolveBase) * mult));
+			}
+			resolveBase = null;
+			resolveLeft = null;
 		}
 
 		/**
@@ -697,6 +766,11 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 	// them. The fights and the batteries' toll are route damage, and the
 	// troops aboard go down with the hulls. The swarm never turns home: it
 	// fights to vanilla's abort line. Knob: abstractSiegeDaily.
+	//
+	// OFF SINCE 2026-12-05 (the user: "just put it back on vanilla systems" - the swarm has not
+	// bombarded since v3, so the one-frame bombardment the daily siege was built against is gone):
+	// knob strikeSiegeDaily false, and an unspawned strike is settled by vanilla's autoresolve a day
+	// after arrival (AnnihilationAction.autoresolve; the station weighed and disrupted as vanilla does).
 
 	/** The daily siege has this strike's payload. Set once, never cleared; false on an older save. */
 	protected boolean dailySiege;
@@ -729,6 +803,11 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 		AnnihilationAction action = (AnnihilationAction) raidAction;
 		if (action.isActionFinished()) return;
 		if (!dailySiege) {
+			// BACK ON VANILLA'S RESOLVE (the user, 2026-12-05: "that was back when we used disruption different
+			// to vanilla. just put it back on vanilla systems"): a new strike is not taken - vanilla's
+			// autoresolve settles it a day after arrival (ThreatPurgeFGI.resolveOnArrival), station and all.
+			// A strike already taken on a save runs its days out. Knob: strikeSiegeDaily
+			if (!ThreatIncConfig.strikeSiegeDaily()) return;
 			if (!ThreatIncConfig.abstractSiegeDaily() || getParams() == null || getParams().raidParams == null
 					|| getParams().raidParams.bombardment != null || getFaction() == null || dailyFull() <= 0f) {
 				return;

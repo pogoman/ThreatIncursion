@@ -215,8 +215,14 @@ public class ThreatIncursionIntel extends BaseIntelPlugin {
 	 */
 	@Override
 	public boolean isHidden() {
-		return !ThreatIncConfig.debugMode() && knownInfestedSystemIds().isEmpty() && !playerStruck();
+		if (ThreatIncConfig.debugMode() || struckShown || !knownInfestedSystemIds().isEmpty()) return false;
+		if (!playerStruck()) return true;
+		struckShown = true;
+		return false;
 	}
+
+	/** The swarm has come for the player once ({@link #playerStruck}): the board stays on the list after that strike ends. False on older saves. */
+	protected boolean struckShown;
 
 	/**
 	 * Whether the swarm is at the player's door: the player mobilised, a swarm

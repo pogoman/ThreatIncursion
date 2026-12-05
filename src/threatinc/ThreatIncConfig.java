@@ -401,6 +401,8 @@ public class ThreatIncConfig {
 	public static float grandFleetRetryDays()       { return f("threatinc_grandFleetRetryDays"); }
 	/** An NPC siege expedition, and a swarm strike under the ground doctrine, off-screen runs its siege a day at a time (ThreatPurgeFGI and ThreatStrikeFGI advanceDaily), not in one frame on arrival. */
 	public static boolean abstractSiegeDaily() { return b("threatinc_abstractSiegeDaily", true); }
+	/** The swarm's unspawned strike runs the daily siege (2026-10-17 to 2026-12-05) instead of vanilla's autoresolve a day after arrival; off since 2026-12-05 (the user: "just put it back on vanilla systems"). */
+	public static boolean strikeSiegeDaily() { return b("threatinc_strikeSiegeDaily", false); }
 	/** Strike-target weight multiplier for a world whose Threat front is dry and signalling for the next expedition. */
 	public static float strikeReinforceWeight() { return f("threatinc_strikeReinforceWeight"); }
 	/** Days a dry Threat front holds for the next expedition before its final push. */
