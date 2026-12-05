@@ -3814,7 +3814,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatObjectives.what(String industry)` :154
 - `ThreatObjectives.n(float v)` :158
 
-## ThreatOccupation (1288 lines)
+## ThreatOccupation (1295 lines)
 - `ThreatOccupation.aliasPlugins(com.thoughtworks.xstream.XStream x)` :95 - XStream:
 - `ThreatOccupation.ensurePlugins(MarketAPI market, List<String> claims)` :111 - The alias's fallback:
 - `ThreatOccupation.registerPlugins()` :139 - At application load:
@@ -3843,86 +3843,86 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatOccupation.nextRelease(GroundFront front, MarketAPI market)` :369 - THE DEFENDERS' PICK - the claim the world takes back when its defenders retake a district (the user, 2026-10-31 afternoon:
 - `ThreatOccupation.anyToClaim(MarketAPI market, GroundFront front)` :396 - Whether a claimable industry stands unclaimed on the world, rebuilding or not - what keeps the swarm on it (#liftOff):
 - `ThreatOccupation.tick(GroundFront front, MarketAPI market, float elapsedDays)` :411 - One tick of the front (ThreatGroundFronts's tick, after the attrition):
-- `ThreatOccupation.claimOne(GroundFront front, MarketAPI market, boolean onTake)` :469 - One claim:
-- `ThreatOccupation.claim(GroundFront front, MarketAPI market, Industry ind)` :484 - The swarm claims the industry:
-- `ThreatOccupation.trim(GroundFront front, MarketAPI market)` :504 - Never more claims than districts held (ThreatGroundFronts#loseStratum and the tick;
-- `ThreatOccupation.onDistrictTaken(GroundFront front, MarketAPI market)` :519 - A district taken claims one industry on the spot (ThreatGroundFronts#takeStratum;
-- `ThreatOccupation.release(GroundFront front, MarketAPI market)` :530 - A district retaken releases one claim - the defenders' pick (#nextRelease;
-- `ThreatOccupation.occupy(GroundFront front, MarketAPI market)` :540 - The last district is the swarm's:
-- `ThreatOccupation.releaseClaim(GroundFront front, MarketAPI market, String id)` :558 - The claim is released:
-- `ThreatOccupation.announceClaim(GroundFront front, MarketAPI market, Industry ind, float eaten)` :583
+- `ThreatOccupation.claimOne(GroundFront front, MarketAPI market, boolean onTake)` :476 - One claim:
+- `ThreatOccupation.claim(GroundFront front, MarketAPI market, Industry ind)` :491 - The swarm claims the industry:
+- `ThreatOccupation.trim(GroundFront front, MarketAPI market)` :511 - Never more claims than districts held (ThreatGroundFronts#loseStratum and the tick;
+- `ThreatOccupation.onDistrictTaken(GroundFront front, MarketAPI market)` :526 - A district taken claims one industry on the spot (ThreatGroundFronts#takeStratum;
+- `ThreatOccupation.release(GroundFront front, MarketAPI market)` :537 - A district retaken releases one claim - the defenders' pick (#nextRelease;
+- `ThreatOccupation.occupy(GroundFront front, MarketAPI market)` :547 - The last district is the swarm's:
+- `ThreatOccupation.releaseClaim(GroundFront front, MarketAPI market, String id)` :565 - The claim is released:
+- `ThreatOccupation.announceClaim(GroundFront front, MarketAPI market, Industry ind, float eaten)` :590
 ### CONSUMPTION (the user, 2026-10-28, docs/occupation.md 7): "the threat actually full
-- `ThreatOccupation.consumed(MarketAPI market, boolean create)` :607 - The industries the swarm has consumed on the world and the owner has not rebuilt;
-- `ThreatOccupation.consumeTime(Industry ind)` :622 - Days the swarm takes to consume the industry:
-- `ThreatOccupation.active(GroundFront front, MarketAPI market)` :634 - The claims being consumed now:
-- `ThreatOccupation.consuming(Industry ind)` :650 - Whether the swarm is consuming the industry now:
-- `ThreatOccupation.consumeProgress(Industry ind)` :666 - How far consumed the industry is, 0-1.
-- `ThreatOccupation.consumeDaysLeft(Industry ind)` :675 - Days until the industry is consumed.
-- `ThreatOccupation.consumeText(Industry ind)` :679 - The card's bar text while consumed, on vanilla's "Building:
-- `ThreatOccupation.consumeDaysText(Industry ind)` :684 - The card's days text while consumed.
+- `ThreatOccupation.consumed(MarketAPI market, boolean create)` :614 - The industries the swarm has consumed on the world and the owner has not rebuilt;
+- `ThreatOccupation.consumeTime(Industry ind)` :629 - Days the swarm takes to consume the industry:
+- `ThreatOccupation.active(GroundFront front, MarketAPI market)` :641 - The claims being consumed now:
+- `ThreatOccupation.consuming(Industry ind)` :657 - Whether the swarm is consuming the industry now:
+- `ThreatOccupation.consumeProgress(Industry ind)` :673 - How far consumed the industry is, 0-1.
+- `ThreatOccupation.consumeDaysLeft(Industry ind)` :682 - Days until the industry is consumed.
+- `ThreatOccupation.consumeText(Industry ind)` :686 - The card's bar text while consumed, on vanilla's "Building:
+- `ThreatOccupation.consumeDaysText(Industry ind)` :691 - The card's days text while consumed.
 ### THE EFFECT SCALES WITH WHAT STANDS (the user, 2026-10-28 evening: "it doesn't make sense for a
-- `ThreatOccupation.rebuildingIds(MarketAPI market, boolean create)` :704
-- `ThreatOccupation.rebuilding(Industry ind)` :715 - Whether the industry is rebuilding what the swarm ate of it:
-- `ThreatOccupation.standing(Industry ind)` :733 - What stands of the structure, 0-1:
-- `ThreatOccupation.rebuildDaysLeft(Industry ind)` :744 - Days until the rebuild is done.
-- `ThreatOccupation.rebuildText(Industry ind)` :750 - The card's bar text while rebuilding, on vanilla's "Building:
+- `ThreatOccupation.rebuildingIds(MarketAPI market, boolean create)` :711
+- `ThreatOccupation.rebuilding(Industry ind)` :722 - Whether the industry is rebuilding what the swarm ate of it:
+- `ThreatOccupation.standing(Industry ind)` :740 - What stands of the structure, 0-1:
+- `ThreatOccupation.rebuildDaysLeft(Industry ind)` :751 - Days until the rebuild is done.
+- `ThreatOccupation.rebuildText(Industry ind)` :757 - The card's bar text while rebuilding, on vanilla's "Building:
 ### NO "CANCEL UPGRADE" ON A HELD CARD (the user, 2026-10-29: "the upgrading bug is unfortunately a
-- `ThreatOccupation.held(Industry ind)` :767 - Whether the structure is in the swarm's hands on its card:
-- `ThreatOccupation.heldSpec(Industry ind, IndustrySpecAPI real)` :772 - The plugins' spec:
-- `ThreatOccupation.getUpgrade()` :783
-- `ThreatOccupation.getId()` :784
-- `ThreatOccupation.setId(String id)` :785
-- `ThreatOccupation.getNewPluginInstance(MarketAPI market)` :786
-- `ThreatOccupation.getPluginClass()` :787
-- `ThreatOccupation.setPluginClass(String c)` :788
-- `ThreatOccupation.getTags()` :789
-- `ThreatOccupation.addTag(String tag)` :790
-- `ThreatOccupation.hasTag(String tag)` :791
-- `ThreatOccupation.getName()` :792
-- `ThreatOccupation.getDesc()` :793
-- `ThreatOccupation.setDesc(String desc)` :794
-- `ThreatOccupation.getCost()` :795
-- `ThreatOccupation.setCost(float cost)` :796
-- `ThreatOccupation.getBuildTime()` :797
-- `ThreatOccupation.setBuildTime(float t)` :798
-- `ThreatOccupation.getUpkeep()` :799
-- `ThreatOccupation.setUpkeep(float u)` :800
-- `ThreatOccupation.getIncome()` :801
-- `ThreatOccupation.setIncome(float i)` :802
-- `ThreatOccupation.getImageName()` :803
-- `ThreatOccupation.setImageName(String n)` :804
-- `ThreatOccupation.setName(String n)` :805
-- `ThreatOccupation.setUpgrade(String u)` :806
-- `ThreatOccupation.getDowngrade()` :807
-- `ThreatOccupation.setDowngrade(String d)` :808
-- `ThreatOccupation.getOrder()` :809
-- `ThreatOccupation.setOrder(int o)` :810
-- `ThreatOccupation.getDowngradePluginInstance(MarketAPI market)` :811
-- `ThreatOccupation.getUpgradePluginInstance(MarketAPI market)` :812
-- `ThreatOccupation.getData()` :813
-- `ThreatOccupation.setData(String d)` :814
-- `ThreatOccupation.getDisruptDanger()` :815
-- `ThreatOccupation.setDisruptDanger(MarketCMD.RaidDangerLevel d)` :816
-- `ThreatOccupation.getSourceMod()` :817
-- `ThreatOccupation.scaleEffect(Industry ind, String statId, String modId)` :829 - After vanilla's apply:
-- `ThreatOccupation.consume(GroundFront front, MarketAPI market, float elapsedDays)` :845 - One tick of the consumption:
-- `ThreatOccupation.consumeIndustry(GroundFront front, MarketAPI market, Industry ind)` :864 - The industry is eaten:
-- `ThreatOccupation.liftOff(GroundFront front, MarketAPI market)` :901 - THE LIFT-OFF (the user, 2026-10-28:
-- `ThreatOccupation.holdDeciv(MarketAPI market)` :957 - Vanilla's zero-stability decivilisation is held off while the swarm stands on the world (DecivTracker:
-- `ThreatOccupation.share(MarketAPI market, GroundFront front)` :969 - The share of the world's producers the swarm has claimed, 0-1:
-- `ThreatOccupation.growthPerDay(GroundFront front)` :986 - Strata a day the occupation grows:
-- `ThreatOccupation.ratePerDay(MarketAPI market)` :1000 - The hive rate a day the pool would grow fed in full:
-- `ThreatOccupation.lump(MarketAPI market, Industry ind)` :1010 - THE LUMP a consumed industry pays the pool (the user, 2026-10-28:
-- `ThreatOccupation.cap(MarketAPI market)` :1016 - The most the occupation holds, all told:
-- `ThreatOccupation.held(GroundFront front, MarketAPI market)` :1021 - What the occupation holds:
-- `ThreatOccupation.buddedFP(MarketAPI market)` :1030 - Fleet points of the swarms the pool budded that stand over the world.
-- `ThreatOccupation.standingFP(MarketAPI market)` :1041 - Fleet points of the swarm's Defend fleets over the world (the Infestation Swarms).
-- `ThreatOccupation.flowPerDay(GroundFront front, MarketAPI market)` :1052 - Strata a day the occupation moves, either way:
-- `ThreatOccupation.groundWant(GroundFront front, MarketAPI market)` :1062 - The troops the ground keeps standing:
-- `ThreatOccupation.shift(GroundFront front, MarketAPI market, float elapsedDays)` :1083 - The swarm shifts its strata between the ground and the orbit over time (the user, 2026-10-27:
-- `ThreatOccupation.absorb(GroundFront front, MarketAPI market, float fp)` :1178 - The smallest swarm over the world gives up to fp of its hulls to the pool, smallest first, the whole fleet when it is down to the bite or one ship (the shape of ThreatBudding.absorbHulls);
-- `ThreatOccupation.standDown(GroundFront front, MarketAPI market)` :1226 - A quiet orbit with a full pool (the user, 2026-10-27 23:00):
-- `ThreatOccupation.bud(GroundFront front, MarketAPI market, float against)` :1257 - The strata risen become a swarm over the world, whole:
+- `ThreatOccupation.held(Industry ind)` :774 - Whether the structure is in the swarm's hands on its card:
+- `ThreatOccupation.heldSpec(Industry ind, IndustrySpecAPI real)` :779 - The plugins' spec:
+- `ThreatOccupation.getUpgrade()` :790
+- `ThreatOccupation.getId()` :791
+- `ThreatOccupation.setId(String id)` :792
+- `ThreatOccupation.getNewPluginInstance(MarketAPI market)` :793
+- `ThreatOccupation.getPluginClass()` :794
+- `ThreatOccupation.setPluginClass(String c)` :795
+- `ThreatOccupation.getTags()` :796
+- `ThreatOccupation.addTag(String tag)` :797
+- `ThreatOccupation.hasTag(String tag)` :798
+- `ThreatOccupation.getName()` :799
+- `ThreatOccupation.getDesc()` :800
+- `ThreatOccupation.setDesc(String desc)` :801
+- `ThreatOccupation.getCost()` :802
+- `ThreatOccupation.setCost(float cost)` :803
+- `ThreatOccupation.getBuildTime()` :804
+- `ThreatOccupation.setBuildTime(float t)` :805
+- `ThreatOccupation.getUpkeep()` :806
+- `ThreatOccupation.setUpkeep(float u)` :807
+- `ThreatOccupation.getIncome()` :808
+- `ThreatOccupation.setIncome(float i)` :809
+- `ThreatOccupation.getImageName()` :810
+- `ThreatOccupation.setImageName(String n)` :811
+- `ThreatOccupation.setName(String n)` :812
+- `ThreatOccupation.setUpgrade(String u)` :813
+- `ThreatOccupation.getDowngrade()` :814
+- `ThreatOccupation.setDowngrade(String d)` :815
+- `ThreatOccupation.getOrder()` :816
+- `ThreatOccupation.setOrder(int o)` :817
+- `ThreatOccupation.getDowngradePluginInstance(MarketAPI market)` :818
+- `ThreatOccupation.getUpgradePluginInstance(MarketAPI market)` :819
+- `ThreatOccupation.getData()` :820
+- `ThreatOccupation.setData(String d)` :821
+- `ThreatOccupation.getDisruptDanger()` :822
+- `ThreatOccupation.setDisruptDanger(MarketCMD.RaidDangerLevel d)` :823
+- `ThreatOccupation.getSourceMod()` :824
+- `ThreatOccupation.scaleEffect(Industry ind, String statId, String modId)` :836 - After vanilla's apply:
+- `ThreatOccupation.consume(GroundFront front, MarketAPI market, float elapsedDays)` :852 - One tick of the consumption:
+- `ThreatOccupation.consumeIndustry(GroundFront front, MarketAPI market, Industry ind)` :871 - The industry is eaten:
+- `ThreatOccupation.liftOff(GroundFront front, MarketAPI market)` :908 - THE LIFT-OFF (the user, 2026-10-28:
+- `ThreatOccupation.holdDeciv(MarketAPI market)` :964 - Vanilla's zero-stability decivilisation is held off while the swarm stands on the world (DecivTracker:
+- `ThreatOccupation.share(MarketAPI market, GroundFront front)` :976 - The share of the world's producers the swarm has claimed, 0-1:
+- `ThreatOccupation.growthPerDay(GroundFront front)` :993 - Strata a day the occupation grows:
+- `ThreatOccupation.ratePerDay(MarketAPI market)` :1007 - The hive rate a day the pool would grow fed in full:
+- `ThreatOccupation.lump(MarketAPI market, Industry ind)` :1017 - THE LUMP a consumed industry pays the pool (the user, 2026-10-28:
+- `ThreatOccupation.cap(MarketAPI market)` :1023 - The most the occupation holds, all told:
+- `ThreatOccupation.held(GroundFront front, MarketAPI market)` :1028 - What the occupation holds:
+- `ThreatOccupation.buddedFP(MarketAPI market)` :1037 - Fleet points of the swarms the pool budded that stand over the world.
+- `ThreatOccupation.standingFP(MarketAPI market)` :1048 - Fleet points of the swarm's Defend fleets over the world (the Infestation Swarms).
+- `ThreatOccupation.flowPerDay(GroundFront front, MarketAPI market)` :1059 - Strata a day the occupation moves, either way:
+- `ThreatOccupation.groundWant(GroundFront front, MarketAPI market)` :1069 - The troops the ground keeps standing:
+- `ThreatOccupation.shift(GroundFront front, MarketAPI market, float elapsedDays)` :1090 - The swarm shifts its strata between the ground and the orbit over time (the user, 2026-10-27:
+- `ThreatOccupation.absorb(GroundFront front, MarketAPI market, float fp)` :1185 - The smallest swarm over the world gives up to fp of its hulls to the pool, smallest first, the whole fleet when it is down to the bite or one ship (the shape of ThreatBudding.absorbHulls);
+- `ThreatOccupation.standDown(GroundFront front, MarketAPI market)` :1233 - A quiet orbit with a full pool (the user, 2026-10-27 23:00):
+- `ThreatOccupation.bud(GroundFront front, MarketAPI market, float against)` :1264 - The strata risen become a swarm over the world, whole:
 
 ## ThreatOffensive (1140 lines)
 - `ThreatOffensive.startDay()` :126 - The campaign's start (the last launch), or NaN for none - never -1:

@@ -441,6 +441,13 @@ public class ThreatOccupation {
 		// next (consumeIndustry) - never a tick's catch-up, which re-claimed what a retake had just freed
 		// (Haven, 2026-10-31 morning); and never more claims than districts held
 		if (trim(front, market)) changed = true;
+		// A VACANT SLOT (the user, Hadria 2026-12-05: Farming sold while claimed, Ground Defenses
+		// built after, and the swarm sat on the world neither eating nor lifting off): a claim whose
+		// industry left the market, or a district held with nothing to claim when it was taken, takes
+		// the next STANDING industry - never one rebuilding from a retake (next skips those), so a
+		// retake still stands; claims == districts held after a retake, so nothing bounces back
+		int fill = 64;
+		while (claims(front).size() < front.strataHeld && fill-- > 0 && claimOne(front, market, false)) changed = true;
 		// CONSUMPTION (the user, 2026-10-28): the oldest claims, as many as districts held, are eaten over
 		// their build time and removed; with nothing left to claim the swarm lifts off (section 7)
 		if (consume(front, market, elapsedDays)) changed = true;
