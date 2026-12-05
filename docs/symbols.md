@@ -3455,11 +3455,11 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatIncData.isPhase3Announced()` :510
 - `ThreatIncData.setPhase3Announced()` :515
 
-## ThreatIncModPlugin (193 lines)
+## ThreatIncModPlugin (195 lines)
 - `ThreatIncModPlugin.configureXStream(XStream x)` :25 - Keeps our plugin swaps out of the save file:
 - `ThreatIncModPlugin.onApplicationLoad()` :39
 - `ThreatIncModPlugin.onGameLoad(boolean newGame)` :47
-- `ThreatIncModPlugin.retireShields()` :169 - Rebuilds any Planetary Shield a save still holds on the retired ThreatPlanetaryShield stub on the spec's plugin - vanilla's, or another mod's - carrying over AI core, improvement, special item and dis
+- `ThreatIncModPlugin.retireShields()` :171 - Rebuilds any Planetary Shield a save still holds on the retired ThreatPlanetaryShield stub on the spec's plugin - vanilla's, or another mod's - carrying over AI core, improvement, special item and dis
 
 ## ThreatIncursionIntel (561 lines)
 - `ThreatIncursionIntel.getSelectedSystemId()` :32 - The system whose drill-down the war board shows;
@@ -4514,6 +4514,17 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 ### fought battles
 - `ThreatReclaimed.Listener()` :387 - Hears every battle a Threat fleet wins and claims the named hulls the other side lost (vanilla's snapshot, Misc.getSnapshotMembersLost), the player's included.
 - `ThreatReclaimed.reportBattleOccurred(CampaignFleetAPI primaryWinner, BattleAPI battle)` :392
+
+## ThreatRecoveredHulls (111 lines)
+- `ThreatRecoveredHulls.register()` :34 - Registers the transient sweep and recovery listener (ThreatIncModPlugin.onGameLoad).
+- `ThreatRecoveredHulls.reportShipsRecovered(List<FleetMemberAPI> ships, InteractionDialogAPI dialog)` :41
+- `ThreatRecoveredHulls.advance(float amount)` :49
+- `ThreatRecoveredHulls.sweepPlayerFleet()` :58 - Swaps every converted hull in the player's fleet onto its crewed twin.
+- `ThreatRecoveredHulls.sync()` :66
+- `ThreatRecoveredHulls.crew(FleetMemberAPI m)` :77 - Puts a converted hull (or its d-hull) onto its crewed twin, as vanilla's DModManager.setDHull swaps a hull spec.
+- `ThreatRecoveredHulls.hull(String id)` :98
+- `ThreatRecoveredHulls.isDone()` :107
+- `ThreatRecoveredHulls.runWhilePaused()` :110
 
 ## ThreatReserves (1484 lines)
 - `ThreatReserves.get(String marketId)` :140
