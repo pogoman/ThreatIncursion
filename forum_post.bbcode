@@ -1,11 +1,11 @@
 [center][size=20pt][b]The Abyssal War[/b][/size]
-[i]v0.9.4 - 0.98.5a compatibility - for Starsector 0.98.5a-RC9[/i][/center]
+[i]v0.9.5 - recovered hulls - for Starsector 0.98.5a-RC9[/i][/center]
 
 [hr]
 
 [size=14pt][b]Download[/b][/size]
 
-[url=https://github.com/pogoman/ThreatIncursion/releases/download/v0.9.4/AbyssalWar-0.9.4.zip]AbyssalWar-0.9.4.zip[/url]
+[url=https://github.com/pogoman/ThreatIncursion/releases/download/v0.9.5/AbyssalWar-0.9.5.zip]AbyssalWar-0.9.5.zip[/url]
 
 Extract into your Starsector mods/ folder and enable it in the launcher. It extracts to mods/ThreatIncursion - overwrite your existing folder rather than keeping both. Saves from 0.8 and 0.9 carry on; removing the mod mid-war breaks the save.
 
@@ -35,7 +35,7 @@ Extract into your Starsector mods/ folder and enable it in the launcher. It extr
 [li][b]Strata[/b] is a hive's one number. It is the colony's ground defence, its hit points and its troops at once. Fight it on the ground or bomb it from orbit, and the number goes down. Below each size's threshold the colony drops a size; at zero it is destroyed[/li]
 [li]Each size needs twice the strata of the last, so a size 8 hive is a fortress and a size 2 seed is nothing[/li]
 [li][b]Strata is also its fleets.[/b] A hive has no standing garrison. When attacked, or to strike, it turns strata into ships ("budding"); when the ships come home it turns them back into strata ("absorbing"). A hive that buds a defence fleet has that much less on the ground[/li]
-[li][b]Reclaimed hulls.[/b] The swarm consumes and repurposes the fleets it destroys. Each hive world keeps a count of the hulls it has taken; a fleet budded there includes those hulls, with Threat weapons, beside its own ships. A wreck also adds strata to the world[/li]
+[li][b]Reclaimed hulls.[/b] The swarm now captures ships and modifies them with threat weaponry and fragments. Each hive world keeps a count of the hulls it has taken; a fleet budded there includes those hulls, with Threat weapons, beside its own ships. A wreck also adds strata to the world[/li]
 [li][b]The Fabrication Core[/b] is the industry that makes strata. It needs metals and fuel, more of each the bigger the colony. Both met in full: the hive grows a size at a time. Short: it holds. Starved: it loses strata daily and shrinks a size at a time until it is gone[/li]
 [li]Hives import from each other like any market. [b]Blockade[/b] a hive (hold its orbit with warships) and it imports nothing; only its own mines, refineries and fuel plants still feed its Core. Saturation bombardment disrupts those for a year[/li]
 [li]A hive's accessibility is how much strata stands nearby ("swarm density"). Dense systems grow; an isolated hive starves[/li]
@@ -49,7 +49,7 @@ Extract into your Starsector mods/ folder and enable it in the launcher. It extr
 [tr][td][img width=420 height=363]https://raw.githubusercontent.com/pogoman/ThreatIncursion/main/forum/converted-1.png?v=2[/img][/td][td][img width=420 height=363]https://raw.githubusercontent.com/pogoman/ThreatIncursion/main/forum/converted-2.png?v=2[/img][/td][/tr]
 [tr][td][img width=420 height=363]https://raw.githubusercontent.com/pogoman/ThreatIncursion/main/forum/converted-3.png?v=2[/img][/td][td][img width=420 height=363]https://raw.githubusercontent.com/pogoman/ThreatIncursion/main/forum/converted-4.png?v=2[/img][/td][/tr]
 [/table]
-[i]Hulls consumed by the swarm[/i][/center]
+[i]Hulls captured by the swarm[/i][/center]
 
 [center][img width=900]https://raw.githubusercontent.com/pogoman/ThreatIncursion/main/forum/hive-growing.png[/img]
 [i]A hive's Core fed in full: metals 3 of 3, fuel 1 of 1, 600 strata a month, the next size in 36 days.[/i][/center]
@@ -135,6 +135,38 @@ The settings menu (LunaLib, Shift+F2) holds the knobs that matter; the rest live
 [hr]
 
 [size=14pt][b]Changelog[/b][/size]
+
+[b]0.9.5 - recovered hulls[/b]
+[spoiler]
+Converted hulls can be recovered and flown, an occupied world pays the swarm as it is eaten, and a strike has to beat a world's station before it lands. Saves from 0.9 carry on.
+
+[b]Recovering converted hulls[/b]
+[list]
+[li]A converted hull from a Threat fleet can be recovered after a battle like any other wreck[/li]
+[li]A recovered one takes crew and officers and needs no Automated Ships skill. It keeps its Threat weapons, its fragment swarm and the Threat hull's bonuses[/li]
+[/list]
+
+[b]Occupation[/b]
+[list]
+[li]The swarm gains troops day by day as it eats an industry, not in one lump when it finishes. Shutting an industry down at the last moment no longer denies it everything[/li]
+[li]Shutting down a part-eaten industry refunds only the share still standing, and the tooltip shows the percentage paid[/li]
+[li]A slot left empty - a claimed industry sold or shut down, or a new one built later - is filled with the next standing industry. Before, the swarm could sit on a world neither eating nor leaving[/li]
+[li]Retaking a district frees an industry only when the swarm's remaining districts cannot hold all it has claimed. While it has districts to spare, the board's Target for your world reads the district[/li]
+[li]The fronts table shows the troops a day the swarm gains from what it is eating[/li]
+[/list]
+
+[b]Strikes and stations[/b]
+[list]
+[li]A strike that arrives while you are away is weighed against the fleets in the system and the world's station, as vanilla resolves a raid. Too weak, it does not land. Strong enough, it takes its losses, the station goes down for repairs and the troops land[/li]
+[li]Before, such a strike could land past a working station without a fight[/li]
+[li]The fleet a strike leaves over its landing is what survived the fight[/li]
+[/list]
+
+[b]War board[/b]
+[list]
+[li]The board appears once the swarm comes for one of your worlds, even with no hive system found, and stays[/li]
+[/list]
+[/spoiler]
 
 [b]0.9.4 - 0.98.5a compatibility[/b]
 [spoiler]
