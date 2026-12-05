@@ -140,6 +140,8 @@ public class ThreatIncModPlugin extends BaseModPlugin {
 		Global.getSector().addTransientListener(new ThreatSwarmBountyIntel.Kills());
 		// hears every battle the swarm wins for the reclaimed-hull ledger (converted hulls)
 		Global.getSector().addTransientListener(new ThreatReclaimed.Listener());
+		// converted hulls the player recovers go onto their crewed twin skin
+		ThreatRecoveredHulls.register();
 		// unfound hives veiled on the map and intel screens while a core tab is open
 		ThreatMapFog fog = new ThreatMapFog();
 		Global.getSector().addTransientScript(fog);

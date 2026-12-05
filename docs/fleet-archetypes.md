@@ -113,7 +113,8 @@ Pillow, numpy) regenerates it all from vanilla's files, so change the script, ne
   `ThreatCombatStrategyAI.isCombatUnit`, so the Threat's battle coordination counts them),
   `threatinc_converted`; built-ins `automated`, `threat_hullmod`, `fragment_swarm` (vanilla's
   `FragmentSwarmHullmod` draws its swarm on any non-Threat-tagged hull - the branch exists for the
-  player's own ships); every engine slot restyled `THREAT` (`engineSlotChanges`); hint UNBOARDABLE.
+  player's own ships); every engine slot restyled `THREAT` (`engineSlotChanges`); no UNBOARDABLE hint since
+  2026-12-05, so the player can recover one ("Recovering a converted hull" below).
   Fleet points, OP, slots and the base description are the vanilla hull's.
 - **Variants** `data/variants/threatinc_converted/`: vanilla's goal variants of each hull (not the
   Starting/Tutorial ones) cloned onto the skin - 107 of them, vanilla loadouts, the reclaimed
@@ -205,6 +206,26 @@ reclaimed. `ThreatReclaimed`:
   worlds' later buds carry converted hulls too.
 
 Tested in-game 2026-11-08 04:36 (run rl1: Instant War from the Aphelion Dysnomia seed save, 307 war days, debug logging on): the ledger fills by both channels and is drawn down when a world buds. Real battles: "Epsilon Far Salish I claims 33 hulls (314 FP, 19 shapes) from Shifting Swarm's battle" (named hulls, `ThreatReclaimed.Listener`); off-screen fights: "Cilicia books 4 shapes by class from tritachyon's 44 FP lost", "Beta Kalico IV books 24 shapes by class from hegemony's 178 FP lost" (`claimFP`); draws: "First Strike buds 6 converted of 11 hulls off Epsilon Far Salish I's ledger; 45 shapes left" (`fill`), the ledger falling by one a draw (53 -> 37 over eleven strikes) and rising with each claim. 89 `Reclaimed:` lines in 307 war days, no mod exception. Those three log lines (`ThreatIncConfig.log`, debug logging only) were added for the test and stay.
+
+### Recovering a converted hull (2026-12-05)
+
+The user: recovered converted hulls should "just be pilotable like vanilla". Vanilla offers a disabled
+ship for recovery unless `Misc.isUnboardable` (the UNBOARDABLE hint, unless the hull carries a tag in
+`$core_recoveryTags`) says no, so the converted skin dropped the hint and recovers like any warship
+(vanilla's d-mods and weapon losses included). The swarm's skin is automated (0% CR without Automated
+Ships, no human officers), so the player's copy moves to a crewed twin skin,
+`threatinc_<hull>_conv_crew` (gen.py `crew_skin_json`): same name, sprite and THREAT engines,
+built-ins `threat_hullmod` + `fragment_swarm` without `automated` (crew and officers again), tag
+`threatinc_converted_crew` only (no `threat`, so vanilla treats it as the player's own and
+`ThreatReclaimed` may book its shape again if the swarm destroys it), HIDE_IN_CODEX, no variants or
+roles. `ThreatRecoveredHulls.crew` swaps the hull spec the way `DModManager.setDHull` does, a d-hull
+onto the twin's d-hull; it runs from `reportShipsRecovered` (fired by vanilla's post-battle recovery
+and `ShipRecoverySpecial`) and a daily sweep of the player's fleet. The swarm loses the hull: a
+recovered converted ship is gone from its ledger like any other loss. Loadouts are left as recovered
+(over-OP Threat guns included, the user: recovered ships rarely keep all their weapons).
+
+Not yet run in game: recover a converted hull after a win; it should list in the recovery screen,
+join as "<Hull> (Converted)" needing crew, take a human officer, and log `Recovered: ... -> ..._crew`.
 
 ## Battle doctrine by composition (2026-11-08)
 
