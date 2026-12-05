@@ -846,8 +846,11 @@ public class ThreatOccupation {
 		stat.modifyMult(modId, value, (mod.desc != null ? mod.desc : ind.getCurrentName()) + why);
 	}
 	/**
-	 * One tick of the consumption: the active claims advance by the tick; one at its time
-	 * is eaten ({@link #consumeIndustry}). Whether any was (the market reapplies).
+	 * One tick of the consumption: the active claims advance by the tick and pay the pool for what was
+	 * eaten of them ({@link #lump} x the tick's share of the consume time - THE STREAM, the user,
+	 * 2026-12-05: "the threat should gain troops iteratively while consuming, rather than lump sum, else
+	 * player can cancel last second and they get nothing"); one at its time is eaten
+	 * ({@link #consumeIndustry}). Whether any was (the market reapplies).
 	 */
 	protected static boolean consume(GroundFront front, MarketAPI market, float elapsedDays) {
 		if (!ThreatIncConfig.occupationConsume() || elapsedDays <= 0f) return false;
@@ -857,8 +860,12 @@ public class ThreatOccupation {
 			Industry ind = market.getIndustry(id);
 			if (ind == null) continue;
 			Float days = clocks.get(id);
-			float now = (days != null ? days : 0f) + elapsedDays;
-			if (now < consumeTime(ind)) {
+			float before = days != null ? days : 0f;
+			float time = consumeTime(ind);
+			float now = before + elapsedDays;
+			float slice = Math.min(now, time) - Math.min(before, time);
+			if (slice > 0f) pay(front, market, lump(market, ind) * slice / time);
+			if (now < time) {
 				clocks.put(id, now);
 				continue;
 			}
@@ -867,30 +874,21 @@ public class ThreatOccupation {
 		}
 		return any;
 	}
-	/** The industry is eaten: removed from the world, remembered for the owner's builder, claimed no more. No lump reward (the user). */
+	/** The industry is eaten: removed from the world, remembered for the owner's builder, claimed no more; its troops were paid as it was eaten ({@link #consume}). */
 	protected static void consumeIndustry(GroundFront front, MarketAPI market, Industry ind) {
 		String id = ind.getId(), name = ind.getCurrentName();
 		List<String> gone = consumed(market, true);
 		if (!gone.contains(id)) gone.add(id);
-		// THE LUMP (the user, 2026-10-28 12:50: "the threat only gets troops after it fully consumes the
-		// industry, so it's kinda like a timer for the humans to fight back"): nothing while it chews, then
-		// what the stream would have paid over the chew - the industry's share of the hive rate x its
-		// consume days - into the pool, to the cap
-		float lump = lump(market, ind);
 		claims(front).remove(id);
 		consumeDays(front).remove(id);
 		market.removeIndustry(id, null, false);
-		float added = Math.min(lump, Math.max(0f, cap(market) - held(front, market)));
-		if (added > 0f) front.budPool += added;
 		int left = claimable(market).size();
 		ThreatNotice.titled("Industry Consumed").bad()
 				.line("The swarm has consumed %s on %s.", name, ThreatNotice.market(market))
 				.line("%s consumed, %s being consumed.", "" + gone.size(), "" + claims(front).size())
-				.line("%s troops to the swarm's pool.", "" + (int) added)
 				.send();
 		ThreatIncConfig.log("Occupation: the swarm has consumed " + name + " on " + market.getName()
-				+ " (" + gone.size() + " consumed, " + left + " left to claim; +" + (int) added + " of " + (int) lump
-				+ " troops to the pool, pool " + (int) front.budPool + ")");
+				+ " (" + gone.size() + " consumed, " + left + " left to claim; pool " + (int) front.budPool + ")");
 		// the district's slot stays the swarm's: the next standing industry is claimed into it (never one
 		// rebuilding from a retake - that waits for a district taken; the user, 2026-10-31 afternoon)
 		claimOne(front, market, false);
@@ -992,7 +990,7 @@ public class ThreatOccupation {
 	 */
 	public static float growthPerDay(GroundFront front) {
 		if (front == null) return 0f;
-		// under consumption nothing flows while the swarm chews: the lump at consumeIndustry replaces the stream
+		// under consumption the pool is paid by what is eaten (consume), never by the share
 		if (ThreatIncConfig.occupationConsume()) return 0f;
 		MarketAPI market = Global.getSector().getEconomy().getMarket(front.marketId);
 		if (market == null) return 0f;
@@ -1010,15 +1008,59 @@ public class ThreatOccupation {
 				* Math.max(0f, ThreatIncConfig.occupationRateMult()) / Math.max(0.01f, IncursionManager.timeScale());
 	}
 	/**
-	 * THE LUMP a consumed industry pays the pool (the user, 2026-10-28: troops only once fully consumed):
-	 * the stream it would have fed over the chew - the hive rate x its share of the industries the world had
-	 * (claimable now + consumed) x its consume days; uncapped here (consumeIndustry caps at the pool).
+	 * What an industry pays the pool over its whole consumption, paid as it is eaten ({@link #consume};
+	 * a lump on completion 2026-10-28 to 2026-12-05): the hive rate x its share of the industries the
+	 * world had (claimable now + consumed) x its consume days; uncapped here ({@link #pay} caps at the pool).
 	 */
 	public static float lump(MarketAPI market, Industry ind) {
 		if (market == null || ind == null) return 0f;
 		int had = claimable(market).size() + consumed(market, false).size();
 		return ratePerDay(market) / Math.max(1, had) * consumeTime(ind);
 	}
+	/** Troops into the occupation's pool, to the cap. */
+	protected static void pay(GroundFront front, MarketAPI market, float troops) {
+		float added = Math.min(troops, Math.max(0f, cap(market) - held(front, market)));
+		if (added > 0f) front.budPool += added;
+	}
+
+	/**
+	 * The build cost vanilla's shut-down refund reads off a part-eaten industry (the Occupied plugins'
+	 * getBuildCost; the user, 2026-12-05: "make shut down only refund proportional to amount consumed"):
+	 * the shut-down dialog pays industryRefundFraction x the costs of the industry and every tier below it
+	 * (marketinfo.b.computeShutdownRefund, 0.98.5a-RC9), so this one's cost is set to make that sum the
+	 * uneaten share of it - (own + below) x (1 - eaten) - below. Its own cost everywhere else, and on an
+	 * industry not eaten at all.
+	 */
+	public static float refundCost(Industry self, float own) {
+		try {
+			float eaten = eatenShare(self);
+			if (eaten <= 0f || !inShutdownRefund()) return own;
+			MarketAPI market = self.getMarket();
+			if (market == null || self.getId() == null || market.getIndustry(self.getId()) != self) return own;
+			float below = 0f;
+			String down = self.getSpec() != null ? self.getSpec().getDowngrade() : null;
+			int guard = 8;
+			while (down != null && guard-- > 0) {
+				Industry d = market.instantiateIndustry(down);
+				if (d == null) break;
+				below += d.getBuildCost();
+				down = d.getSpec() != null ? d.getSpec().getDowngrade() : null;
+			}
+			return (own + below) * (1f - Math.min(1f, eaten)) - below;
+		} catch (RuntimeException e) {
+			return own;
+		}
+	}
+
+	/** Whether the caller is vanilla's shut-down refund (the dialog's or Misc's computeShutdownRefund). */
+	protected static boolean inShutdownRefund() {
+		StackTraceElement[] st = new Throwable().getStackTrace();
+		for (int i = 0; i < st.length && i < 12; i++) {
+			if ("computeShutdownRefund".equals(st[i].getMethodName())) return true;
+		}
+		return false;
+	}
+
 	/** The most the occupation holds, all told: the strata a hive of the world's size begins at (ThreatStrata.sizeAt). */
 	public static float cap(MarketAPI market) {
 		return ThreatStrata.sizeAt(Math.max(1, market.getSize()));

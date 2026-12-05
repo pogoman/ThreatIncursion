@@ -554,7 +554,7 @@ transient field so XStream skips it) whose `getUpgrade()` is null while the stru
 as upgrading); a claimed industry not yet consumed still offers vanilla's upgrade and downgrade. Jar
 09:01:02, untested.
 
-## 8. THE LUMP (2026-10-28 12:50, the user: troops only once an industry is fully consumed)
+## 8. THE LUMP (2026-10-28 12:50 - SUPERSEDED 2026-12-05 by the stream, section 10)
 
 The user: "perhaps the threat only gets troops after it fully consumes the industry, so it's
 kinda like a timer for the humans to fight back"; of the two shapes offered (a lump the day it is
@@ -592,3 +592,29 @@ retired `releaseAll`), each rebuilt from its eaten share with "Industry Reclaime
 older save with claims beyond its districts is trimmed on its first tick. Every claim is therefore
 an active consumption slot. Knob `occupationClaimDays` removed (settings, Luna row, config);
 `GroundFront.claimDays` kept so saves load; the "Next claim" tooltip line gone. Untested.
+
+## 10. THE STREAM, THE PRORATED REFUND, THE VACANT SLOT (2026-12-05, the user, Hadria)
+
+The user, on their own Hadria (Farming claimed, sold before it was eaten): "the threat should gain
+troops iteratively while consuming, rather than lump sum. else player can cancel last second and
+they get nothing" and "make shut down only refund proportional to amount consumed".
+
+- **The stream** (replaces section 8's lump): `ThreatOccupation.consume` pays each active claim's
+  `lump` x the tick's share of its consume time into `budPool` as it is eaten (`pay`, to the pool
+  cap); `consumeIndustry` pays nothing more. A claim released by a retake, or an industry sold
+  mid-chew, leaves the swarm what it has eaten so far; a resumed claim carries on from its clock and
+  never pays twice. The Industry Consumed notice lost its troops bullet.
+- **The prorated refund:** the shut-down dialog pays `industryRefundFraction` (0.75) x the build costs
+  of the industry and every tier below it (`marketinfo.b.computeShutdownRefund`, decompiled from
+  0.98.5a-RC9; it reads `getBuildCost` only, no building / upgrading special case). The nine
+  Occupied plugins' `getBuildCost` returns `ThreatOccupation.refundCost`: inside a
+  `computeShutdownRefund` frame, on the industry standing on the market with an eaten share, a cost
+  that makes the dialog's sum the uneaten share - `(own + below) x (1 - eaten) - below` - and its own
+  cost everywhere else. Misc's `computeShutdownRefund` (abandoning a colony) adds the upgrade's full
+  cost and counts a building industry at full cost, so on that path the scaling is approximate.
+- **The vacant slot:** the tick claims the next standing industry into every slot below the districts
+  held (a claim whose industry was sold or shut down, a district taken with nothing to claim then).
+  Before, only a consumption or a district taken refilled a slot, and something claimable kept the
+  swarm from lifting off - it sat on Hadria neither eating nor leaving.
+
+Built 2026-12-05 (javac clean), untested in game.

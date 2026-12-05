@@ -42,6 +42,11 @@ public class OccupiedMilitaryBase extends MilitaryBase implements OccupiedIndust
 	public boolean underConstruction() {
 		return super.isBuilding();
 	}
+	/** Vanilla's shut-down refund reads the uneaten share of a part-eaten industry (ThreatOccupation.refundCost). */
+	@Override
+	public float getBuildCost() {
+		return ThreatOccupation.refundCost(this, super.getBuildCost());
+	}
 	@Override
 	public float getBuildOrUpgradeProgress() {
 		if (!super.isBuilding() && ThreatOccupation.consuming(this)) return ThreatOccupation.consumeProgress(this);
