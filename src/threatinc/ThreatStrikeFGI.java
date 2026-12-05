@@ -900,7 +900,18 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 		}
 		// weigh: the fleets weighed are the fleets struck. The swarm never turns home
 		List<CampaignFleetAPI> hostile = ThreatGroundFronts.hostileFleetsNear(Factions.THREAT, w);
-		float enemy = ThreatPurgeFGI.livePoints(hostile);
+		// THE STATION FIRST (the user, Pelesius 2026-12-05: "the threat just landed troops on my world
+		// completely ignoring the battlestation"): a station still flying holds the orbit whatever it weighs
+		// (Theatre.orbitHeldAgainst) - it is fought, weighed by its own points whether or not the fleet
+		// filter saw it, and beaten before anything lands. A forward base's station is its assault's, below
+		CampaignFleetAPI station = outpost ? null : flyingStation(w);
+		float stationFP = stationPoints(station);
+		if (station != null) hostile.remove(station);
+		float enemy = ThreatPurgeFGI.livePoints(hostile) + stationFP;
+		if (abstractWorldDays == 0) {
+			ThreatIncConfig.log("Daily strike at " + w.getName() + ", day 1: " + (int) ours + " FP against "
+					+ (int) enemy + " over the world (" + hostile.size() + " fleet(s), station " + (int) stationFP + " FP)");
+		}
 		if (enemy > 0f) {
 			// a day of exchange, both strengths as the day began; the troops go down with the hulls
 			float share = threatinc.rules.BattleRules.dayShare(ours, enemy);
@@ -915,7 +926,7 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 				return false;
 			}
 			// contested, weighed here: orbitHeld counts an abstract besieger as nothing
-			float left = ThreatPurgeFGI.livePoints(hostile);
+			float left = ThreatPurgeFGI.livePoints(hostile) + stationFP;
 			float now = dailyStrength();
 			if (threatinc.rules.BattleRules.orbitContested(left, now, ThreatIncConfig.orbitContestFraction())) {
 				if (abstractWorldDays >= ThreatIncConfig.siegeOrbitDays()) {
@@ -927,6 +938,16 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 						+ ": the orbit is contested, " + (int) left + " FP against " + (int) now);
 				return true;
 			}
+		}
+		// the orbit is the strike's, the station beaten: down for repairs as vanilla puts a station that
+		// loses its battle (OrbitalStation.disrupt), and the landing waits for the next day
+		if (stationFP > 0f) {
+			com.fs.starfarer.api.campaign.econ.Industry ind = Misc.getStationIndustry(w);
+			if (ind != null) com.fs.starfarer.api.impl.campaign.econ.impl.OrbitalStation.disrupt(ind);
+			abstractWorldDays++;
+			ThreatIncConfig.log("Daily strike at " + w.getName() + ", day " + abstractWorldDays + ": the station is beaten ("
+					+ (int) stationFP + " FP against " + (int) dailyStrength() + ") - down for repairs, the landing follows");
+			return true;
 		}
 		// the orbit is the strike's: the station is the base, its pass the assault
 		if (outpost) {
@@ -1004,6 +1025,30 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 	protected void dailySummary(String name, int days, String outcome) {
 		ThreatIncConfig.log("Daily strike at " + name + ": " + days + " d, " + (int) abstractWorldFP + " -> "
 				+ (int) dailyStrength() + " FP, " + abstractWorldFights + " fight days, " + outcome);
+	}
+
+	/**
+	 * The world's own station while it still flies - alive, not down for repairs, hostile to the swarm - as
+	 * Theatre.orbitHeldAgainst reads it; null with none. Vanilla takes a disrupted station's fleet out of the
+	 * system (OrbitalStation skeleton mode), so a beaten one is not met again until it is repaired.
+	 */
+	protected static CampaignFleetAPI flyingStation(MarketAPI w) {
+		if (w == null) return null;
+		CampaignFleetAPI station = Misc.getStationFleet(w);
+		if (station == null || !station.isAlive() || station.isExpired()) return null;
+		com.fs.starfarer.api.campaign.econ.Industry ind = Misc.getStationIndustry(w);
+		if (ind != null && ind.isDisrupted()) return null;
+		if (station.getFaction() == null || !station.getFaction().isHostileTo(Factions.THREAT)) return null;
+		return stationPoints(station) > 0f ? station : null;
+	}
+
+	/** A station's fleet points: the fleet's, or its members' costs should the fleet read none. */
+	protected static float stationPoints(CampaignFleetAPI station) {
+		if (station == null) return 0f;
+		float fp = station.getFleetPoints();
+		if (fp > 0f) return fp;
+		for (FleetMemberAPI m : station.getFleetData().getMembersListCopy()) fp += m.getFleetPointCost();
+		return fp;
 	}
 
 	protected void resetWorld() {
