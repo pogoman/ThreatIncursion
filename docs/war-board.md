@@ -278,7 +278,7 @@ into the row reserved under the heading) - **Colony** reads the Domain entry the
 and cycles the next (the player's colonies, then the hive worlds their landings attack, then their
 outposts, `requestTargets`; `ThreatIncursionIntel.requestTarget`), then **Fuel / Supplies / Marines /
 Arms / Hulls / Fleet** (Fleet since 2026-10-31 evening: a call for a defence fleet, `ThreatNeeds.FLEETS` -
-a faction's guard of the points its navy has free, `ThreatAidRequests.quoteFleet`, sailed by
+a faction's guard of the points its navy has free, from whichever of its bases in reach provisions the most of them (`ThreatAidRequests.quoteFleet` / `fleetBase`; the nearest alone until 2026-12-09), sailed by
 `ThreatFleetOrders.dispatchGuardPoints` on Accept), each a button reading On or Off for that entry (`BUTTON_REQ_TOGGLE` ->
 `ThreatAidRequests.toggle`, no Confirm; a front's Fuel, Supplies and Hulls and an outpost's Hulls are
 off with the reason, `goodOffReason`). On is a standing call (`Call`): "Distress Call - {World}

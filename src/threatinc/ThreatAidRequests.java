@@ -826,26 +826,28 @@ public class ThreatAidRequests {
 
 	/**
 	 * A faction's quote on a call for a DEFENCE FLEET (the user, 2026-10-31: "extra request toggle for
-	 * fleet, which is a request for defence fleet"): a guard from its base in reach of the target
-	 * (ThreatFleetOrders.pickBase) of the fleet points its navy has free (ThreatHulls.freeFP; with
-	 * hulls off, what threatens the target, ThreatFleetOrders.guardNeed), no more than the base's depot
-	 * provisions for the passage (sortiePayableFP), at least a fleet (ThreatDeploy.minPoints), cut to
-	 * the standing budget by its price a fleet point (ThreatAid.standingFor: its FP as ship hulls at the
-	 * target's price market, aidRepGuardArrived at least - flat whatever the size until 2026-10-31).
+	 * fleet, which is a request for defence fleet"): a guard of the fleet points its navy has free
+	 * (ThreatHulls.freeFP; with hulls off, what threatens the target, ThreatFleetOrders.guardNeed) from
+	 * whichever of its bases in reach provisions the most of it for the passage ({@link #fleetBase},
+	 * sortiePayableFP), at least a fleet (ThreatDeploy.minPoints), cut to the standing budget by its
+	 * price a fleet point (ThreatAid.standingFor: its FP as ship hulls at the target's price market,
+	 * aidRepGuardArrived at least - flat whatever the size until 2026-10-31).
 	 */
 	protected static Quote quoteFleet(Quote q, FactionAPI helper, ThreatBases.Base target) {
-		MarketAPI base = ThreatFleetOrders.pickBase(helper, target.hyperLoc());
+		float spare = ThreatHulls.enabled() ? ThreatHulls.freeFP(helper.getId()) : ThreatFleetOrders.guardNeed(target.market);
+		int[] inReach = new int[1];
+		MarketAPI base = fleetBase(helper, target.hyperLoc(), spare, inReach);
 		if (base == null) {
 			q.why = "no base in reach";
 			return q;
 		}
-		float spare = ThreatHulls.enabled() ? ThreatHulls.freeFP(helper.getId()) : ThreatFleetOrders.guardNeed(target.market);
 		float payable = ThreatFleetOrders.sortiePayableFP(base, target.hyperLoc());
 		float fp = (float) Math.floor(Math.min(spare, payable));
 		float min = (float) Math.ceil(ThreatDeploy.minPoints());
 		if (fp < min) {
 			q.why = "the " + Misc.getWithDGS((int) spare) + " fleet points its navy has free (" + base.getName() + " provisions "
-					+ Misc.getWithDGS((int) payable) + ") is under a fleet's " + Misc.getWithDGS((int) min);
+					+ Misc.getWithDGS((int) payable) + ", the best of " + inReach[0] + " bases in reach) is under a fleet's "
+					+ Misc.getWithDGS((int) min);
 			return q;
 		}
 		float budget = (float) Math.floor(budget(helper));
@@ -869,6 +871,31 @@ public class ThreatAidRequests {
 		q.price = price;
 		q.etaDays = eta(ThreatBases.of(base), target);
 		return q;
+	}
+
+	/**
+	 * The helper's base in reach of hyperLoc (as ThreatFleetOrders.pickBase reaches) whose depot
+	 * provisions the most of {@code spare} fleet points for the passage, the nearest on a tie; null with
+	 * none in reach. {@code inReach[0]} gets the count. Until 2026-12-09 a fleet offer asked only the
+	 * nearest base, and Sindria and the Persean League (4,500 and 15,000 FP free) answered the player's
+	 * Fleet call for Pelesius with nothing for months: that one depot provisioned 0.
+	 */
+	protected static MarketAPI fleetBase(FactionAPI helper, Vector2f hyperLoc, float spare, int[] inReach) {
+		MarketAPI best = null;
+		float bestFP = -1f, bestDist = Float.MAX_VALUE;
+		for (MarketAPI market : ThreatReserves.marketsOf(helper.getId())) {
+			if (market.getStarSystem() == null || !IncursionManager.isBase(market)) continue;
+			float d = Misc.getDistanceLY(market.getStarSystem().getLocation(), hyperLoc);
+			if (!helper.isPlayerFaction() && d > IncursionManager.expeditionRangeLY(market)) continue;
+			inReach[0]++;
+			float fp = Math.min(spare, ThreatFleetOrders.sortiePayableFP(market, hyperLoc));
+			if (fp > bestFP || (fp == bestFP && d < bestDist)) {
+				best = market;
+				bestFP = fp;
+				bestDist = d;
+			}
+		}
+		return best;
 	}
 
 	protected static void fill(Offer o, Quote q) {
