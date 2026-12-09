@@ -235,6 +235,14 @@ public class ThreatIncConfig {
 	public static float reinforcementOverdueDays() { return f("threatinc_reinforcementOverdueDays"); }
 	/** Whether the humans read a seen strike as bound for its system, not for its worlds: guards, help and mobilisation key off the system (ThreatFrontlines.boundFor). */
 	public static boolean strikeSeenBySystem() { return b("threatinc_strikeSeenBySystem", true); }
+	/** A Threat strike close to a fleet of a faction not yet at war mobilises it (ThreatProximity, the user 2026-12-09). */
+	public static boolean proximityMobilise()   { return b("threatinc_proximityMobilise", true); }
+	/** Close, inside a star system (su). */
+	public static float proximitySystemRange()  { return f("threatinc_proximitySystemRange"); }
+	/** Close, in hyperspace (LY). */
+	public static float proximityHyperLY()      { return f("threatinc_proximityHyperLY"); }
+	/** Days between proximity passes. */
+	public static float proximityPollDays()     { return f("threatinc_proximityPollDays"); }
 	/** Whether a sector stance (ThreatStance) decides where the surplus goes: pressing weak rivals, expanding, or consolidating. */
 	public static boolean stanceEnabled()     { return b("threatinc_stanceEnabled", true); }
 	/** The hive presses a rival it holds this many times the force of, in reach of it. */

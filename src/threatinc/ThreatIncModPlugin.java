@@ -136,6 +136,8 @@ public class ThreatIncModPlugin extends BaseModPlugin {
 		// pre-raid marine-loss computation so hive worlds chew up marines
 		Global.getSector().getListenerManager().addListener(manager, true);
 		// v3 (2026-10-27): raids are vanilla's (ThreatFortificationRaids deleted with phase 1b)
+		// a strike in battle with a fleet of a faction not yet at war mobilises it
+		Global.getSector().addTransientListener(new ThreatProximity.Listener());
 		// hears the player's battles for the swarm bounties
 		Global.getSector().addTransientListener(new ThreatSwarmBountyIntel.Kills());
 		// hears every battle the swarm wins for the reclaimed-hull ledger (converted hulls)

@@ -31,6 +31,24 @@ lastStruckTimestamp, lastStruckMarketId, strikesSuffered }`.
   `ThreatWarState.mobilisePlayer`; the mobilised view has a Stand down button
   (`standDownPlayer`) that lifts the War footing and keeps the reserves frozen. A strike
   on a player world does not mobilise the player, and the stand-down timer skips them.
+- **A strike close to one of its fleets mobilises a faction too (2026-12-09, the user: "if a
+  threat fleet comes within spitting distance of a factions fleet be it supply convoy or
+  whatever... that should be enough of a cause for them to mobilise").** `ThreatProximity.poll`
+  (from `IncursionManager.advance` after `detectStrikes`, every `proximityPollDays` 2, nothing
+  while `IncursionManager.openingWaits()`):
+  - Threat side, `strikeSpots`: every live `ThreatStrikeFGI` of `getStrikeList` (offensive
+    prongs included; no other Threat fleet counts), by location - its spawned fleets' points,
+    or its route's current location with the interpolated hyperspace point, none inside a system.
+  - Faction side, `unmobilised`: factions holding a non-hidden market, not at war, not
+    excluded, neutral, the player or the Threat. In each location a strike is in, the
+    location's fleets (stations included) and `RouteManager.getRoutesInLocation` (routes with
+    no active fleet, by `getFactionId`).
+  - Close: inside a system `proximitySystemRange` (3000 su), in hyperspace `proximityHyperLY`
+    (1); a side with no exact place inside a system is close to everything in it.
+  - `ThreatProximity.Listener` (transient, `ThreatIncModPlugin`): a battle holding a strike's
+    fleet (`isStrikeFleet`) queues every such faction in it; the next poll mobilises them.
+  - `ThreatWarState.mobilise(faction, why)` and nothing else: no `recordStrike`, no grudge, no
+    scouts' lead, no task force. Switch `proximityMobilise`.
 - `warExcludedFactions` ("pirates" by default, 2026-09-05): never mobilised, whatever
   strikes them. `ThreatWarState.mobilise` refuses them, `poll` drops a record already on
   the save (reserves kept, one announcement), and `IncursionManager.dispatchFactionResponse`

@@ -283,6 +283,8 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 		ThreatOutposts.poll();
 		ThreatFrontlines.poll(random);
 		detectStrikes();
+		// a strike close to a fleet of a faction not yet at war mobilises it (ThreatProximity, 2026-12-09)
+		ThreatProximity.poll();
 		ThreatOffensive.poll(); // the offensive's held prongs sail on their day (ThreatOffensive)
 		sweepOrphanedExpeditions();
 		upgradeInFlightStrikes();

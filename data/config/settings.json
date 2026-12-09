@@ -1651,6 +1651,18 @@
 	# there calls its guard and every colony there may ask for help.
 	# false = they read the exact worlds on the strike's list, as before
 	"threatinc_strikeSeenBySystem": true,
+	# PROXIMITY MOBILISATION (2026-12-09, the user): a faction not yet at war
+	# mobilises when a Threat strike or offensive prong comes close to one of
+	# its fleets - a patrol, a convoy, a station - or fights one, struck or
+	# not. Close = the same star system within proximitySystemRange su, or
+	# within proximityHyperLY in hyperspace; a force flying unspawned inside a
+	# system has no exact place, so the same system is enough. Read every
+	# proximityPollDays. Only once the war is open; scouts, seeding swarms,
+	# budding transfers, convoys and garrisons never count; never the player
+	"threatinc_proximityMobilise": true,
+	"threatinc_proximitySystemRange": 3000,
+	"threatinc_proximityHyperLY": 1,
+	"threatinc_proximityPollDays": 2,
 
 	# fabrication factor the moment the Fabrication Core is disrupted (health =
 	# fab x supply); from there it wears linearly to zero at defenseWearDays.
