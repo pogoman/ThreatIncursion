@@ -71,6 +71,15 @@ threatincAidHandSupplies1Sel,DialogOptionSelected,$option == threatincAidHand_su
 threatincAidHandSupplies2Sel,DialogOptionSelected,$option == threatincAidHand_supplies_2,ThreatincAidCMD deliver supplies 2,,,
 threatincAidHandSupplies3Sel,DialogOptionSelected,$option == threatincAidHand_supplies_3,ThreatincAidCMD deliver supplies 3,,,
 threatincAidBackSel,DialogOptionSelected,$option == threatincAidBack,ThreatincAidCMD back,,,"Back to the market's main menu"
+threatincMilitaryOwnOption,PopulateOptions,"$menuState == main
+$hasMarket
+$faction.id == player
+$market.threatinc_bombardLanding",,,20:threatincMilitaryOwn:Consider your military options,"The player's own colony has no military options in vanilla: while a Threat army stands on it (ThreatGroundFronts.landingBombardable; the flag is set by ThreatincAidCMD option) it gets its own, holding Bombard the Threat landing (the user, 2026-12-09: under military options). Another faction's world offers the bombardment inside vanilla's military options (ThreatincMarketCMD.showDefenses)"
+threatincMilitaryOwnSel,DialogOptionSelected,$option == threatincMilitaryOwn,ThreatincAidCMD military,,,"The own colony's military options: the landing's troops, Bombard the Threat landing, vanilla's Go back (mktGoBack) to the dock"
+threatincBombardLandingSel,DialogOptionSelected,$option == threatincBombardLanding,ThreatincAidCMD bombard,,,"The day of bombardment before it is flown: troops taken, fuel burned; the confirm is greyed while Threat fleets stand over the world, on the day's lock or short of fuel"
+threatincBombardLandingConfirmSel,DialogOptionSelected,$option == threatincBombardLandingConfirm,ThreatincAidCMD bombardConfirm,,,"Flies the day (ThreatGroundFronts.bombardLanding) and returns to the military options"
+threatincBombardLandingBackSel,DialogOptionSelected,$option == threatincBombardLandingBack,ThreatincAidCMD bombardBack,,,"Back from the bombardment prompt to the military options it was opened from"
+threatincNexBombardLanding,NexPostShowDefenses,,ThreatincAidCMD militaryOption,,,"Nexerelin runs a human world's military options (ThreatincNexCMD yields): Bombard the Threat landing is added at the end of its build while a Threat army stands on the world"
 threatincOutpostOption,PopulateOptions,"$market.isPlanetConditionMarketOnly
 ThreatincOutpostCMD canBuild",,,5:threatincOutpostBuild:Build an outpost,"Outposts (docs/strategy-layer.md): in orbit of any uncolonised world with a player military colony in reach, the player can raise their faction's station over it for outpostCredits"
 threatincOutpostStanding,PopulateOptions,"$market.isPlanetConditionMarketOnly
@@ -78,3 +87,11 @@ ThreatincOutpostCMD standing",,Your outpost holds the orbit here. The swarm cann
 threatincOutpostBuildSel,DialogOptionSelected,$option == threatincOutpostBuild,ThreatincOutpostCMD menu,,,"The brief: station type, price, supporting colony; Confirm disabled when unaffordable"
 threatincOutpostConfirmSel,DialogOptionSelected,$option == threatincOutpostConfirm,ThreatincOutpostCMD build,,,"Pays and builds, then returns to the planet's options"
 threatincOutpostBackSel,DialogOptionSelected,$option == threatincOutpostBack,ThreatincOutpostCMD back,,,"Back to the planet's options"
+threatinc_gateRepairOpt,PopulateGateOptions,"!$gateScanned
+!$gateExploded
+ThreatincGateCMD hasFragment",,,1:threatincGateRepair:Repair the Gate with a control fragment,"A Gate Control Fragment from a destroyed Remnant Nexus repairs one dormant gate (from Remnant Retribution; ThreatincGateCMD)"
+threatinc_gateRepairSel,DialogOptionSelected,$option == threatincGateRepair,"ThreatincGateCMD repair
+ShowDefaultVisual
+FireAll PopulateGateOptions","Your engineering crews shuttle the fragment across and splice its adamantine lattice into the Gate's control systems. For long hours nothing happens - then telltales begin to shine deep within the ring's structure, one by one, as the fragment's stolen knowledge attunes itself to the Gate's secret heart.
+
+A shiver crosses your command display as the hyperspace manifold around the Gate stirs from its long sleep. The fragment itself is spent, burned out by the attunement - but the Gate answers your transponder now, as it once answered the Domain's.",,

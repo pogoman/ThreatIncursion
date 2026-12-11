@@ -12,7 +12,7 @@ import com.fs.starfarer.api.util.Misc;
  * world's one figure, in market memory - its size by the doubling table ({@link #sizeAt}:
  * strataSizeBase 400 at size 1, x strataSizeRatio 2 a size - 800, 1,600 ... 51,200 at 8), its
  * ground defence (SwarmNexus tops vanilla's base up to the strata standing), its troops (a
- * landing bleeds them, a break-up lands them) and its navy (a fleet point is strataPerFP 5
+ * landing bleeds them, a break-up lands them) and its navy (a fleet point is strataPerFP 3
  * strata, drawn off a world when the fleet is built and credited back when it comes home -
  * ThreatColonyManager's bank is a view of this figure since phase A). The Fabrication Core alone
  * grows it (ThreatColonyManager.coreState: fed in full a world grows coreStrataPerSizeMonth x
@@ -64,7 +64,7 @@ public final class ThreatStrata {
 		return size <= 1 ? sizeAt(1) : sizeAt(size) - sizeAt(size - 1);
 	}
 
-	/** Strata a fleet point: strataPerFP (5), one exchange both ways. */
+	/** Strata a fleet point: strataPerFP (3), one exchange both ways. */
 	public static float strataPerFP() {
 		return Math.max(0.01f, ThreatIncConfig.strataPerFP());
 	}

@@ -154,7 +154,7 @@ in human space. Ownership never moves.
   the pool at `occupationBudFP`, "Infestation Swarm", on `ThreatSwarmDefend` over the world for
   as long as the front stands, home = none so it despawns into hyperspace when the front
   goes), `occupy` (the victory: stance entrench, "World Occupied" notice once), `release` (a
-  district retaken releases the defenders' pick - military first, soonest lost - "Industry Reclaimed"), `holdDeciv` (`$core_noDeciv`
+  district retaken releases the defenders' pick - military first, soonest lost; logged, no notice since 2026-12-09), `holdDeciv` (`$core_noDeciv`
   + `DECIV_HELD_KEY` renewed 90 d a tick, the `raiseUnrest` guard).
 - `ThreatInfestation` (new): the visible structure card `threatinc_infestation`
   (industries.csv: structure, unraidable, no_saturation_bombardment, Swarm Nexus image, order
@@ -271,6 +271,9 @@ it reproduces the original nine byte for byte). A new vanilla variant goes in bo
 
 ## 6. THE HIVE POOL (2026-10-27 evening, the user's decision; built, untested)
 
+> **SUPERSEDED 2026-12-09 (the user, Ilm): the landing keeps no reserve.** `budPool` is gone as a stock: everything below that says "the pool" now means the troops on the front (`front.marines`). Gains land on the front, swarms rise off its spare beyond `groundWant`, and a saved pool is folded into the front on the first tick. `facts.md`, "THE LANDING KEEPS NO RESERVE".
+
+
 hw292 (round 62, set A from day 0, the first games on the occupation jar) ran clean - 0
 exceptions, 0 human worlds consumed, 35-45 worlds occupied a game - and the swarm won, but
 the occupation fed on a factory's rule, not a hive's: the claimed industries' output went to
@@ -353,7 +356,7 @@ claims, as many as districts held (`strataHeld`), a military claim only once no 
 world. Each advances by the tick; at `consumeTime` (the industry's vanilla build time x
 `occupationConsumeMult`, 1.0 - Mining 60 days, Refining 90, Heavy Industry 120, Orbital Works 150)
 `consumeIndustry` removes it from the world (`market.removeIndustry`), drops the claim, records the id
-in the market's memory (`CONSUMED_KEY`, `$threatinc_consumed`) and sends Industry Consumed. No lump:
+in the market's memory (`CONSUMED_KEY`, `$threatinc_consumed`) and logs it (no notice since 2026-12-09, facts.md). No lump:
 `growthPerDay` is unchanged, and `share` now reads claimed producers over the producers the world HAD
 (consumed ones counted, so an eaten producer feeds nothing); the military feed nothing either way.
 
@@ -419,8 +422,15 @@ UNTESTED.
 at a core site with consumed industries and no swarm on it, the quickest vanilla build time first (an
 industry needs a free slot), paid as any structure (`ThreatFrontlines.startNew`: the depot, then the
 faction's markets in reach) or its price held at the colony (`ThreatFactionStock.hold`); a restore
-started is the faction's whole pass. The restored industry is bare: AI cores, improvements and special
-items went with the consumed one. A player world rebuilds itself. The consumed list drops an id that
+started is the faction's whole pass. The world KEEPS what the eaten industry had installed (the user,
+2026-12-07, replacing "the restored industry is bare"): `consumeIndustry` -> `ThreatOccupation.keepItems` stores
+its AI core, special item and improvement in market memory `$threatinc_consumedItems` by industry id, and
+`reinstallItems` (every `ThreatGroundFronts.poll`, every market) puts them back once an industry of the SAME id
+stands built, outside the swarm's hands (`underConstruction`, `held`), with its own slot empty - the item only
+where its spec's params name the id. Player and NPC worlds alike. Logs "keeps what X had installed",
+"reinstalls ... on the rebuilt X". Jar 21:28:12, UNTESTED in game. Industries eaten before that build lost
+theirs for good; a one-off `restoreStartingItems` put vanilla's nine starting items back on the ledger of the
+user's save on 2026-12-10 and was removed the same day (`facts.md`). A player world rebuilds itself. The consumed list drops an id that
 stands again by any road (the yard step rebuilds a yard first).
 
 **Knobs** (settings.json): `occupationConsume` true, `occupationConsumeMult` 1.0,

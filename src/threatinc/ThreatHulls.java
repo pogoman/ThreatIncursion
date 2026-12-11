@@ -28,11 +28,14 @@ import com.fs.starfarer.api.util.Misc;
  * two light, a Military Base by size, a High Command one more medium and heavy;
  * the Swarm Nexus, Bastion and Command set the same) times the mean combat
  * points of each weight (MilitaryBase.getPatrolCombatFP: 20 / 37.5 / 62.5),
- * through Misc.getAdjustedStrength - quality (the faction's best ships
- * producer, so a pristine nanoforge anywhere raises every market's; stability;
- * doctrine), the market's fleet-size multiplier (size, quantity doctrine,
- * stability, shortages) and the officer doctrine. Nothing is invented: a
- * market with no military structure keeps no hulls.
+ * through Misc.getAdjustedFP - the market's fleet-size multiplier (size,
+ * quantity doctrine, stability, shortages), as vanilla sizes a patrol it spawns.
+ * Quality and officers are not in the count: the fleets built from it carry
+ * them (FleetFactoryV3), and autoresolve weighs them per ship
+ * (Misc.getMemberStrength). Until 2026-12-10 it was Misc.getAdjustedStrength,
+ * vanilla's estimate for an unspawned route, which counted quality and officer
+ * doctrine twice. Nothing is invented: a market with no military structure
+ * keeps no hulls.
  *
  * <p><b>The pool.</b> A faction's pool is its markets' standing hulls summed.
  * Every fleet the mod sends out holds its fleet points against the pool
@@ -129,14 +132,15 @@ public class ThreatHulls {
 
 	/**
 	 * The market's standing hulls: {@link #patrolFP} through vanilla's
-	 * Misc.getAdjustedStrength (quality, fleet size, officers), times
-	 * hullPoolMult. 0 for a market with no patrols.
+	 * Misc.getAdjustedFP (the fleet-size multiplier, More ships doctrine
+	 * included), times hullPoolMult. Quality and officers act once, on the
+	 * fleets built from it. 0 for a market with no patrols.
 	 */
 	public static float standingFP(MarketAPI market) {
 		if (market == null) return 0f;
 		float fp = patrolFP(market);
 		if (fp <= 0f) return 0f;
-		return Misc.getAdjustedStrength(fp, market) * ThreatIncConfig.hullPoolMult();
+		return Misc.getAdjustedFP(fp, market) * ThreatIncConfig.hullPoolMult();
 	}
 
 	/** The faction's markets that count: every one it owns in the economy (forward bases are markets). */

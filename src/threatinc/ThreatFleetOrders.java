@@ -83,7 +83,7 @@ public class ThreatFleetOrders {
 	/** Hunts the Defense Swarms of a bountied hive system, colony by colony (ThreatSoftening, 2026-09-24). */
 	public static final String KIND_HUNT = "hunt";
 
-	/** How close a warship has to be to a planet to count as holding its orbit. */
+	/** How close a warship has to be to a planet to have arrived over it; WHICH planet it counts at is ThreatOrbit.over, never this range. */
 	public static final float ORBIT_HOLD_RANGE = 1500f;
 	/**
 	 * The leash sits at LEASH_MULT x ORBIT_HOLD_RANGE, not the hold range itself: an
@@ -513,7 +513,7 @@ public class ThreatFleetOrders {
 			if (o.fleet != null && o.fleet.isAlive() && !o.fleet.isExpired()) fp += o.fleet.getFleetPoints();
 		}
 		CampaignFleetAPI own = Global.getSector().getPlayerFleet();
-		if (own != null && own.isAlive() && market.getPrimaryEntity() != null && nearPlanet(own, market.getPrimaryEntity())) fp += own.getFleetPoints();
+		if (own != null && own.isAlive() && market.getPrimaryEntity() != null && ThreatOrbit.over(own, market)) fp += own.getFleetPoints();
 		return fp;
 	}
 
@@ -724,6 +724,13 @@ public class ThreatFleetOrders {
 		MarketAPI here = o.targetId != null ? Global.getSector().getEconomy().getMarket(o.targetId) : null;
 		if (here == null || here.getPrimaryEntity() == null) return false;
 		if (!o.arrived || ThreatGroundFronts.threatInSystem(here)) {
+			o.quietSince = 0L;
+			return false;
+		}
+		// FIRE SUPPORT IS NOT IDLING (the user, 2026-12-09: "relief fleets should stick around a keep bombasrding
+		// whyile they have fuel to do so" - the quiet rule was asked for of fleets that looked idle only because
+		// their bombardment drew nothing): a relief bombarding the landing on its world stays
+		if (ThreatGroundFronts.reliefFires(o)) {
 			o.quietSince = 0L;
 			return false;
 		}
@@ -2604,10 +2611,12 @@ public class ThreatFleetOrders {
 				continue;
 			}
 			if (!factionId.equals(o.factionId)) continue;
-			if (nearPlanet(o.fleet, planet)) return true;
+			// over this world, not a neighbour of it (ThreatOrbit)
+			if (nearPlanet(o.fleet, planet) && ThreatOrbit.over(o.fleet, hive)) return true;
 		}
 		if (Factions.PLAYER.equals(factionId)
-				&& nearPlanet(Global.getSector().getPlayerFleet(), planet)) {
+				&& nearPlanet(Global.getSector().getPlayerFleet(), planet)
+				&& ThreatOrbit.over(Global.getSector().getPlayerFleet(), hive)) {
 			return true;
 		}
 		return false;
@@ -3134,6 +3143,9 @@ public class ThreatFleetOrders {
 	public static void siegeLeash(CampaignFleetAPI fleet, List<MarketAPI> contested,
 			MarketAPI anchor, boolean mayHunt, String label) {
 		if (fleet == null || !fleet.isAlive() || fleet.isExpired()) return;
+		// the target its leash is measured against is the one world it stands over - never a
+		// neighbour of it (ThreatOrbit); renewed every frame of the raid, lapsing a day after
+		if (anchor != null) ThreatOrbit.hold(fleet, anchor);
 		com.fs.starfarer.api.campaign.rules.MemoryAPI mem = fleet.getMemoryWithoutUpdate();
 		// an expedition never follows a runner out of the orbit it is fighting
 		// for - stripped here as well as at spawn so a fleet already in flight

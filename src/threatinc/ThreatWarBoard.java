@@ -1169,9 +1169,12 @@ public class ThreatWarBoard {
 		names.add("Held"); fracs.add(.055f);
 		names.add("Stance"); fracs.add(.085f);
 		names.add("Losses"); fracs.add(.075f);
+		// the Threat tab reads Fabricating where a faction's reads Arms (the user, 2026-12-09: "replace arms
+		// column with Fabricating and move it to right of Losses"): the swarm fights on no armaments
+		if (threatView) { names.add("Fabricating"); fracs.add(.075f); }
 		names.add("ETA"); fracs.add(.055f);
 		names.add("Objective"); fracs.add(.11f);
-		names.add("Arms"); fracs.add(.055f);
+		if (!threatView) { names.add("Arms"); fracs.add(.055f); }
 		names.add("Victory"); fracs.add(.07f);
 		names.add("Space"); fracs.add(.09f);
 		// the one button a row floats over the last cell (the user, 2026-10-30 evening: "move the
@@ -1202,15 +1205,18 @@ public class ThreatWarBoard {
 				+ "hold defends from cover, regrouping awaits orders.");
 		main.addTableHeaderTooltip(strengthCol + 4, "Lost a day by " + side + " side at the current "
 				+ "stances and supply.");
-		main.addTableHeaderTooltip(strengthCol + 5, "Days until " + side + " side takes the next district "
+		int col = strengthCol + 5;
+		if (threatView) main.addTableHeaderTooltip(col++, "Gained a day by " + side + " side: hulls broken up "
+				+ "in orbit and industries consumed.");
+		main.addTableHeaderTooltip(col++, "Days until " + side + " side takes the next district "
 				+ "or stratum at the line's current rate; - while the line stands or moves against it.");
-		main.addTableHeaderTooltip(strengthCol + 6, "What the next district decides for " + side + " side: the industry "
+		main.addTableHeaderTooltip(col++, "What the next district decides for " + side + " side: the industry "
 				+ "a landing claims next, or a world takes back next.");
-		main.addTableHeaderTooltip(strengthCol + 7, "Days of heavy armaments left to " + side + " side "
-				+ "at the current burn; the swarm fights on none.");
-		main.addTableHeaderTooltip(strengthCol + 8, "Days until " + side + " side wins the world at the "
+		if (!threatView) main.addTableHeaderTooltip(col++, "Days of heavy armaments left to " + side + " side "
+				+ "at the current burn.");
+		main.addTableHeaderTooltip(col++, "Days until " + side + " side wins the world at the "
 				+ "line's current rate: the last layer taken, or the landing pushed off.");
-		main.addTableHeaderTooltip(strengthCol + 9, "Whose warships hold the space over the world.");
+		main.addTableHeaderTooltip(col++, "Whose warships hold the space over the world.");
 
 		Fronts result = new Fronts();
 		result.table = table;
@@ -1278,6 +1284,13 @@ public class ThreatWarBoard {
 			float oursLost = threatView ? ThreatGroundFronts.swarmLossPer30Days(f, m)
 					: ThreatGroundFronts.marineLossPer30Days(f, m);
 			cell(cells, Alignment.MID, oursDry ? neg : text, ThreatGroundFronts.perDay(oursLost) + " / day"); i++;
+			// Fabricating (the Threat tab's, in Arms' place): what the swarm's side gains a day - hulls its
+			// fleets overhead broke up, and what its landing grows on the industries it eats
+			if (threatView) {
+				float fab = ThreatGroundFronts.fabricatingPerDay(m, f);
+				cell(cells, Alignment.MID, fab > 0f ? text : gray,
+						fab > 0f ? ThreatGroundFronts.perDay(fab * 30f) + " / day" : "-"); i++;
+			}
 			// ETA (Objective until 2026-10-31): days until this side takes the next layer;
 			// a dash while the line stands or moves against it
 			float change = ThreatGroundFronts.daysToLineChange(f, m);
@@ -1304,10 +1317,10 @@ public class ThreatWarBoard {
 				i++;
 			}
 			// armaments read as what they buy: days of fighting left. The swarm
-			// fights on none, so the Threat tab's column is empty; a faction's is
+			// fights on none, so the Threat tab has no Arms column (Fabricating, above); a faction's is
 			// its landing's own, or its colony stockpile's against a Threat landing
 			if (threatView) {
-				cell(cells, Alignment.MID, gray, "-"); i++;
+				// no column
 			} else if (threatFront) {
 				boolean on = ThreatIncConfig.defenderArmsEnabled() && !ThreatGroundFronts.isHiveTarget(m);
 				float days = on ? ThreatGroundFronts.defenderArmsDaysLeft(m, f) : 0f;
@@ -1585,6 +1598,13 @@ public class ThreatWarBoard {
 			tooltip.addPara(Army + " grows %s/d = %s a month x " + World + " size %s x %s held / 30, on what it eats of the world.", 4f, text, h,
 					ThreatStrata.fmt(feed), ThreatStrata.fmt(ThreatIncConfig.coreStrataPerSizeMonth()), "" + m.getSize(),
 					f.strataHeld + "/" + m.getSize());
+		}
+		float dropped = ThreatGroundFronts.fleetFabricatedPerDay(m);
+		if (dropped > 0f) {
+			tooltip.addPara("Swarm fleets in orbit break up hulls into %s/d (%s in the last %s d).", 4f, text, h,
+					ThreatGroundFronts.perDay(dropped * 30f),
+					ThreatStrata.fmt(dropped * ThreatGroundFronts.FABRICATED_WINDOW_DAYS),
+					"" + (int) ThreatGroundFronts.FABRICATED_WINDOW_DAYS);
 		}
 		float worldTroops = hive ? ThreatStrata.standing(m) : armed;
 		if (worldTroops > 0f) {

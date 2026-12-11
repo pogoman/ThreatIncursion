@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.CargoAPI;
 import com.fs.starfarer.api.campaign.FactionAPI;
 import com.fs.starfarer.api.campaign.InteractionDialogAPI;
@@ -14,6 +15,7 @@ import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Commodities;
 import com.fs.starfarer.api.impl.campaign.ids.Factions;
+import com.fs.starfarer.api.impl.campaign.rulecmd.AddRemoveCommodity;
 import com.fs.starfarer.api.impl.campaign.rulecmd.BaseCommandPlugin;
 import com.fs.starfarer.api.impl.campaign.rulecmd.FireAll;
 import com.fs.starfarer.api.util.Misc;
@@ -36,6 +38,12 @@ import com.fs.starfarer.api.util.Misc;
  * adds lands after Leave: the user, 2026-10-24); it logs the decision either way. Back re-fires
  * PopulateOptions without touching $menuState, so it returns to whichever menu the player came
  * from. Commands: {@code option}, {@code menu}, {@code deliver <commodityId> <tier>}, {@code back}.
+ * {@code bombard} and {@code bombardConfirm} are the player's day of bombardment at a Threat army on a human world
+ * (the user, 2026-12-08; ThreatGroundFronts.bombardLanding), offered under the world's military options (the user,
+ * 2026-12-09): vanilla's menu on another faction's world (ThreatincMarketCMD.showDefenses slots it in above Go back;
+ * under Nexerelin a NexPostShowDefenses row adds it), and on the player's own colony, which vanilla gives no military
+ * options, a "Consider your military options" of its own while a landing stands there ({@code military}).
+ * {@code bombardBack} returns to whichever of the two the player came from.
  */
 public class ThreatincAidCMD extends BaseCommandPlugin {
 
@@ -44,6 +52,17 @@ public class ThreatincAidCMD extends BaseCommandPlugin {
 	public static final String OPTION_BACK = "threatincAidBack";
 	/** The "all you carry" tier. */
 	public static final int TIER_ALL = 3;
+	/** Market memory: a Threat army stands on this human world for the player's fleet to bombard ({@link #option}; the ordered rule row reads it). */
+	public static final String MEM_BOMBARD = "$threatinc_bombardLanding";
+	public static final String OPTION_BOMBARD = "threatincBombardLanding";
+	public static final String OPTION_BOMBARD_CONFIRM = "threatincBombardLandingConfirm";
+	public static final String OPTION_BOMBARD_BACK = "threatincBombardLandingBack";
+	/** The player's own colony's military options, offered only while a Threat landing stands on it. */
+	public static final String OPTION_MILITARY = "threatincMilitaryOwn";
+	/** Vanilla's military options (MarketCMD's marketConsiderHostile row) and their Go back. */
+	public static final String VANILLA_MILITARY = "marketConsiderHostile";
+	public static final String VANILLA_GO_BACK = "mktGoBack";
+	public static final String BOMBARD_LABEL = "Bombard the Threat landing";
 
 	@Override
 	public boolean execute(String ruleId, InteractionDialogAPI dialog, List<Misc.Token> params,
@@ -64,6 +83,28 @@ public class ThreatincAidCMD extends BaseCommandPlugin {
 		}
 		if ("menu".equals(command)) {
 			menu(dialog, market);
+			return true;
+		}
+		if ("bombard".equals(command)) {
+			bombardPrompt(dialog, market);
+			return true;
+		}
+		if ("bombardConfirm".equals(command)) {
+			bombardConfirm(dialog, market, memoryMap);
+			return true;
+		}
+		if ("military".equals(command)) {
+			military(dialog, market);
+			return true;
+		}
+		if ("bombardBack".equals(command)) {
+			toMilitary(dialog, market, memoryMap);
+			return true;
+		}
+		if ("militaryOption".equals(command)) {
+			// Nexerelin's military options (NexPostShowDefenses, the last step of its build): added last, below its Go back
+			if (!ThreatGroundFronts.landingBombardable(market) || dialog.getOptionPanel().hasOption(OPTION_BOMBARD)) return false;
+			dialog.getOptionPanel().addOption(BOMBARD_LABEL, OPTION_BOMBARD);
 			return true;
 		}
 		if ("deliver".equals(command) && params.size() > 2) {
@@ -187,14 +228,22 @@ public class ThreatincAidCMD extends BaseCommandPlugin {
 		MemoryAPI mem = market.getMemoryWithoutUpdate();
 		if (why == null) mem.set(ThreatAidMissionIntel.MEM_REQUEST, true);
 		else mem.unset(ThreatAidMissionIntel.MEM_REQUEST);
+		// a Threat army on the player's own colony: military options of its own to bombard it from (the user,
+		// 2026-12-08 / 12-09); another faction's world offers it inside vanilla's (ThreatincMarketCMD.showDefenses)
+		boolean bombard = ThreatGroundFronts.landingBombardable(market) && market.isPlayerOwned();
+		if (bombard) mem.set(MEM_BOMBARD, true);
+		else mem.unset(MEM_BOMBARD);
 		OptionPanelAPI panel = dialog.getOptionPanel();
 		boolean present = panel.hasOption(OPTION_MENU);
+		// the dock menu only: a commander's conversation (the station / base gate rows) has no such option
+		boolean atDock = dialog.getInteractionTarget() == null || dialog.getInteractionTarget().getActivePerson() == null;
+		boolean bombardMissing = bombard && atDock && !panel.hasOption(OPTION_MILITARY);
 		// the swarm over the world (the board's Space column): every colony action is locked
 		// (the user, 2026-10-24: "when swarm holds the orbit ALL colony actions other than the
 		// basic view info should be disabled"); the menu is rebuilt first so the lock lands
 		// on every option whatever order the rules fired in (shape first, state last)
 		boolean locked = Factions.THREAT.equals(ThreatGroundFronts.spaceHolder(market));
-		if (!repopulating && ((why == null && !present) || locked)) {
+		if (!repopulating && ((why == null && !present) || locked || bombardMissing)) {
 			// the flag was not set when the ordered row was read: build the menu again, once
 			repopulating = true;
 			try {
@@ -210,6 +259,11 @@ public class ThreatincAidCMD extends BaseCommandPlugin {
 				ThreatIncConfig.log("Dock aid option at " + market.getName()
 						+ ": the ordered rule did not fire with the flag set - added last");
 			}
+			if (bombardMissing && !panel.hasOption(OPTION_MILITARY)) {
+				panel.addOption("Consider your military options", OPTION_MILITARY);
+				ThreatIncConfig.log("Dock military option at " + market.getName()
+						+ ": the ordered rule did not fire with the flag set - added last");
+			}
 		}
 		if (locked && !repopulating) lockOptions(panel, market);
 		if (!repopulating) {
@@ -218,9 +272,13 @@ public class ThreatincAidCMD extends BaseCommandPlugin {
 		}
 	}
 
-	/** Vanilla's dock actions, locked while the swarm holds the orbit; Leave and the text stay. */
-	protected static final String[] DOCK_ACTIONS = { "marketCommDir", "marketVisitBar", "marketOpenCargo",
-			"marketOpenCoreUI", "marketOpenFleet", "marketOpenRefit", "marketConsiderHostile", OPTION_MENU };
+	/**
+	 * Vanilla's dock actions, locked while the swarm holds the orbit; Leave, the text and the comm
+	 * directory stay, and repairs are locked with the rest (the user, 2026-12-07: comms were blocked
+	 * and repairs allowed, "which makes no sense" - a call needs no dock, a dockyard does).
+	 */
+	protected static final String[] DOCK_ACTIONS = { "marketVisitBar", "marketOpenCargo", "marketOpenCoreUI",
+			"marketOpenFleet", "marketOpenRefit", "marketRepair", VANILLA_MILITARY, OPTION_MILITARY, OPTION_MENU };
 
 	/** Greys every dock action present with the one reason: the swarm holds the orbit. */
 	protected static void lockOptions(OptionPanelAPI panel, MarketAPI market) {
@@ -233,7 +291,8 @@ public class ThreatincAidCMD extends BaseCommandPlugin {
 			panel.setTooltip(id, why);
 			n++;
 		}
-		ThreatIncConfig.log("Dock at " + market.getName() + " locked: the swarm holds the orbit (" + n + " actions)");
+		ThreatIncConfig.log("Dock at " + market.getName() + " locked: the swarm holds the orbit (" + n + " actions) - in range: "
+				+ ThreatOrbit.roll(market));
 	}
 
 	protected void menu(InteractionDialogAPI dialog, MarketAPI market) {
@@ -300,6 +359,151 @@ public class ThreatincAidCMD extends BaseCommandPlugin {
 			options.setTooltip(tip[0], tip[1]);
 		}
 		options.setShortcut(OPTION_BACK, org.lwjgl.input.Keyboard.KEY_ESCAPE, false, false, false, true);
+	}
+
+	// ------------------------------------------------------------------
+	// the player bombards a Threat landing (the user, 2026-12-08)
+	// ------------------------------------------------------------------
+
+	/** Troops the player's day at the landing takes: the fleet's rate (ThreatGroundFronts.landingBombardTroops), as far as the fuel in the tanks pays at fuelPerStratum a troop - a hive's tac day's rule. */
+	protected static float bombardTroops(MarketAPI market, CampaignFleetAPI fleet) {
+		float troops = ThreatGroundFronts.landingBombardTroops(market, fleet.getFleetPoints());
+		float per = ThreatGroundFronts.fuelPerStratum();
+		return per > 0f ? Math.min(troops, fleet.getCargo().getFuel() / per) : troops;
+	}
+
+	/** Whole fuel the day burns: its troops x fuelPerStratum, rounded up as a hive's (ThreatincMarketCMD.fuelFor). */
+	protected static int bombardFuel(MarketAPI market, CampaignFleetAPI fleet) {
+		return Math.max(0, (int) Math.ceil(bombardTroops(market, fleet) * ThreatGroundFronts.fuelPerStratum() - 0.001f));
+	}
+
+	/**
+	 * Standing a day at the landing earns with the world's owner when it is another faction's (the user,
+	 * 2026-12-09: "every time you bombard threat and its another factions front, you should gain like small
+	 * amount of rep with them based on size of bombardment"): the fuel the day pours, priced as aid at that
+	 * market (ThreatAid.standingFor - the one rate, on its square-root curve), times landingBombardRepMult.
+	 * 0 on the player's own colony and the swarm's.
+	 */
+	protected static float bombardStanding(MarketAPI market, int fuel) {
+		if (market == null || fuel <= 0 || market.isPlayerOwned()) return 0f;
+		String owner = market.getFactionId();
+		if (owner == null || Factions.THREAT.equals(owner) || Factions.PLAYER.equals(owner)) return 0f;
+		float mult = ThreatIncConfig.landingBombardRepMult();
+		return mult > 0f ? ThreatAid.standingFor(market, Commodities.FUEL, fuel) * mult : 0f;
+	}
+
+	/** Why the player's fleet cannot fly a day at the landing now, or null: Threat fleets over the world, the day's lock, the fuel. */
+	protected static String bombardBlocked(MarketAPI market, CampaignFleetAPI fleet) {
+		if (!ThreatGroundFronts.landingBombardable(market)) return "No Threat landing stands here.";
+		if (ThreatGroundFronts.threatOverWorld(market)) return "Defending fleets must be dealt with before bombarding.";
+		if (ThreatGroundFronts.bombardLocked()) return "Your forces need a day to organize another bombardment.";
+		if (fleet.getCargo().getFuel() < Math.max(1, Math.round(ThreatGroundFronts.fuelPerStratum()))) return "Not enough fuel.";
+		return null;
+	}
+
+	/** The player's own colony's military options: the landing's troops, Bombard, and vanilla's Go back to the dock. */
+	protected void military(InteractionDialogAPI dialog, MarketAPI market) {
+		OptionPanelAPI options = dialog.getOptionPanel();
+		ThreatGroundFronts.GroundFront front = ThreatGroundFronts.getFront(market.getId());
+		if (front != null) {
+			dialog.getTextPanel().addPara("%s Threat troops stand on " + market.getName() + ".", Misc.getHighlightColor(),
+					Misc.getWithDGS((int) front.marines));
+		}
+		options.clearOptions();
+		options.addOption(BOMBARD_LABEL, OPTION_BOMBARD);
+		options.addOption("Go back", VANILLA_GO_BACK);
+		// shape first, state last (CLAUDE.md)
+		if (!ThreatGroundFronts.landingBombardable(market)) {
+			options.setEnabled(OPTION_BOMBARD, false);
+			options.setTooltip(OPTION_BOMBARD, "No Threat landing stands here.");
+		}
+		options.setShortcut(VANILLA_GO_BACK, org.lwjgl.input.Keyboard.KEY_ESCAPE, false, false, false, true);
+	}
+
+	/**
+	 * Back to the military options the bombardment was opened from: the own colony's (#military), or vanilla's
+	 * on another faction's world, re-selected as the player would (the dialog's own way: $option in local
+	 * memory, then FireBest DialogOptionSelected), so whichever menu owns that world - ours, vanilla's,
+	 * Nexerelin's - builds it.
+	 */
+	protected void toMilitary(InteractionDialogAPI dialog, MarketAPI market, Map<String, MemoryAPI> memoryMap) {
+		if (market.isPlayerOwned()) {
+			military(dialog, market);
+			return;
+		}
+		MemoryAPI local = memoryMap != null ? memoryMap.get(com.fs.starfarer.api.campaign.rules.MemKeys.LOCAL) : null;
+		if (local == null) {
+			dialog.getOptionPanel().clearOptions();
+			FireAll.fire(null, dialog, memoryMap, "PopulateOptions");
+			return;
+		}
+		local.set("$option", VANILLA_MILITARY, 0);
+		com.fs.starfarer.api.impl.campaign.rulecmd.FireBest.fire(null, dialog, memoryMap, "DialogOptionSelected");
+	}
+
+	/** The day before it is flown: the troops it takes, the fuel it burns. */
+	protected void bombardPrompt(InteractionDialogAPI dialog, MarketAPI market) {
+		TextPanelAPI text = dialog.getTextPanel();
+		OptionPanelAPI options = dialog.getOptionPanel();
+		CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
+		java.awt.Color h = Misc.getHighlightColor();
+		float fp = fleet.getFleetPoints();
+		ThreatGroundFronts.GroundFront front = ThreatGroundFronts.getFront(market.getId());
+		float troops = front != null ? front.marines : 0f;
+		text.addPara("A day of bombardment by your %s fleet points destroys %s of %s Threat troops.", h,
+				Misc.getWithDGS((int) fp), Misc.getWithDGS((int) Math.floor(bombardTroops(market, fleet))),
+				Misc.getWithDGS((int) troops));
+		text.addPara("The bombardment requires %s fuel. You have %s fuel.", h,
+				Misc.getWithDGS(bombardFuel(market, fleet)), Misc.getWithDGS((int) fleet.getCargo().getFuel()));
+		float standing = bombardStanding(market, bombardFuel(market, fleet));
+		if (Math.round(standing) >= 1 && market.getFaction() != null) {
+			com.fs.starfarer.api.ui.LabelAPI line = text.addPara("Standing with " + ThreatWarState.displayName(market.getFactionId())
+					+ ": " + ThreatAid.standingText(standing) + ".");
+			line.setHighlight(ThreatWarState.displayName(market.getFactionId()), ThreatAid.standingText(standing));
+			line.setHighlightColors(market.getFaction().getBaseUIColor(), h);
+		}
+		options.clearOptions();
+		options.addOption("Launch bombardment", OPTION_BOMBARD_CONFIRM);
+		options.addOption("Back", OPTION_BOMBARD_BACK);
+		// shape first, state last (CLAUDE.md)
+		String why = bombardBlocked(market, fleet);
+		if (why != null) {
+			options.setEnabled(OPTION_BOMBARD_CONFIRM, false);
+			options.setTooltip(OPTION_BOMBARD_CONFIRM, why);
+		}
+		options.setShortcut(OPTION_BOMBARD_BACK, org.lwjgl.input.Keyboard.KEY_ESCAPE, false, false, false, true);
+	}
+
+	/** Flies the day: the fuel, the troops (ThreatGroundFronts.bombardLanding), the day's lock, vanilla's tac-bomb explosions over the world (MarketCMD.addBombardVisual); then back to the military options (#toMilitary). */
+	protected void bombardConfirm(InteractionDialogAPI dialog, MarketAPI market, Map<String, MemoryAPI> memoryMap) {
+		TextPanelAPI text = dialog.getTextPanel();
+		CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
+		if (bombardBlocked(market, fleet) != null) {
+			bombardPrompt(dialog, market);
+			return;
+		}
+		float troops = bombardTroops(market, fleet);
+		int fuel = bombardFuel(market, fleet);
+		fleet.getCargo().removeFuel(fuel);
+		float standing = bombardStanding(market, fuel);
+		float loss = ThreatGroundFronts.bombardLanding(market, fleet.getFleetPoints(), troops);
+		ThreatGroundFronts.lockBombard();
+		com.fs.starfarer.api.impl.campaign.rulecmd.salvage.MarketCMD.addBombardVisual(market.getPrimaryEntity());
+		AddRemoveCommodity.addCommodityLossText(Commodities.FUEL, fuel, text);
+		ThreatGroundFronts.GroundFront front = ThreatGroundFronts.getFront(market.getId());
+		if (ThreatGroundFronts.isThreatOwned(front)) {
+			text.addPara("%s Threat troops destroyed, %s left.", Misc.getHighlightColor(),
+					Misc.getWithDGS(Math.round(loss)), Misc.getWithDGS((int) front.marines));
+		} else {
+			text.addPara("The Threat landing on " + market.getName() + " is destroyed.", ThreatNotice.goodColor());
+		}
+		// vanilla's own relationship line in the text panel (ThreatAid.rep with the panel)
+		if (standing > 0f) {
+			ThreatAid.rep(market.getFactionId(), standing, text);
+			ThreatIncConfig.log("Landing bombarded at " + market.getName() + " (" + market.getFactionId() + "): "
+					+ fuel + " fuel, " + Math.round(loss) + " troops, rep +" + standing);
+		}
+		toMilitary(dialog, market, memoryMap);
 	}
 
 	protected void deliver(InteractionDialogAPI dialog, MarketAPI market, String commodityId, int tier) {

@@ -344,7 +344,7 @@ public class ThreatOccupation {
 
 	/** Days the swarm would still need to eat the industry: its consume time less what it has eaten, consuming or rebuilding ({@link #eatenShare}). */
 	public static float consumeDaysLeftOf(Industry ind) {
-		return consumeTime(ind) * (1f - eatenShare(ind));
+		return consumeTime(ind) * (1f - eatenShare(ind)) / eatSpeedOf(ind);
 	}
 
 	/** The share of the industry the swarm has eaten, 0-1: its clock's while consumed, what is still to rebuild while rebuilding, else 0. */
@@ -409,6 +409,17 @@ public class ThreatOccupation {
 	 * deciv is held off.
 	 */
 	protected static void tick(GroundFront front, MarketAPI market, float elapsedDays) {
+		// ONE FIGURE (the user, 2026-12-09, Ilm - 280 troops bombed off a day and the front never fell, refilled
+		// from a reserve the board never showed: "why is there invisible strata and why wouldnt all strata be
+		// troops anyway"): the landing keeps no reserve. What it eats, absorbs or re-embarks stands on the front
+		// as troops; a reserve an older jar saved is folded into the front here. budRising alone is left - the
+		// troops lifted off the front on their way up to a swarm.
+		if (front.budPool > 0f) {
+			ThreatIncConfig.log("Occupation: " + market.getName() + " folds its reserve of " + (int) front.budPool
+					+ " into the front (" + (int) front.marines + " stood)");
+			front.marines += front.budPool;
+			front.budPool = 0f;
+		}
 		if (!occupies(front, market)) return;
 		boolean changed = false;
 		if (front.claims == null && front.strataHeld > 0) {
@@ -466,7 +477,7 @@ public class ThreatOccupation {
 		// cap; the swarm shifts it between the ground and the orbit over time
 		// (under consumption growthPerDay is the stream's rate, already paid by consume above)
 		float grow = ThreatIncConfig.occupationConsume() ? 0f : growthPerDay(front) * elapsedDays;
-		if (grow > 0f) front.budPool += Math.min(grow, Math.max(0f, cap(market) - held(front, market)));
+		if (grow > 0f) front.marines += Math.min(grow, Math.max(0f, cap(market) - held(front, market)));
 		shift(front, market, elapsedDays);
 	}
 
@@ -579,7 +590,7 @@ public class ThreatOccupation {
 		ThreatGroundFronts.reapply(front.marketId);
 	}
 
-	/** The claim is released: off the list, rebuilt from its eaten share, "Industry Reclaimed"; the reapply is the caller's. */
+	/** The claim is released: off the list, rebuilt from its eaten share (log only, no notice); the reapply is the caller's. */
 	protected static void releaseClaim(GroundFront front, MarketAPI market, String id) {
 		List<String> claims = claims(front);
 		claims.remove(id);
@@ -595,22 +606,14 @@ public class ThreatOccupation {
 			if (!rb.contains(id)) rb.add(id); // "Rebuilding" on the card, the effect scaling up with it (standing)
 			rebuild = Math.round(share * 100f) + "% eaten, " + (int) Math.ceil(ind.getBuildTime() * share) + " days to rebuild";
 		}
-		ThreatNotice notice = ThreatNotice.titled("Industry Reclaimed").good().icon(market.getFaction())
-				.line("%s on %s is out of the swarm's hold.", name, ThreatNotice.market(market))
-				.line("%s of %s industries claimed.", "" + claims.size(), "" + claimable(market).size());
-		if (rebuild != null) notice.line("Rebuilding: %s.", rebuild);
-		notice.send();
+		// no notice: per-industry claim/consume/reclaim notices were spam (the user, 2026-12-09); the colony card shows it
 		ThreatIncConfig.log("Occupation: " + market.getName() + " reclaims " + name
 				+ ", " + claims.size() + " still claimed" + (rebuild != null ? " (rebuilding from " + rebuild + ")" : ""));
 		// the front's reapply follows in loseStratum
 	}
 
 	protected static void announceClaim(GroundFront front, MarketAPI market, Industry ind, float eaten) {
-		ThreatNotice n = ThreatNotice.titled("Industry Claimed").bad()
-				.line("The swarm has claimed %s on %s.", ind.getCurrentName(), ThreatNotice.market(market))
-				.line("%s of %s industries claimed.", "" + claims(front).size(), "" + claimable(market).size());
-		if (eaten > 0f) n.line("Consumption resumes at %s eaten.", Math.round(eaten * 100f) + "%");
-		n.send();
+		// log only: no per-industry notice (the user, 2026-12-09, "too much spam")
 		ThreatIncConfig.log("Occupation: the swarm claims " + ind.getCurrentName() + " on "
 				+ market.getName() + " (" + claims(front).size() + " claimed"
 				+ (eaten > 0f ? ", resumed at " + Math.round(eaten * 100f) + "% eaten" : "") + ")");
@@ -638,6 +641,101 @@ public class ThreatOccupation {
 		if (create) mem.set(CONSUMED_KEY, list);
 		return list;
 	}
+	/** Market memory: what the consumed industries had installed, by industry id - {@link #keepItems} and {@link #reinstallItems}. */
+	public static final String ITEMS_KEY = "$threatinc_consumedItems";
+	@SuppressWarnings("unchecked")
+	protected static Map<String, Map<String, Object>> keptItems(MarketAPI market, boolean create) {
+		MemoryAPI mem = market.getMemoryWithoutUpdate();
+		Object val = mem.get(ITEMS_KEY);
+		if (val instanceof Map) return (Map<String, Map<String, Object>>) val;
+		Map<String, Map<String, Object>> map = new HashMap<String, Map<String, Object>>();
+		if (create) mem.set(ITEMS_KEY, map);
+		return map;
+	}
+	/**
+	 * The owner keeps what the eaten industry had installed (the user, 2026-12-07: "i would prefer it if they
+	 * still had them and can reinstall if the given structure is rebuilt"): its AI core, special item and
+	 * improvement are kept on the world for {@link #reinstallItems}. A later consumption of the same id adds to
+	 * what is kept, never erases it.
+	 */
+	protected static void keepItems(MarketAPI market, Industry ind) {
+		String core = ind.getAICoreId();
+		SpecialItemData item = ind.getSpecialItem();
+		boolean improved = ind.isImproved();
+		if (core == null && item == null && !improved) return;
+		Map<String, Object> kept = keptItems(market, true).get(ind.getId());
+		if (kept == null) {
+			kept = new HashMap<String, Object>();
+			keptItems(market, true).put(ind.getId(), kept);
+		}
+		if (core != null) kept.put("core", core);
+		if (item != null) kept.put("item", new SpecialItemData(item.getId(), item.getData()));
+		if (improved) kept.put("improved", Boolean.TRUE);
+		ThreatIncConfig.log("Occupation: " + market.getName() + " keeps what " + ind.getCurrentName() + " had installed ("
+				+ (core != null ? core + " " : "") + (item != null ? item.getId() + " " : "") + (improved ? "improved" : "")
+				+ ") for its rebuild");
+	}
+	/**
+	 * Every world's kept items go back on as the same structure (same id) stands again, built and not in the
+	 * swarm's hands (ThreatGroundFronts.poll) - a Heavy Industry raised where Orbital Works was eaten waits for its
+	 * upgrade. The special item goes on only where it installs (its spec's params, as vanilla's install menu
+	 * checks). A slot already filled keeps its own and the kept one waits. Player and NPC worlds alike.
+	 */
+	public static void reinstallItems() {
+		for (MarketAPI market : Global.getSector().getEconomy().getMarketsCopy()) {
+			if (market == null || !market.getMemoryWithoutUpdate().contains(ITEMS_KEY)) continue;
+			Map<String, Map<String, Object>> kept = keptItems(market, false);
+			if (occupies(ThreatGroundFronts.getFront(market.getId()), market)) continue; // still under the swarm
+			boolean changed = false;
+			for (String id : new ArrayList<String>(kept.keySet())) {
+				Map<String, Object> k = kept.get(id);
+				Industry ind = market.getIndustry(id);
+				if (k == null || k.isEmpty()) {
+					kept.remove(id);
+					continue;
+				}
+				if (ind == null || underConstruction(ind) || held(ind)) continue;
+				StringBuilder put = new StringBuilder();
+				Object core = k.get("core");
+				if (core instanceof String && ind.getAICoreId() == null) {
+					ind.setAICoreId((String) core);
+					k.remove("core");
+					put.append(core).append(' ');
+				}
+				Object item = k.get("item");
+				if (item instanceof SpecialItemData && ind.getSpecialItem() == null && installsIn((SpecialItemData) item, ind)) {
+					ind.setSpecialItem((SpecialItemData) item);
+					k.remove("item");
+					put.append(((SpecialItemData) item).getId()).append(' ');
+				}
+				if (Boolean.TRUE.equals(k.get("improved")) && !ind.isImproved()) {
+					ind.setImproved(true);
+					k.remove("improved");
+					put.append("improved ");
+				}
+				if (k.isEmpty()) kept.remove(id);
+				if (put.length() == 0) continue;
+				changed = true;
+				ThreatIncConfig.log("Occupation: " + market.getName() + " reinstalls " + put.toString().trim() + " on the rebuilt "
+						+ ind.getCurrentName());
+			}
+			if (kept.isEmpty()) market.getMemoryWithoutUpdate().unset(ITEMS_KEY);
+			if (changed) market.reapplyIndustries();
+		}
+	}
+	/** Whether the special item installs in the industry: its spec's params name the industry's id. */
+	protected static boolean installsIn(SpecialItemData item, Industry ind) {
+		try {
+			String params = Global.getSettings().getSpecialItemSpec(item.getId()).getParams();
+			if (params == null) return false;
+			for (String s : params.split(",")) {
+				if (s.trim().equals(ind.getId())) return true;
+			}
+		} catch (Throwable t) {
+			// an item from a mod no longer loaded
+		}
+		return false;
+	}
 	/** The front's consumption clocks by industry id (older saves hold none). */
 	public static Map<String, Float> consumeDays(GroundFront front) {
 		if (front.consumeDays == null) front.consumeDays = new HashMap<String, Float>();
@@ -647,6 +745,26 @@ public class ThreatOccupation {
 	public static float consumeTime(Industry ind) {
 		float days = ind != null ? ind.getBuildTime() : 0f;
 		return Math.max(1f, days * Math.max(0.01f, ThreatIncConfig.occupationConsumeMult()));
+	}
+	/**
+	 * EATING SPEED (the user, 2026-12-09: "number of troops and size of colony. 1 threat troop on a size 8
+	 * colony should take an absolute eturnity to consume an industry"; "No cap"): the share of the vanilla
+	 * pace the landing eats at - its troops on the ground over occupationEatTroopsPerSize x the world's size,
+	 * uncapped. The consume clocks ({@link #consumeDays}) count days of work at pace 1, so an industry's
+	 * consume time and what it pays in all ({@link #lump}) are what they were; the days it really takes are
+	 * its time / this. 1 with the knob at 0.
+	 */
+	public static float eatSpeed(GroundFront front, MarketAPI market) {
+		float per = ThreatIncConfig.occupationEatTroopsPerSize();
+		if (per <= 0f) return 1f;
+		if (front == null || market == null) return 0f;
+		return Math.max(0f, front.marines) / (per * Math.max(1, market.getSize()));
+	}
+	/** {@link #eatSpeed} for the industry's world, never under a figure that leaves a days-left readable. */
+	protected static float eatSpeedOf(Industry ind) {
+		MarketAPI market = ind != null ? ind.getMarket() : null;
+		GroundFront front = market != null ? ThreatGroundFronts.getFront(market.getId()) : null;
+		return Math.max(0.0001f, front != null ? eatSpeed(front, market) : 1f);
 	}
 	/**
 	 * The claims being consumed now: the oldest, as many as districts held (the user: "the
@@ -698,7 +816,7 @@ public class ThreatOccupation {
 	}
 	/** Days until the industry is consumed. */
 	public static int consumeDaysLeft(Industry ind) {
-		return (int) Math.ceil(Math.max(0f, consumeTime(ind) * (1f - consumeProgress(ind))));
+		return (int) Math.min(99999f, Math.ceil(Math.max(0f, consumeTime(ind) * (1f - consumeProgress(ind)) / eatSpeedOf(ind))));
 	}
 	/** The card's bar text while consumed, on vanilla's "Building: N days left" shape. */
 	public static String consumeText(Industry ind) {
@@ -880,7 +998,7 @@ public class ThreatOccupation {
 			Float days = clocks.get(id);
 			float before = days != null ? days : 0f;
 			float time = consumeTime(ind);
-			float now = before + elapsedDays;
+			float now = before + elapsedDays * eatSpeed(front, market); // days of work at the landing's pace
 			float slice = Math.min(now, time) - Math.min(before, time);
 			if (slice > 0f) pay(front, market, lump(market, ind) * slice / time);
 			if (now < time) {
@@ -897,14 +1015,12 @@ public class ThreatOccupation {
 		String id = ind.getId(), name = ind.getCurrentName();
 		List<String> gone = consumed(market, true);
 		if (!gone.contains(id)) gone.add(id);
+		keepItems(market, ind);
 		claims(front).remove(id);
 		consumeDays(front).remove(id);
 		market.removeIndustry(id, null, false);
 		int left = claimable(market).size();
-		ThreatNotice.titled("Industry Consumed").bad()
-				.line("The swarm has consumed %s on %s.", name, ThreatNotice.market(market))
-				.line("%s consumed, %s being consumed.", "" + gone.size(), "" + claims(front).size())
-				.send();
+		// log only: no per-industry notice (the user, 2026-12-09, "too much spam")
 		ThreatIncConfig.log("Occupation: the swarm has consumed " + name + " on " + market.getName()
 				+ " (" + gone.size() + " consumed, " + left + " left to claim; pool " + (int) front.budPool + ")");
 		// the district's slot stays the swarm's: the next standing industry is claimed into it (never one
@@ -1028,7 +1144,7 @@ public class ThreatOccupation {
 		int eating = eating(front, market);
 		if (eating <= 0) return 0f;
 		int had = claimable(market).size() + consumed(market, false).size();
-		return ratePerDay(market) / Math.max(1, had) * eating;
+		return ratePerDay(market) / Math.max(1, had) * eating * eatSpeed(front, market);
 	}
 
 	/** How many industries the swarm is eating now ({@link #active}, those still on the market). */
@@ -1059,7 +1175,7 @@ public class ThreatOccupation {
 	/** Troops into the occupation's pool, to the cap. */
 	protected static void pay(GroundFront front, MarketAPI market, float troops) {
 		float added = Math.min(troops, Math.max(0f, cap(market) - held(front, market)));
-		if (added > 0f) front.budPool += added;
+		if (added > 0f) front.marines += added; // onto the front: the landing keeps no reserve
 	}
 
 	/**
@@ -1248,7 +1364,7 @@ public class ThreatOccupation {
 			float want = hostile * Math.max(1f, ThreatIncConfig.systemDefenceMargin()) - standing;
 			if (want <= 0f) return;
 			float wantStrata = ThreatStrata.strataOf(Math.max(want, ThreatIncConfig.occupationBudFP()));
-			float have = front.budRising + front.budPool;
+			float have = front.budRising;
 			int lifted = 0;
 			if (have < wantStrata) {
 				// THE ARMY IS THE STRATA TOO (the user, Haven 2026-10-28 evening: "the threat have 3-4k
@@ -1284,7 +1400,7 @@ public class ThreatOccupation {
 			return;
 		}
 		if (front.budRising > 0f) {
-			front.budPool += front.budRising;
+			front.marines += front.budRising; // nothing left to rise against: back onto the front
 			front.budRising = 0f;
 		}
 		front.orbitQuietDays += elapsedDays;
@@ -1293,19 +1409,7 @@ public class ThreatOccupation {
 			// the pool full (not a tick whose bite rounds below a hull - hw298: 10 swarms sent home at 0 of 3,200): the rest go home
 			if (cap(market) - held(front, market) < ThreatStrata.strataOf(1f) && standDown(front, market)) return;
 		}
-		if (holdsAll(front, market) && ThreatGroundFronts.holdGap(front, market) <= 0f
-				&& ThreatGroundFronts.counterGap(front, market) <= 0f) {
-			int spare = (int) Math.min(Math.min(flow, Math.max(0f, cap(market) - held(front, market))),
-					front.marines - groundWant(front, market)); // never above the cap: the rest stand on the ground
-			if (spare > 0) {
-				front.marines -= spare;
-				front.budPool += spare;
-				ThreatBudding.visual(market, "Strata rising", ThreatStrata.fpOf(spare), true);
-				ThreatIncConfig.logQuiet("occup:" + market.getId(), "Occupation: " + name + " takes " + spare
-						+ " troops off the front into its pool (" + (int) front.marines + " stand; pool "
-						+ (int) front.budPool + ")");
-			}
-		}
+		// (no re-embarking into a reserve: the troops beyond groundWant stand on the front, and a swarm rises off them)
 	}
 
 	/** The fleet memory bank the absorb's fractions of a hull accumulate in (ThreatGroundFronts.applyFleetLosses). */
@@ -1352,7 +1456,7 @@ public class ThreatOccupation {
 			if (got <= 0f) return false;
 			ThreatReclaimed.refund(market, lost);
 		}
-		front.budPool += ThreatStrata.strataOf(got);
+		front.marines += ThreatStrata.strataOf(got); // the hulls land as troops on the front
 		ThreatBudding.visual(market, "Swarm absorbed", got, false);
 		ThreatIncConfig.logQuiet("occabsorb:" + market.getId() + ":" + pick.getId(), "Occupation: " + market.getName()
 				+ " absorbs " + (int) got + " FP of " + fleetName
@@ -1416,9 +1520,11 @@ public class ThreatOccupation {
 		fleet.setLocation(planet.getLocation().x, planet.getLocation().y);
 		if (ThreatSwarmDefend.attach(fleet, market, Factions.THREAT, null) == null) {
 			ThreatSwarmDefend.holdOrbit(fleet, market, "defending the orbit of " + market.getName());
+			// no station entry to say which world it stands over (landingDefendEnabled off): the fleet says so itself
+			ThreatOrbit.holdFor(fleet, market);
 		}
 		float spent = Math.min(front.budRising, ThreatStrata.strataOf(fleet.getFleetPoints()));
-		front.budPool += Math.max(0f, front.budRising - spent);
+		front.marines += Math.max(0f, front.budRising - spent);
 		front.budRising = 0f;
 		ThreatNotice.titled("Swarm Rising").bad()
 				.line("A swarm of %s fleet points has risen over %s.",

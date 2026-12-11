@@ -423,6 +423,8 @@ public class ThreatIncConfig {
 	public static int conquestHiveSize()      { return i("threatinc_conquestHiveSize"); }
 	/** THE OCCUPATION (2026-10-27, docs/occupation.md): a Threat ground victory occupies the world - claims, eats, buds - and never takes it. */
 	public static boolean occupationEnabled() { return b("threatinc_occupationEnabled", true); }
+	/** Troops a size of the world a landing needs to eat an industry at its vanilla build time; fewer eat slower, more faster, no cap (ThreatOccupation.eatSpeed). 0: every landing at the vanilla pace. */
+	public static float occupationEatTroopsPerSize() { return f("threatinc_occupationEatTroopsPerSize"); }
 	/** The hive pool's growth as a share of a hive's rate for the world's size (1 = a hive's; docs/occupation.md 6). */
 	public static float occupationRateMult() { return f("threatinc_occupationRateMult"); }
 	/** The least swarm an occupied world's pool buds against a force over it; 0 never buds. */
@@ -434,7 +436,7 @@ public class ThreatIncConfig {
 	public static boolean occupationConsumeMilitary() { return b("threatinc_occupationConsumeMilitary", true); }
 	/** Days a gutted world is no strike's target and vanilla's deciv is held off after the swarm lifts off. */
 	public static float occupationGuttedDays() { return f("threatinc_occupationGuttedDays"); }
-	/** Days a notice stays in the Intel tab after it is posted (ThreatNotice.send); 0 keeps none (the user, 2026-10-31). */
+	/** Days a notice stays in the Intel tab after it is posted (ThreatNotice.send, pruned daily by ThreatNotice.pruneExpired); 0 keeps none (the user, 2026-10-31; 60 -> 90 on 2026-12-09). */
 	public static float noticeIntelDays() { return f("threatinc_noticeIntelDays"); }
 	public static int colonyMaxSize()         { return i("threatinc_colonyMaxSize"); }
 
@@ -446,7 +448,7 @@ public class ThreatIncConfig {
 	public static float strataSizeBase()      { return f("threatinc_strataSizeBase"); }
 	/** The size table's ratio: a size is this many times the one below (2: 400, 800, 1,600 ... 51,200 at 8). */
 	public static float strataSizeRatio()     { return f("threatinc_strataSizeRatio"); }
-	/** Strata a fleet point: what a ship buds from and breaks up into, one exchange both ways (was fabricateTroopsPerFP). */
+	/** Strata a fleet point (3; 5 until 2026-12-09, the user: "bud 3:1, absorb 3:1"): what a ship buds from and breaks up into, one exchange both ways (was fabricateTroopsPerFP). */
 	public static float strataPerFP()         { return f("threatinc_strataPerFP"); }
 	/** Strata a month a size the Fabrication Core grows a world fed in full (ThreatColonyManager.coreState). */
 	public static float coreStrataPerSizeMonth() { return f("threatinc_coreStrataPerSizeMonth"); }
@@ -470,7 +472,7 @@ public class ThreatIncConfig {
 	public static float densitySelfWeight()   { return f("threatinc_densitySelfWeight"); }
 	/** Strata a world keeps from the hive's strikes and shifts (800: a seed's worth - never below size 2 by choice). */
 	public static float shiftFloorStrata()    { return f("threatinc_shiftFloorStrata"); }
-	/** Strata a structure the hive planner builds costs the building world (750: 150 FP at strataPerFP 5). */
+	/** Strata a structure the hive planner builds costs the building world (750: 250 FP at strataPerFP 3). */
 	public static float structureStrata()     { return f("threatinc_structureStrata"); }
 	/** Strata a seed is founded with, paid by its source beyond the Seeding Swarm's hulls (400: size 1; the carrier absorbed on landing makes 800, size 2). */
 	public static float seedStrata()          { return f("threatinc_seedStrata"); }
@@ -484,6 +486,10 @@ public class ThreatIncConfig {
 	public static float bombardStrataPerFPDay() { return f("threatinc_bombardStrataPerFPDay"); }
 	/** Fuel a stratum razed burns (2: a size-5 hive is 12,800 fuel, a fortress 102k). */
 	public static float bombardFuelPerStratum() { return f("threatinc_bombardFuelPerStratum"); }
+	/** Days after a bombardment of the player's that its next one on the same hive is still the final blow (ThreatGroundFronts.finalBlow); 0 off. */
+	public static float finalBlowDays() { return f("threatinc_finalBlowDays"); }
+	/** Days of a Threat landing on a human world per point of stability it costs (ThreatSiegeMalus.siegeStabilityPenalty); 0 off. */
+	public static float siegeStabilityDays() { return f("threatinc_siegeStabilityDays"); }
 	/** THE SAT BOMB (the user, 2026-10-27, docs/suppression-balance.md 10): one act over a hive - strata and every vanilla industry disrupted. */
 	public static boolean satBombEnabled() { return b("threatinc_satBombEnabled", true); }
 	/** The sat bomb's fuel: the tac raze's price for its strata x this. */
@@ -558,8 +564,8 @@ public class ThreatIncConfig {
 	public static boolean marineFleetXpTransfer() { return b("threatinc_marineFleetXpTransfer", true); }
 	/** Whether a swarm fleet over its own besieged hive breaks up its ships into the hive's ground troops (ThreatGroundFronts.breakUpForHive). */
 	public static boolean hiveBreakUpEnabled() { return fabricateEnabled() && b("threatinc_hiveBreakUpEnabled", true); }
-	/** Threat troops a relief force over its invaded world bombards per 30 days while the defenders are losing (ThreatGroundFronts.tickReliefBombard); 0 off. */
-	public static float reliefBombardPer30Days() { return f("threatinc_reliefBombardPer30Days"); }
+	/** Whether a relief force over its invaded world bombards the Threat army while the defenders are losing, at the hive's troops-per-FP rate (ThreatGroundFronts.tickReliefBombard). */
+	public static boolean reliefBombardEnabled() { return b("threatinc_reliefBombardEnabled", true); }
 	/** Whether a relief force holds its world's orbit until the Threat army there is gone (ThreatFleetOrders.sendRelief); off, guardDays and home. */
 	public static boolean reliefStays() { return b("threatinc_reliefStays", true); }
 	/** Minimum total Threat fleet points in orbit for the swarm to hold it (a bombardment is a fleet operation, not a lone frigate). */
@@ -609,6 +615,8 @@ public class ThreatIncConfig {
 	public static float fabricatorPerFP()    { return f("threatinc_fabricatorPerFP"); }
 	/** The most fabricators one budded fleet carries. */
 	public static int fabricatorsMax()       { return Math.round(f("threatinc_fabricatorsMax")); }
+	/** A Threat fleet in battle deploys its fabricators after every other reserve (ThreatFabricatorsLast). */
+	public static boolean fabricatorsLast()  { return b("threatinc_fabricatorsLast", true); }
 	/** Threat fleets with no fabricator or hive deployed fight as a swarm in battle (ThreatSwarmDoctrine). */
 	public static boolean swarmDoctrine()    { return b("threatinc_swarmDoctrine", true); }
 	/** The swarm doctrine's ship personality id: aggressive (default) or reckless. */
@@ -617,6 +625,8 @@ public class ThreatIncConfig {
 	public static boolean swarmDoctrineNoVent()  { return b("threatinc_swarmDoctrineNoVent", true); }
 	/** Range in units a swarm-doctrine ship holds from its target; 0 = the ship AI's own weapon range. */
 	public static float swarmDoctrineRange()     { return f("threatinc_swarmDoctrineRange"); }
+	/** A swarming fleet's task manager is put in full assault - the engine then treats every ship of it as reckless. */
+	public static boolean swarmDoctrineFullAssault() { return b("threatinc_swarmDoctrineFullAssault", true); }
 	/** Strata a wreck the swarm claims adds, as a share of the hull's fleet points (ThreatReclaimed.strata). */
 	public static float reclaimStrataShare() { return f("threatinc_reclaimStrataShare"); }
 	/** Shapes each hive world of reclaimBackfillMinSize+ gets once, the first time a mid-war save loads with converted hulls (ThreatReclaimed.backfillOnLoad). */
@@ -644,8 +654,13 @@ public class ThreatIncConfig {
 
 	// ---- Remnant immune system ----
 
+	/** Whether a wave must destroy a system's live Remnant Nexus before anything is founded there (ThreatColonyManager.assaultNexus). */
 	public static boolean remnantResists()   { return b("threatinc_remnantResists", true); }
-	public static float machineWarWinChance(){ return f("threatinc_machineWarWinChance"); }
+
+	// ---- Gate Control Fragments (from Remnant Retribution, 2026-12-08) ----
+
+	/** Whether a Remnant Nexus the player destroys leaves a Gate Control Fragment in the salvage (ThreatincGateCMD). */
+	public static boolean gateFragments()    { return b("threatinc_gateFragments", true); }
 
 	// ---- strategy layer: war mode, reserves, convoys (docs/strategy-layer.md) ----
 
@@ -1097,6 +1112,8 @@ public class ThreatIncConfig {
 	public static float aidRepGuardCompleted(){ return f("threatinc_aidRepGuardCompleted"); }
 	/** Standing points split among every faction in a hive's strike reach for a task force at its door. */
 	public static float aidRepFrontTotal()    { return f("threatinc_aidRepFrontTotal"); }
+	/** Scales the standing a day of the player's bombardment of a Threat landing on another faction's world earns with it (ThreatincAidCMD.bombardStanding: its fuel priced as aid); 0 turns it off. */
+	public static float landingBombardRepMult() { return f("threatinc_landingBombardRepMult"); }
 	/** REQUEST AID (2026-10-23, docs/war-effort-rework.md 3): whether the player may ask the sector for a colony's need (ThreatAidRequests). */
 	public static boolean aidRequestsEnabled(){ return b("threatinc_aidRequestsEnabled", true); }
 	/** The least a colony must spare of a good to answer the player's request with it (ThreatAidRequests.donors; one unit for ship hulls). */

@@ -34,6 +34,9 @@ import com.fs.starfarer.api.util.Pair;
  * does for a hive's strata). That is the whole cost: the stability (2026-10-24, "applied
  * twice") and accessibility (2026-10-24, the user, hives alike) penalties per district went.
  *
+ * <p><b>Siege length.</b> A Threat landing costs the world 1 stability every
+ * siegeStabilityDays it stands ({@link #siegeStabilityPenalty}, 2026-12-09).
+ *
  * <p><b>Saturation.</b> A colony under saturation does not grow
  * ({@link ThreatRazing#saturated}): its immigration is held at nothing while
  * the bombs fall.
@@ -205,6 +208,29 @@ public class ThreatSiegeMalus extends BaseIndustry implements MarketImmigrationM
 			defense.unmodifyMult(getModId() + "_" + id);
 			market.getStability().unmodifyFlat(getModId() + "_" + id);
 		}
+		// unrest grows the longer the swarm's siege lasts (the user, 2026-12-09)
+		int penalty = siegeStabilityPenalty(market);
+		if (penalty > 0) {
+			market.getStability().modifyFlat(SIEGE_STABILITY_MOD, -penalty, "Threat siege");
+		} else {
+			market.getStability().unmodifyFlat(SIEGE_STABILITY_MOD);
+		}
+	}
+
+	private static final String SIEGE_STABILITY_MOD = ID + "_siege_length";
+
+	/**
+	 * Stability a Threat landing on a human world costs it: 1 for every
+	 * siegeStabilityDays the front has stood (the user, 2026-12-09: "1 stability
+	 * every 3 months the siege lasts"); 0 with no Threat front or the knob at 0.
+	 */
+	public static int siegeStabilityPenalty(MarketAPI market) {
+		if (market == null || ThreatGroundFronts.isHiveTarget(market)) return 0;
+		ThreatGroundFronts.GroundFront front = ThreatGroundFronts.getFront(market.getId());
+		if (!ThreatGroundFronts.isThreatOwned(front)) return 0;
+		float per = ThreatIncConfig.siegeStabilityDays();
+		if (per <= 0f) return 0;
+		return (int) Math.floor(ThreatGroundFronts.daysSinceLanding(front) / per);
 	}
 
 	/** The base stability vanilla gives each while it runs (GroundDefenses / MilitaryBase getBaseStabilityMod); not applied since 2026-10-24 (vanilla's on/off rules), kept for the record. */
@@ -228,6 +254,7 @@ public class ThreatSiegeMalus extends BaseIndustry implements MarketImmigrationM
 			market.getStability().unmodifyFlat(getModId() + "_" + id);
 		}
 		market.getStability().unmodifyFlat(getModId());
+		market.getStability().unmodifyFlat(SIEGE_STABILITY_MOD);
 		market.getAccessibilityMod().unmodifyFlat(getModId());
 	}
 

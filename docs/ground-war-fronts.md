@@ -184,6 +184,32 @@ need"). Ticks on the colony poll at flat rates:
 - **The final stratum** destroys the Core: eradication, survivors evacuated
   (player fronts), announced.
 
+## One fleet, one world
+
+Which world a fleet counts at is never a distance (the user, 2026-12-07: Fikenhild's dock locked by
+the swarms stationed over Athulf - both moons of Horn, 575 and 800 su out, so anything over one is
+always inside 1,500 su of the other; Salamanca's Defense Swarm closing the bombardment of Chupi Orco
+on 2026-11-08 was the same defect). `ThreatOrbit.over(fleet, market)` is the one test, and
+`ThreatGroundFronts.nearWorld` - behind `pointsNear`, `hostileFleetsNear`, `spaceHolder`, the swarm
+orbit reads, `ThreatBlockade`, `ThreatBudding`, `ThreatIntel`, the hive menu - delegates to it:
+
+- **A fleet with a station** counts at that world while within `ORBIT_HOLD_RANGE` of it and at no
+  other world, however close. `ThreatOrbit.stationId` reads the fleet's own record, most specific
+  first: its `ThreatSwarmDefend` entry (a landing's guard, an Infestation Swarm), its standing order
+  (Guard / Defend / Support target; a Hunt's hive until it chases a loose swarm; an Intercept names no
+  world), `$threatinc_station` (an expedition's fleet, stamped with a one-day term by
+  `ThreatFleetOrders.siegeLeash` with the target its leash anchors it to, so it lapses with the raid),
+  `$threatinc_reinforceTarget`, `$threatinc_garrison`, and for an orbital station its own colony
+  (`Misc.getStationMarket`). The player's own fleet has none.
+- **A fleet with none** (vanilla patrols, the player, Patrol and Scouting Swarms) counts at the
+  nearest world in range.
+- A station whose world is gone falls back to the nearest world.
+
+The range answers "has it arrived", nothing else. A report of a fleet over the neighbouring planet
+holding this one is fixed by giving that fleet kind a station in `stationId`, never by a range or
+leash change. `ThreatincAidCMD.lockOptions` logs `ThreatOrbit.roll` - every armed fleet in range,
+what holds it and whether it counted.
+
 ## NPC fronts
 
 Purge expeditions (`ThreatPurgeFGI`) sail only from a **mobilised** faction's base, drawing

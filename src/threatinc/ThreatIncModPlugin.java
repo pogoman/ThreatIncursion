@@ -142,6 +142,8 @@ public class ThreatIncModPlugin extends BaseModPlugin {
 		Global.getSector().addTransientListener(new ThreatSwarmBountyIntel.Kills());
 		// hears every battle the swarm wins for the reclaimed-hull ledger (converted hulls)
 		Global.getSector().addTransientListener(new ThreatReclaimed.Listener());
+		// a Remnant Nexus the player destroys leaves a Gate Control Fragment in the salvage
+		Global.getSector().addTransientListener(new ThreatincGateCMD.Salvage());
 		// converted hulls the player recovers go onto their crewed twin skin
 		ThreatRecoveredHulls.register();
 		// vanilla's refund fraction back the frame after a part-eaten industry's shut-down tooltip read it

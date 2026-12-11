@@ -7,6 +7,7 @@
 	# every-frame combat plugins, one instance per battle
 	"plugins":{
 		"threatinc_swarmDoctrine":"threatinc.ThreatSwarmDoctrine",
+		"threatinc_fabricatorsLast":"threatinc.ThreatFabricatorsLast",
 	},
 
 	# Master switch and clock
@@ -252,7 +253,8 @@
 	# they are; one that came unseen fights them as they arrive.
 	# false = each world meets a siege with its own garrison, as before
 	"threatinc_systemDefence": true,
-	"threatinc_systemDefenceMargin": 1.25,
+	# 2 since 2026-12-09 (1.25 before; the user, on a world of 23,000 troops answering 358 FP with 450: "make it 2x")
+	"threatinc_systemDefenceMargin": 2,
 	# Only when it is enough (2026-10-05, the user: as the humans turn back
 	# from a world too well guarded): the swarms at the world, those bound
 	# for it and the system's spare must together outweigh the force, or none
@@ -369,6 +371,9 @@
 	# fabricatorsMax; 0 = never. A strike re-embodies such a swarm with its fabricator.
 	"threatinc_fabricatorPerFP": 1200,
 	"threatinc_fabricatorsMax": 3,
+	# a Threat fleet in battle deploys its fabricators after every other ship in its reserves
+	# (ThreatFabricatorsLast), so they arrive with deployment points free to fabricate into
+	"threatinc_fabricatorsLast": true,
 	# battle doctrine by composition (ThreatSwarmDoctrine): a Threat fleet with no fabricator or
 	# hive deployed fights as a swarm - every combat unit on this personality, strafing, never
 	# backing off, on search and destroy; with one deployed, vanilla's hive defence stands.
@@ -379,6 +384,9 @@
 	# vent (false lets them vent); hold this range from their target (0 = the AI's own weapon range)
 	"threatinc_swarmDoctrineNoVent": true,
 	"threatinc_swarmDoctrineRange": 0,
+	# the swarm's side is put in full assault while it swarms: the engine's own all-in state, in
+	# which its ship AI treats every ship as reckless (the flags above do not close the range alone)
+	"threatinc_swarmDoctrineFullAssault": true,
 	# strata a wreck the swarm claims adds to the claiming world, as a share of the hull's fleet
 	# points (the user, 2026-11-07: half - a wreck is half a ship); 0 = shapes only, no mass
 	"threatinc_reclaimStrataShare": 0.5,
@@ -535,7 +543,11 @@
 	# least occupationBudFP up (whole, only if enough) against a force over the world, and
 	# back when either is quiet. A district retaken releases the newest claim. Off: the old end state (conquestConverts, or the world decivilises)
 	"threatinc_occupationEnabled": true,
-	"threatinc_occupationRateMult": 1.0,
+	# 0.25 since 2026-12-09 (the user: "the rate of fabrication far outways any ground losses ... tuned down"): since the
+	# stream (2026-12-05) pays as it eats, a size 6 world with 3 of 8 industries eaten paid 15 troops a day against
+	# the 3-5 a day a dug-in landing of 2,500 loses. 0.25 for an hour, then 0.5 (the user: "increase consumption
+	# to 0.5"): 7.5 a day there
+	"threatinc_occupationRateMult": 0.5,
 	"threatinc_occupationBudFP": 60,
 	# CONSUMPTION (the user, 2026-10-28, docs/occupation.md 7): a claimed industry is CONSUMED over its vanilla
 	# build time x occupationConsumeMult - as many at once as districts held, the oldest claims first, the
@@ -548,12 +560,18 @@
 	# occupationGuttedDays no strike targets the world and vanilla's deciv is held off.
 	"threatinc_occupationConsume": true,
 	"threatinc_occupationConsumeMult": 1.0,
+	# EATING SPEED (the user, 2026-12-09: "we need to take all the variables into account; number of troops and
+	# size of colony. 1 threat troop on a size 8 colony should take an absolute eturnity"): a landing eats at
+	# its troops / (occupationEatTroopsPerSize x the world's size) of the vanilla pace, no cap ("No cap") - 800
+	# troops on a size 8 (needs 3,200) take 240 d over a 60-day industry, 9,600 on a size 6 (needs 2,400) take
+	# 15. An industry pays the same troops in all, as it is eaten, so the stream runs at the same speed. 0 off
+	"threatinc_occupationEatTroopsPerSize": 400,
 	"threatinc_occupationConsumeMilitary": true,
 	"threatinc_occupationGuttedDays": 180,
 
 	# Days a notification stays in the Intel tab (Major events, and the factions it names) after it is posted,
 	# so one missed can be read again; 0 keeps none.
-	"threatinc_noticeIntelDays": 60,
+	"threatinc_noticeIntelDays": 90,
 
 	# THE STRATA ARE THE THREAT (2026-10-25, docs/strata-are-the-threat.md): a hive
 	# world's one figure is its strata - its size by a doubling table (strataSizeBase
@@ -570,7 +588,8 @@
 	# hive's strikes.
 	"threatinc_strataSizeBase": 400,
 	"threatinc_strataSizeRatio": 2,
-	"threatinc_strataPerFP": 5,
+	# 3 since 2026-12-09 (5 before; the user: "bud 3:1, absorb 3:1") - one figure both ways
+	"threatinc_strataPerFP": 3,
 	"threatinc_coreStrataPerSizeMonth": 200,
 	"threatinc_coreInputPerSize": 1,
 	# a hive industry produces at its size (the user, 2026-10-26): vanilla mines rare ore and volatiles at size + deposit - 2,
@@ -615,6 +634,12 @@
 	"threatinc_satBombStrataDays": 3,
 	"threatinc_satBombDisruptDays": 365,
 	"threatinc_bombardFuelPerStratum": 2,
+	# the final blow: a bombardment of the player's that left no more strata than its next one razes makes that
+	# next one, within this many days, raze ALL that stand - what the hive regrew since included - for the fuel
+	# of every stratum; 0 off (the hive is then left on what it regrew over the day's lock)
+	"threatinc_finalBlowDays": 10,
+	# a Threat landing on a human world costs it 1 stability for every this many days it stands; 0 off
+	"threatinc_siegeStabilityDays": 90,
 	"threatinc_attackMedShare": 0.5,
 	# ...wearing down under disruption: the bonus falls linearly with the
 	# disruption days on the structure's clock, to nothing at this many - the
@@ -756,10 +781,11 @@
 	# hive's strata (fabricateTroopsPerFP a point, smallest first, flagship and last hull spared) - "they can go
 	# with no fuel and just reinforce the front right by breaking up ships"
 	"threatinc_hiveBreakUpEnabled": true,
-	# a relief force holding the orbit over its own invaded world bombards the Threat army on the same formula while
-	# the defenders are losing (the army pushes, or holds and the next counter-attack would not overrun it), paying
-	# fuel from what it carries above its passage home and then its supply line (2026-10-03, the user); 0 off
-	"threatinc_reliefBombardPer30Days": 0.60,
+	# a relief force holding the orbit over its own invaded world bombards the Threat army while the defenders are
+	# losing (the army pushes, or holds and the next counter-attack would not overrun it), paying fuel from what it
+	# carries above its passage home and then its supply line (2026-10-03, the user). Since 2026-12-09 at the hive's
+	# rate: bombardStrataPerFPDay troops a fleet point a day, bombardFuelPerStratum fuel each - a troop is a stratum
+	"threatinc_reliefBombardEnabled": true,
 	# relief holds the orbit until the Threat army is gone, or until it is worn below defendMinStrength and the swarm
 	# there outweighs it by siegeBreakOffRatio; false: guardDays and home, as before (2026-10-03, the user)
 	"threatinc_reliefStays": true,
@@ -1216,8 +1242,9 @@
 	# world where the swarm holds the orbit and it can outweigh it with the guards there, or the player is at the wall
 	"threatinc_reliefRetask": true,
 	# home when the system is quiet (2026-10-24, the user): a relief whose system has held no Threat fleet
-	# for this many days goes home; 0 holds it until the army on the ground is gone
-	"threatinc_reliefQuietDays": 7,
+	# for this many days goes home; 0 holds it until the army on the ground is gone. 7 until 2026-12-08 (the user,
+	# Mazalot: three reliefs, 3,452 FP, a week over a system with no Threat fleet - "all their FP sits idle")
+	"threatinc_reliefQuietDays": 1,
 	"threatinc_guardDays": 90,
 	# the fronts' Days lever (2026-10-31): an ally's Defend holds the orbit this long at its first / third setting
 	# (guardDays at the second), and its hold is priced on the term instead of sortieStayDays
@@ -1367,6 +1394,10 @@
 	"threatinc_aidRepGuardArrived": 3,
 	"threatinc_aidRepGuardCompleted": 2,
 	"threatinc_aidRepFrontTotal": 5,
+	# landingBombardRepMult (the user, 2026-12-09): a day of the player's bombardment of a Threat landing on another
+	# faction's world earns standing with it - the fuel the day pours priced as aid at that market (aidRepPerCredits,
+	# aidRepCurve), times this: about +2 for 280 FP, +3 for 1,000 FP. 0 turns it off.
+	"threatinc_landingBombardRepMult": 1.0,
 	# THE LEDGER OF NEEDS (2026-10-23, docs/war-effort-rework.md): what each colony is short of, by purpose
 	# (hold the line, push back, arm the defenders, lift the orbit, keep the depot, rebuild the navy,
 	# provision the expedition), on the war board's Needs column and at the dock; nothing is posted,
@@ -1749,10 +1780,14 @@
 	# expeditions on this short cooldown - navies press an advantage
 	"threatinc_purgeFollowUpDays": 75,
 
-	# Remnant immune system (pairs with Remnant Retribution, but works with
-	# vanilla Remnant systems regardless)
+	# Remnant immune system: nothing is founded in a system while its Remnant
+	# Nexus stands. A wave sent there fights the Nexus first, as a real fleet
 	"threatinc_remnantResists": true,
-	"threatinc_machineWarWinChance": 0.35,
+
+	# Gate Control Fragments (brought over from Remnant Retribution): a Remnant
+	# Nexus the player destroys leaves one in the salvage; each repairs one
+	# dormant Gate. Off while Remnant Retribution itself is enabled
+	"threatinc_gateFragments": true,
 
 	# Faction relations. The Threat is a machine menace at war with all life:
 	# permaHostile pins it to vengeful with every faction (so it reads as

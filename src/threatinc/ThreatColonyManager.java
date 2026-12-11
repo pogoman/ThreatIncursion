@@ -1578,10 +1578,17 @@ public class ThreatColonyManager {
 	public static void applyHiveAccessibility(MarketAPI market) {
 		if (market == null) return;
 		market.getAccessibilityMod().unmodifyFlat(NO_PORT_MOD_ID);
-		market.getAccessibilityMod().unmodifyFlat(ISOLATION_MOD_ID);
+		boolean blockaded = hiveBlockaded(market);
+		// UNDER A BLOCKADE VANILLA'S BASE LINE STAYS (the user, Ultima Astrid 2026-12-07, -45% and "Available: 1,
+		// +1 Desired import volume": "how is it possible it can still import with -45 access"). Vanilla writes
+		// core_base back on every economy step (CommodityMarketData's update: computeBaseAccessibility, 0.5 less
+		// the distance from the colonies' centre, modifyFlatAlways) and reads the shipping for imports AFTER it,
+		// in the same pass - so a total landed with the line lifted is the total PLUS the line when imports are
+		// worked out: -45% + 20% is two units through a blockade, and a size-1 Core asks one. Kept, the line is
+		// inside the landed total and vanilla rewriting it changes nothing
+		if (!blockaded) market.getAccessibilityMod().unmodifyFlat(ISOLATION_MOD_ID);
 		market.getAccessibilityMod().unmodifyFlat(PORT_DOWN_MOD_ID);
 		market.getAccessibilityMod().unmodifyFlat(ACCESS_MOD_ID);
-		boolean blockaded = hiveBlockaded(market);
 		float target = blockaded ? shippingAccessibility(0) : hiveDensityAccess(market);
 		float current = market.getAccessibilityMod().computeEffective(0f);
 		String why = blockaded ? "Blockaded - nothing docks" : "Swarm density";
@@ -2529,6 +2536,8 @@ public class ThreatColonyManager {
 		// billed reach (ThreatReach): any distance, the nearest forge first - the
 		// cheapest passage and the shortest days away
 		boolean billed = ThreatReach.enabled();
+		// a target a Remnant Nexus holds asks the force that takes it on top of the wave (nexusAssaultFP)
+		float assaultFP = nexusAssaultFP(target);
 		for (MarketAPI market : ThreatIncData.getAllLiveColonyMarkets()) {
 			if (market.getSize() < ThreatIncConfig.spreadMinSize()) continue;
 			if (!seedReady(market)) continue;
@@ -2541,7 +2550,7 @@ public class ThreatColonyManager {
 			// system's banks must hold the wave's hulls and the seed's strata above
 			// their floors (seedWaveFP; launchColonizationWave charges exactly that)
 			float spare = poolableFP(market);
-			if (spare < seedWaveFP(market)) continue;
+			if (spare < seedWaveFP(market) + assaultFP) continue;
 			if (requireStable ? !isStableForExpansion(market) : !canProjectFleets(market)) continue;
 			float d = Misc.getDistanceLY(system.getLocation(), target.getLocation());
 			// the old radius: a wave only as far as the fuel the hive network
@@ -2870,15 +2879,18 @@ public class ThreatColonyManager {
 		// two are the bill (seedWaveFP) - 800 strata land, size 2 (strata-are-the-threat.md 2,
 		// "Founding"). The Abyss bootstrap (source null) still sails the configured expedition.
 		float structuresFP = 0f;
+		// a wave bound for a system a Remnant Nexus holds flies with the force that takes it (nexusAssaultFP),
+		// built and billed with the carrier; what is left of it is absorbed into the colony it founds
+		float assaultFP = source != null ? nexusAssaultFP(targetSystem) : 0f;
 		if (source != null) {
 			// a forge still retooled around its last wave builds no other
 			// (pickForgeSource checks it; this holds every caller to it)
 			if (!seedReady(source)) return false;
 			structuresFP = seedFP();
-			float bill = seedWaveFP(source);
+			float bill = seedWaveFP(source) + assaultFP;
 			// the way out comes from the hive's fuel (ThreatFuel); the wave stays.
 			// (a seed carries nothing since phase B: its strata are paid at the source, seedFP)
-			if (!ThreatFuel.canFound(ThreatFuel.passage(seedFP(),
+			if (!ThreatFuel.canFound(ThreatFuel.passage(seedFP() + assaultFP,
 					ThreatFuel.ly(source.getStarSystem(), targetSystem), false))) {
 				ThreatFuel.held("a Seeding Swarm from " + source.getName());
 				return false;
@@ -2889,7 +2901,7 @@ public class ThreatColonyManager {
 
 		CampaignFleetAPI fleet = source == null
 				? ThreatFleetComposer.create(ThreatFleetComposer.JOB_SEEDING, 1, escort, random)
-				: ThreatFleetComposer.createSized(ThreatFleetComposer.JOB_SEEDING, seedFP(), random, source);
+				: ThreatFleetComposer.createSized(ThreatFleetComposer.JOB_SEEDING, seedFP() + assaultFP, random, source);
 		if (fleet == null) return false;
 
 		if (source != null) {
@@ -3003,6 +3015,162 @@ public class ThreatColonyManager {
 		return Global.getSector().getClock().getElapsedDaysSince(mem.getLong(WAVE_LAUNCH_KEY)) > waveStallDays(fleet);
 	}
 
+	/** On a wave fighting the Remnant Nexus of its system: the phase it is in, "ordos" or "station" (assaultNexus), so its orders change only with it. */
+	public static final String NEXUS_ASSAULT_KEY = "$threatinc_nexusAssault";
+	/** Set when assaultNexus made the wave aggressive, so it is the one to clear it. */
+	public static final String NEXUS_AGGRO_KEY = "$threatinc_nexusAggro";
+
+	/** The live Remnant Nexus standing in the system, or null; always null with remnantResists off. */
+	public static CampaignFleetAPI standingNexus(StarSystemAPI system) {
+		if (system == null || !ThreatIncConfig.remnantResists()) return null;
+		CampaignFleetAPI nexus = com.fs.starfarer.api.impl.campaign.intel.events.RemnantHostileActivityFactor
+				.getRemnantNexus(system);
+		return nexus != null && nexus.isAlive() ? nexus : null;
+	}
+
+	/**
+	 * The wave's fight with the Remnant Nexus of its system (2026-12-08, the user: "real fight";
+	 * a 35% roll in trySpread before): a wave that reaches a system a Nexus stands in is sent at
+	 * it as a real fleet, and the battle is the engine's own, with whatever Remnant fleets are
+	 * there. Once the Nexus is gone the wave turns back to its planet. True while the Nexus
+	 * stands and the wave is in its system: nothing is founded beside a live Nexus.
+	 */
+	protected static boolean assaultNexus(CampaignFleetAPI fleet, StarSystemAPI system, PlanetAPI planet, Random random) {
+		com.fs.starfarer.api.campaign.rules.MemoryAPI mem = fleet.getMemoryWithoutUpdate();
+		String aggressive = com.fs.starfarer.api.impl.campaign.ids.MemFlags.MEMORY_KEY_MAKE_AGGRESSIVE;
+		CampaignFleetAPI nexus = standingNexus(system);
+		if (nexus == null) {
+			if (!mem.contains(NEXUS_ASSAULT_KEY)) return false;
+			// the Nexus is gone (or the setting was turned off): back to the seeding
+			mem.unset(NEXUS_ASSAULT_KEY);
+			mem.unset(NEXUS_FIGHT_DAY_KEY);
+			if (mem.getBoolean(NEXUS_AGGRO_KEY)) {
+				mem.unset(NEXUS_AGGRO_KEY);
+				mem.unset(aggressive);
+			}
+			mem.set(WAVE_LAUNCH_KEY, Global.getSector().getClock().getTimestamp());
+			mem.unset(WAVE_RESTEERED_KEY);
+			fleet.clearAssignments();
+			fleet.addAssignment(FleetAssignment.GO_TO_LOCATION, planet, 365f,
+					"seeding " + system.getNameWithLowercaseTypeShort());
+			fleet.addAssignment(FleetAssignment.ORBIT_AGGRESSIVE, planet, 1000000f);
+			if (com.fs.starfarer.api.impl.campaign.intel.events.RemnantHostileActivityFactor
+					.getRemnantNexus(system) == null) {
+				announce(ThreatNotice.titled("Machine War").bad()
+						.line("The %s Nexus in the %s has gone silent",
+								ThreatNotice.faction(Global.getSector().getFaction(Factions.REMNANTS)),
+								system.getNameWithLowercaseType())
+						.line("%s FP of the swarm that fought it remain", ThreatNotice.red((int) fleet.getFleetPoints())));
+				ThreatIncConfig.log("Machine war won at " + system.getName() + ": the Nexus is gone, the wave to "
+						+ planet.getName() + " goes on with " + (int) fleet.getFleetPoints() + " FP");
+			}
+			return false;
+		}
+		// still on its way: the stall clock runs as for any wave
+		if (fleet.getContainingLocation() != system) return false;
+		long now = Global.getSector().getClock().getTimestamp();
+		if (!mem.contains(NEXUS_ASSAULT_KEY)) {
+			if (!mem.getBoolean(aggressive)) {
+				mem.set(aggressive, true);
+				mem.set(NEXUS_AGGRO_KEY, true);
+			}
+			// the fight needs the two hostile whatever permaHostile says
+			com.fs.starfarer.api.campaign.FactionAPI threat = Global.getSector().getFaction(Factions.THREAT);
+			if (threat != null && !threat.isHostileTo(Factions.REMNANTS)) {
+				threat.setRelationship(Factions.REMNANTS, -1f);
+			}
+			mem.set(NEXUS_FIGHT_DAY_KEY, now);
+			announce(ThreatNotice.titled("Machine War").bad()
+					.line("A swarm is attacking the %s Nexus in the %s",
+							ThreatNotice.faction(Global.getSector().getFaction(Factions.REMNANTS)),
+							system.getNameWithLowercaseType()));
+			ThreatIncConfig.log("Machine war at " + system.getName() + ": the wave to " + planet.getName()
+					+ " (" + (int) fleet.getFleetPoints() + " FP) against the Nexus ("
+					+ (int) nexus.getFleetPoints() + " FP) and " + (int) ordoPool(nexus) + " FP of ordos");
+		}
+
+		// the ordos first. Vanilla spawns them only with the player within ORDO_SPAWN_LY, and
+		// then the engine fights them; farther off they are a pool of fleet points the wave
+		// meets by the off-screen rule (BattleRules.lossShare), one exchange a day, until less
+		// than one ordo is left. Then the station, a real fleet either way
+		float pool = ordoPool(nexus);
+		boolean ordos = pool >= ordoSpec(nexus)[1] && Misc.getDistanceToPlayerLY(nexus) >= ORDO_SPAWN_LY;
+		String phase = ordos ? "ordos" : "station";
+		if (!phase.equals(mem.getString(NEXUS_ASSAULT_KEY))) {
+			mem.set(NEXUS_ASSAULT_KEY, phase);
+			fleet.clearAssignments();
+			if (ordos) {
+				fleet.addAssignment(FleetAssignment.ORBIT_PASSIVE, planet, 1000000f, "fighting Remnant ordos");
+			} else {
+				fleet.addAssignment(FleetAssignment.INTERCEPT, nexus, 1000000f, "attacking the Nexus");
+				fleet.addAssignment(FleetAssignment.ORBIT_AGGRESSIVE, nexus, 1000000f);
+			}
+		}
+		if (ordos && fleet.getBattle() == null
+				&& Global.getSector().getClock().getElapsedDaysSince(mem.getLong(NEXUS_FIGHT_DAY_KEY)) >= 1f) {
+			mem.set(NEXUS_FIGHT_DAY_KEY, now);
+			float wave = fleet.getFleetPoints();
+			float poolLost = pool * threatinc.rules.BattleRules.lossShare(pool, wave);
+			setOrdoPool(nexus, pool - poolLost);
+			float waveLost = ThreatAbstractBattle.removeShare(fleet,
+					threatinc.rules.BattleRules.lossShare(wave, pool), random != null ? random : new Random());
+			ThreatIncConfig.log("Machine war at " + system.getName() + ": the wave (" + (int) wave + " FP) lost "
+					+ (int) waveLost + " FP to the ordos (" + (int) pool + " FP), which lost " + (int) poolLost);
+		}
+		return true;
+	}
+
+	/** On a wave fighting a Nexus: when it last exchanged with the unspawned ordos (one exchange a day). */
+	public static final String NEXUS_FIGHT_DAY_KEY = "$threatinc_nexusFightDay";
+	/** On a Nexus: its unspawned ordos in fleet points as last worn (ordoPool), and when. */
+	public static final String ORDO_FP_KEY = "$threatinc_ordoFP";
+	public static final String ORDO_STAMP_KEY = "$threatinc_ordoStamp";
+	/** Light years from the player inside which vanilla spawns a Nexus's ordos (RemnantThemeGenerator: thresholdLY 1, minFleets 0). */
+	public static final float ORDO_SPAWN_LY = 1f;
+
+	/**
+	 * What vanilla gives a Nexus, as {fleets, fleet points a fleet, days a lost fleet takes to return}:
+	 * 8-12 fleets of 8-24 points x 8 back every 15 days, a damaged Nexus 2-4 of 6-12 x 8 every 25
+	 * (RemnantThemeGenerator.addBattlestations, RemnantStationFleetManager.spawnFleet), at their means.
+	 */
+	protected static float[] ordoSpec(CampaignFleetAPI nexus) {
+		return nexus.getMemoryWithoutUpdate().getBoolean("$damagedStation")
+				? new float[] { 3f, 72f, 25f } : new float[] { 10f, 128f, 15f };
+	}
+
+	/**
+	 * The ordos of a Nexus that vanilla has not spawned, in fleet points: its full complement
+	 * (ordoSpec) until a wave wears it (assaultNexus), then back at vanilla's respawn rate.
+	 */
+	public static float ordoPool(CampaignFleetAPI nexus) {
+		com.fs.starfarer.api.campaign.rules.MemoryAPI mem = nexus.getMemoryWithoutUpdate();
+		float[] spec = ordoSpec(nexus);
+		float full = spec[0] * spec[1];
+		if (!mem.contains(ORDO_FP_KEY)) return full;
+		float days = Global.getSector().getClock().getElapsedDaysSince(mem.getLong(ORDO_STAMP_KEY));
+		return Math.min(full, mem.getFloat(ORDO_FP_KEY) + Math.max(0f, days) * spec[1] / spec[2]);
+	}
+
+	/** Books the pool of a Nexus after an exchange (ordoPool regrows it from this moment). */
+	protected static void setOrdoPool(CampaignFleetAPI nexus, float fp) {
+		com.fs.starfarer.api.campaign.rules.MemoryAPI mem = nexus.getMemoryWithoutUpdate();
+		mem.set(ORDO_FP_KEY, Math.max(0f, fp));
+		mem.set(ORDO_STAMP_KEY, Global.getSector().getClock().getTimestamp());
+	}
+
+	/**
+	 * Fleet points a wave bound for the system flies with beyond its carrier, to take the Remnant
+	 * Nexus there: its ordos and its station at the ratio where the off-screen rule takes its
+	 * capped three quarters of the defence in one exchange (MAX_LOSS / LOSS_PER_RATIO, 1.5).
+	 * 0 where no Nexus stands. Billed with the wave (launchColonizationWave, pickForgeSource).
+	 */
+	public static float nexusAssaultFP(StarSystemAPI system) {
+		CampaignFleetAPI nexus = standingNexus(system);
+		if (nexus == null) return 0f;
+		return (ordoPool(nexus) + nexus.getFleetPoints())
+				* threatinc.rules.BattleRules.MAX_LOSS / threatinc.rules.BattleRules.LOSS_PER_RATIO;
+	}
+
 	public static void checkWaveArrivals(Random random) {
 		for (String planetId : new ArrayList<String>(ThreatIncData.waveFleets().keySet())) {
 			CampaignFleetAPI fleet = ThreatIncData.waveFleets().get(planetId);
@@ -3044,6 +3212,10 @@ public class ThreatColonyManager {
 					notice.line("%s more still inbound to the %s", ThreatNotice.red(otherInbound),
 							system.getNameWithLowercaseType());
 				}
+				if (standingNexus(system) != null) {
+					notice.line("The %s Nexus there holds",
+							ThreatNotice.faction(Global.getSector().getFaction(Factions.REMNANTS)));
+				}
 				announce(notice);
 				ThreatIncConfig.log("Wave destroyed: " + system.getName());
 				continue;
@@ -3063,6 +3235,10 @@ public class ThreatColonyManager {
 			// an outpost stands over it: no colony can be founded until the
 			// station falls - the wave stays and fights (ThreatOutposts)
 			if (ThreatOutposts.holds(planet)) continue;
+
+			// a Remnant Nexus stands in the system: no colony is founded beside
+			// it - the wave fights it first, as it fights an outpost (assaultNexus)
+			if (assaultNexus(fleet, system, planet, random)) continue;
 
 			// a wave neither arrived nor dead past its passage (hw34b, 2026-10-06:
 			// the bootstrap wave to Blue sat in the Ala system from war day 159

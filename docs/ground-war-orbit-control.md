@@ -380,12 +380,15 @@ on the ground-front poll (it was monthly):
 - **Home when the system is quiet (the user, 2026-10-24: relief that had cleared a system of Threat fleets "seem to
   stay there indefinitely").** `ThreatFleetOrders.reliefQuiet` (in `poll`, beside `reliefDone`): a relief with no term
   on station whose world's system holds no live Threat fleet anywhere (`ThreatGroundFronts.threatInSystem`) starts a
-  count (`Order.quietSince`); after `threatinc_reliefQuietDays` (7) of it running the relief goes home on the tracked
+  count (`Order.quietSince`); after `threatinc_reliefQuietDays` (1 since 2026-12-08; 7 before - Mazalot, three
+  reliefs of 3,452 FP still on station a week after the swarm's guard stood down, the user: "all their FP sits
+  idle") of it running the relief goes home on the tracked
   leg, log "Relief home", notice "Relief Returns". A Threat fleet entering the system resets the count to 0, as does a
   `retaskReliefs` move - the move runs first on every `planRelief`, so a relief that can help a neighbour in the system
   moves rather than leaving. Knob 0 keeps the old hold until the army on the ground is gone. Trade-off accepted: the
   relief no longer stays to bombard a dug-in army once the swarm's fleets are gone (`tickReliefBombard` needs the relief
   on station); the ground war there is the defenders' and the convoys'.
+- **The player bombards a landing (the user, 2026-12-08: "Can the player tac bomb threat troops on a human world/their own?" - only NPC relief could).** Any human world a Threat army stands on, the player's own included, offers "Bombard the Threat landing" under its military options (the user, 2026-12-09; the dock's main menu before). Another faction's world: vanilla's military options, the option slotted in above Go back as vanilla builds them (`ThreatincMarketCMD.showDefensesWithLanding` wraps the option panel for the call, since a rebuild after the build drops vanilla's enabled state on Engage, raid and bombardment); under Nexerelin, which owns those menus, `NexPostShowDefenses` adds it last (`rules.csv` `threatincNexBombardLanding`). The player's own colony, which vanilla gives no military options: "Consider your military options" while the landing stands (`threatincMilitaryOwnOption`, flag `$threatinc_bombardLanding` set by `ThreatincAidCMD.option`, own colony only), opening `ThreatincAidCMD.military` - the troops, Bombard, Go back. The prompt's Back and the confirm return to the military options it came from (`ThreatincAidCMD.toMilitary`: re-selects `marketConsiderHostile` the dialog's way on another's world). A day by the player's fleet takes the hive's rate off the army, a troop a stratum (`landingBombardTroops` = `landingRazePerDay`: `bombardStrataPerFPDay` x FP, never more than stand) for `fuelPerStratum` a troop, as far as the tanks pay (`ThreatincAidCMD.bombardTroops`; 2026-12-09, the user: "shouldnt strata = troops? is it not 1:1?"); `bombardLanding` applies it and destroys an army ground below `frontMinMarines`; the confirm plays vanilla's tac-bomb explosions over the world (`MarketCMD.addBombardVisual`, 2026-12-09). Gates (`ThreatincAidCMD.bombardBlocked`): no Threat fleet over the world, the shared once-a-day lock (`bombardLocked`), the fuel. Not gated on the defenders losing, as the relief's is. Nothing of the world is touched: no unrest, no disruption, no standing lost. On another faction's world each day earns standing with it (the user, 2026-12-09), sized by the bombardment: its fuel priced as aid at that market (`ThreatAid.standingFor`, the aid rate and square-root curve) x `threatinc_landingBombardRepMult` (1, 0 off) - about +2 for a 280 FP day, +3 for 1,000 FP; the prompt shows it, vanilla's relationship line reports it (`ThreatincAidCMD.bombardStanding`). While the swarm holds the orbit the dock lock greys the military options, own colony's included; the confirm says why it is greyed otherwise.
 - **The player at the wall (the user, 2026-10-23, Sindria: "i clicked the defend button and sent loads of my own
   fleets to help them ... if they send fleets with my fleets we can win").** While the player's own guard or Defend
   fleets, or the player's fleet, stand over an invaded world (`ThreatFleetOrders.playerAtTheWall`,
@@ -406,11 +409,11 @@ on the ground-front poll (it was monthly):
   orbit, as they always did, and the marine convoys get through. Before, relief left after `guardDays` (90).
 - **Bombards the army while the defenders are losing (2026-10-03, the user).** Breaking hulls up for troops gives
   up the orbit, and the side that takes it now uses it. `tickReliefBombard`, on the front's tick beside
-  `tickSwarmBombard`, uses the swarm's formula: `reliefBombardPer30Days` (0.60) of the army per 30 days, times the
+  `tickSwarmBombard`, uses the hive's rate since 2026-12-09 (`landingRazePerDay`: `bombardStrataPerFPDay` x its FP troops a day, `fuelPerStratum` each, split by fleet points; on/off `reliefBombardEnabled`). Before, the swarm's formula: 0.60 of the army per 30 days, times the
   relief's points over the army's defence strength, times its veterancy loss multiplier. It fires only with no Threat
   fleet over the world and while `defendersLosing`: the army is pushing, or it holds and the next counter-attack
   would not overrun it, which is what keeps a Defend fleet's guns cold, seen from the other side. Each fleet pays
-  `bombardFuelPerDay` from what it carries above its passage home (`reliefFuelHome`) and then its supply line
+  its share of the fuel from what it carries above its passage home (`reliefFuelHome`) and then its supply line
   (`payOrdnance` with `keep`). A fleet that cannot pay a day does not fire, so it never burns the fuel it needs to
   stay or go home. An army bombarded to nothing (`groundDown`: 0 troops, or under `frontCollapseTroops`, default 0) is destroyed ("Threat Landing Destroyed"). The board's
   Losses figure includes it (`attritionPer30Days`). The simulator has no relief bombardment; its relief rules are off.

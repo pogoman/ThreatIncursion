@@ -13,6 +13,7 @@ threatinc_warExcludedFactions,Factions That Never Mobilise,String,pirates,Comma-
 threatinc_permaHostile,Threat Always Hostile,Boolean,true,The Threat reads as hostile to everyone on the relations screen.,,
 threatinc_bombardNoAtrocity,No Atrocity for Bombing Hives,Boolean,true,Saturation-bombarding a hive world costs no reputation.,,
 threatinc_remnantResists,Remnant Systems Resist,Boolean,true,The swarm must destroy a live Remnant Nexus before it can settle its system.,,
+threatinc_gateFragments,Nexus Gate Fragments,Boolean,true,A Remnant Nexus you destroy leaves a Gate Control Fragment in the salvage; each repairs one dormant Gate.,,
 hiveHeader,The Hive Header,Header,The Hive,How fast the swarm grows and how hard it hits.,,
 threatinc_colonyMaxSize,Hive Max Size,Int,8,The largest size a hive world grows to.,1,10
 threatinc_coreStrataPerSizeMonth,Hive Growth per Month,Double,200,"Strata a well-fed hive world gains a month, per size. Higher is a faster swarm.",0,2000
@@ -26,10 +27,12 @@ threatinc_fleetArchetypes,Fleet Archetypes,Boolean,true,"Threat fleets come in t
 threatinc_convertedHulls,Converted Hulls,Boolean,true,"Threat fleets include the warships they have destroyed and consumed, beside their own units. Read at game launch.",,
 threatinc_fabricatorPerFP,Fabricator Threshold (FP),Int,1200,"A swarm fleet carries one fabricator per this many fleet points of its size: one at 1,200, two at 2,400. A fabricator is 600 FP of the fleet. 0: never.",0,10000
 threatinc_fabricatorsMax,Fabricators Per Fleet,Int,3,The most fabricators one swarm fleet carries.,0,6
+threatinc_fabricatorsLast,Fabricators Deploy Last,Boolean,true,"A Threat fleet sends its fabricators in after every other ship, so they arrive with room to fabricate.",,
 threatinc_swarmDoctrine,Swarm Doctrine,Boolean,true,"A Threat fleet with no fabricator or hive in the battle attacks as a swarm instead of holding its edge. One with a fabricator defends it, as vanilla.",,
 threatinc_swarmDoctrinePersonality,Swarm Personality,String,aggressive,"How swarm-doctrine ships fight: aggressive or reckless.",,
 threatinc_swarmDoctrineNoVent,Swarm Never Vents,Boolean,true,"Swarm-doctrine ships never pull out of the fight to vent. Off, they vent like any ship.",,
 threatinc_swarmDoctrineRange,Swarm Engagement Range,Int,0,"Range swarm-doctrine ships hold from their target. 0 keeps each ship's own weapon range.",0,3000
+threatinc_swarmDoctrineFullAssault,Swarm Full Assault,Boolean,true,"A swarming fleet fights in full assault: every ship closes and presses as if reckless. Off, they keep their distance.",,
 threatinc_raiderEnabled,Hive Raiders,Boolean,true,Hives detach swarms to hunt convoys passing near them.,,
 threatinc_fabricateEnabled,Swarm Breaks Up Ships for Troops,Boolean,true,A swarm fleet over its own losing hive breaks its ships into ground troops.,,
 threatinc_alarmEnabled,Grudge,Boolean,true,The swarm strikes hardest at the factions that hurt it most.,,
@@ -58,7 +61,7 @@ threatinc_outpostTier,Outpost Tier,Int,1,"1 orbital station, 2 battlestation, 3 
 threatinc_outpostCredits,Outpost Cost (Credits),Double,150000,What you pay for an outpost.,0,2000000
 threatinc_pathTithes,Pather Tithes,Boolean,true,"Pather cells on other factions' worlds send the Path supplies, fuel and recruits.",,
 playerHeader,Your War Board Header,Header,Your War Board,What the war board offers you.,,
-threatinc_noticeIntelDays,Notices Kept in Intel (days),Double,60,Days a notification stays in the Intel tab after it is posted; 0 keeps none.,0,365
+threatinc_noticeIntelDays,Notices Kept in Intel (days),Double,90,Days a notification stays in the Intel tab after it is posted; 0 keeps none.,0,365
 threatinc_ordersEnabled,Fleet Orders,Boolean,true,"Guard, Support, Defend, Siege and Recall orders for your own navy.",,
 threatinc_aidEnabled,Aid to Other Factions,Boolean,true,Send task forces and convoys to other factions' colonies from the board.,,
 threatinc_aidRequestsEnabled,Request Aid,Boolean,true,Call friendly factions for what a Transfer or Deploy of yours cannot meet.,,

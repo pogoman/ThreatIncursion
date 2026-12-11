@@ -9,11 +9,27 @@ output. Run from anywhere:
     python tools/converted-hulls/gen.py --preview  # also tools/converted-hulls/preview.png
 
 Writes:
-  graphics/threatinc/ships/<hull>_conv.png             the recoloured sprite
+  graphics/threatinc/ships/<hull>_conv.png             campaign sprite: the recolour, fragment panels baked in
+  graphics/threatinc/ships/<hull>_conv_bare.png        combat sprite: the recolour alone
   data/hulls/skins/threatinc_<hull>_conv.skin          skin: sprite, hullmods, THREAT engines
   data/variants/threatinc_converted/<variant>.variant  vanilla goal variants on the new hull
   data/world/factions/default_ship_roles.json          the threatincConverted* roles, between
                                                        the marker comments
+
+One look in every view (the user, 2026-12-10, after a side-by-side sheet: "can we have our skins,
+with those cool threat panels overlayed? i.e. combination of the two?" - combat and fleet lists):
+the Threat-palette recolour under vanilla's fragment panels.
+  combat, refit   the panels are vanilla's live overlay, which exists only on a ShipAPI: Fragment
+                  Swarm lays it on hulls not tagged threat (the crewed twin),
+                  threatinc_fragment_overlay (ThreatFragmentOverlay) on the swarm's threat-tagged
+                  skins, after putting the bare recolour (<hull>_conv_bare.png) on the ship so the
+                  panels are not drawn twice.
+  campaign        fleet tooltips, the encounter dialog and the fleet screen draw the skin's
+                  spriteName alone, so the skins name the recolour with the panels baked in
+                  (bake_panels).
+History: 2026-12-08 the recolour was dropped for vanilla's sprite under the overlay; campaign views
+then showed plain vanilla ships, and vanilla's sprite with the panels baked in was rejected on
+2026-12-10 ("still using the wrong sprites"). Never put vanilla's own colours back in either view.
 
 Sprite recolour: the hull's luminance histogram is matched to vanilla's own Threat sprites
 (so a bright high-tech hull and a dark low-tech one both land in the Threat's dark range),
@@ -37,7 +53,9 @@ MOD = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 
 PREFIX = "threatinc_"
 SUFFIX = "_conv"
-SPRITE_DIR = "graphics/threatinc/ships"
+SPRITE_DIR = "graphics/threatinc/ships"  # the recolour: <hull>_conv.png panelled, <hull>_conv_bare.png bare
+BARE_SUFFIX = "_bare"  # ThreatFragmentOverlay.BARE_SUFFIX reads the same name
+OVERLAY = "graphics/damage/fragmentation.png"  # vanilla's settings "misc"/"fragment_swarm"
 SKIN_DIR = "data/hulls/skins"
 VARIANT_DIR = "data/variants/threatinc_converted"
 ROLES_FILE = "data/world/factions/default_ship_roles.json"
@@ -64,7 +82,7 @@ DESCRIPTION_PREFIX = (
     "swarm roils in its voids. It answers only to the hive."
 )
 
-BUILT_IN_MODS = ["automated", "threat_hullmod", "fragment_swarm"]
+BUILT_IN_MODS = ["automated", "threat_hullmod", "fragment_swarm", "threatinc_fragment_overlay"]
 TAGS = ["threat", "threat_combat", "threatinc_converted"]
 
 # The crewed twin (2026-12-05, the user: recovered converted hulls "just be pilotable like
@@ -78,7 +96,7 @@ CREW_DESCRIPTION_PREFIX = (
     "still run through its spaces, the swarm's weapons sit in its mounts and a fragment swarm "
     "roils in its voids, but it answers to its crew again."
 )
-CREW_BUILT_IN_MODS = ["threat_hullmod", "fragment_swarm"]
+CREW_BUILT_IN_MODS = ["threat_hullmod", "fragment_swarm", "threatinc_fragment_overlay"]
 CREW_TAGS = ["threatinc_converted_crew"]
 
 
@@ -251,6 +269,38 @@ def convert_sprite(img, ref, seed):
 
 # ---------------------------------------------------------------- output files
 
+def sprite_path(hull):
+    return f"{SPRITE_DIR}/{hull['id']}{SUFFIX}.png"
+
+
+def bare_sprite_path(hull):
+    return f"{SPRITE_DIR}/{hull['id']}{SUFFIX}{BARE_SUFFIX}.png"
+
+
+def bake_panels(img):
+    """The campaign sprite: vanilla's fragment overlay tiled from the sprite's centre at native
+    scale, masked to the hull, over a one-pixel shadow - an approximation of the ShipAPI extra
+    overlay, for views that draw the spec's sprite only."""
+    s = np.asarray(img.convert("RGBA"), dtype=float) / 255
+    ov = np.asarray(Image.open(os.path.join(CORE, OVERLAY)).convert("RGBA"), dtype=float) / 255
+    h, w = s.shape[:2]
+    o = ov[(np.arange(h) - h // 2) % ov.shape[0]][:, (np.arange(w) - w // 2) % ov.shape[1]]
+    a = o[..., 3:4] * s[..., 3:4]
+    shadow = np.zeros_like(a)
+    shadow[1:, 1:] = a[:-1, :-1]
+    rgb = s[..., :3] * (1 - shadow * 0.6)
+    rgb = rgb * (1 - a) + o[..., :3] * a
+    return Image.fromarray((np.dstack([rgb, s[..., 3:4]]) * 255).round().astype("uint8"), "RGBA")
+
+
+def write_sprites(hull, index, ref):
+    """Writes a hull's two sprites: the bare recolour for combat and the panelled one for campaign views."""
+    bare = convert_sprite(Image.open(os.path.join(CORE, hull["sprite"])), ref, seed=1000 + index)
+    os.makedirs(os.path.join(MOD, SPRITE_DIR), exist_ok=True)
+    bare.save(os.path.join(MOD, bare_sprite_path(hull)))
+    bake_panels(bare).save(os.path.join(MOD, sprite_path(hull)), optimize=True)
+
+
 def skin_json(hull):
     hid = PREFIX + hull["id"] + SUFFIX
     engines = {str(i): {"style": "THREAT"} for i in range(hull["engines"])}
@@ -262,7 +312,7 @@ def skin_json(hull):
         "descriptionPrefix": DESCRIPTION_PREFIX,
         "tags": TAGS,
         "tech": "Threat",
-        "spriteName": f"{SPRITE_DIR}/{hull['id']}{SUFFIX}.png",
+        "spriteName": sprite_path(hull),
         "builtInMods": BUILT_IN_MODS,
         "removeWeaponSlots": [],
         "removeEngineSlots": [],
@@ -537,7 +587,7 @@ def write_roles(roles):
 
 
 def clean_outputs():
-    for pattern in (f"{SPRITE_DIR}/*{SUFFIX}.png", f"{SKIN_DIR}/{PREFIX}*{SUFFIX}.skin",
+    for pattern in (f"{SPRITE_DIR}/*{SUFFIX}.png", f"{SPRITE_DIR}/*{SUFFIX}{BARE_SUFFIX}.png", f"{SKIN_DIR}/{PREFIX}*{SUFFIX}.skin",
                     f"{SKIN_DIR}/{PREFIX}*{SUFFIX}{CREW_SUFFIX}.skin", f"{VARIANT_DIR}/*.variant"):
         for p in glob.glob(os.path.join(MOD, pattern)):
             os.remove(p)
@@ -577,10 +627,7 @@ def main():
     clean_outputs()
     roles = {r: [] for r in ROLE_BY_SIZE.values()}
     for i, h in enumerate(hulls):
-        img = Image.open(os.path.join(CORE, h["sprite"]))
-        out = convert_sprite(img, ref, seed=1000 + i)
-        os.makedirs(os.path.join(MOD, SPRITE_DIR), exist_ok=True)
-        out.save(os.path.join(MOD, SPRITE_DIR, h["id"] + SUFFIX + ".png"))
+        write_sprites(h, i, ref)
         write_json(os.path.join(MOD, SKIN_DIR, PREFIX + h["id"] + SUFFIX + ".skin"), skin_json(h),
                    "GENERATED by tools/converted-hulls/gen.py from vanilla's " + h["id"] + " - do not edit by hand")
         write_json(os.path.join(MOD, SKIN_DIR, PREFIX + h["id"] + SUFFIX + CREW_SUFFIX + ".skin"),

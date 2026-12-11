@@ -253,6 +253,8 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 		ThreatSwarmIntel.poll();
 		// what each faction sees today, then what it plans from it (docs/attack-planner.md)
 		ThreatIntel.poll();
+		// notices past threatinc_noticeIntelDays leave the Intel tab (daily latch)
+		ThreatNotice.pruneExpired();
 		ThreatWarCouncil.poll(random);
 		ThreatAttackPlanner.poll(random);
 		// the dated line and the simulator's monthly state (docs/war-sim.md 5)
@@ -889,38 +891,14 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 		StarSystemAPI target = pickSpreadTarget();
 		if (target == null) return;
 
-		// the Remnant network resists the swarm
-		if (ThreatIncConfig.remnantResists()) {
-			CampaignFleetAPI nexus = RemnantHostileActivityFactor.getRemnantNexus(target);
-			if (nexus != null) {
-				if (random.nextFloat() < ThreatIncConfig.machineWarWinChance()) {
-					nexus.despawn();
-					ThreatColonyManager.announce(ThreatNotice.titled("Machine War").bad()
-							.line("The %s Nexus in the %s has gone silent.",
-									ThreatNotice.faction(Global.getSector().getFaction(Factions.REMNANTS)),
-									target.getNameWithLowercaseType())
-							.line("Salvors report wreckage of both Remnant and unknown manufacture: "
-									+ "a war between machines, and the Remnant %s.",
-									ThreatNotice.red("lost")));
-					ThreatIncData.setStage(target.getId(), ThreatIncData.STAGE_SEEDED);
-					ThreatIncConfig.log("Machine war won at " + target.getName() + "; nexus destroyed, system seeded.");
-				} else {
-					ThreatColonyManager.announce(ThreatNotice.titled("Machine War")
-							.line("Fierce fighting between %s forces and unidentified constructs "
-									+ "in the %s.",
-									ThreatNotice.faction(Global.getSector().getFaction(Factions.REMNANTS)),
-									target.getNameWithLowercaseType())
-							.line("The Remnant Nexus %s - for now.", ThreatNotice.green("holds")));
-					ThreatIncConfig.log("Machine war lost at " + target.getName() + "; nexus holds.");
-				}
-				return;
-			}
-		}
-
+		// (a system a Remnant Nexus stands in is claimed like any other, and the wave
+		// sent to it fights the Nexus before it founds: ThreatColonyManager.assaultNexus.
+		// Until 2026-12-08 a 35% roll here decided it, with no fleet sent and no loss)
 		float fromHive = distanceToNearestInfested(target);
 		ThreatIncData.setStage(target.getId(), ThreatIncData.STAGE_SEEDED);
 		ThreatIncConfig.log("Spread to: " + target.getName() + " (" + (int) fromHive + " ly from the hive, "
-				+ (int) distanceToNearestInhabited(target) + " ly from the nearest faction world)");
+				+ (int) distanceToNearestInhabited(target) + " ly from the nearest faction world"
+				+ (ThreatColonyManager.standingNexus(target) != null ? ", a Remnant Nexus stands there" : "") + ")");
 	}
 
 	/**
@@ -5357,6 +5335,8 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 		WeightedRandomPicker<StarSystemAPI> picker = new WeightedRandomPicker<StarSystemAPI>(random);
 		for (StarSystemAPI system : Global.getSector().getStarSystems()) {
 			if (!isValidSpreadCandidate(system)) continue;
+			// the Abyss's opening waves land where nothing stands against them
+			if (ThreatColonyManager.standingNexus(system) != null) continue;
 			float d = distanceToNearestInhabited(system);
 			if (d <= 0) continue;
 			picker.add(system, d * d); // strongly prefer the deep fringe
@@ -5380,6 +5360,8 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 		for (int worlds = ThreatIncConfig.homeWorlds(); worlds >= 3 && viable.isEmpty(); worlds--) {
 			for (StarSystemAPI system : Global.getSector().getStarSystems()) {
 				if (!isValidSpreadCandidate(system)) continue;
+				// the home is not a system a Remnant Nexus holds (the opening waves would have to take it first)
+				if (ThreatColonyManager.standingNexus(system) != null) continue;
 				if (!ThreatColonyManager.canSupportChain(system, worlds)) continue;
 				float d = distanceToNearestInhabited(system);
 				if (d <= 0) continue;

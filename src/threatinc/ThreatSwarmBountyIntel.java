@@ -49,6 +49,10 @@ import com.fs.starfarer.api.util.Misc;
  * over a landed Threat army posts the same bounty on its own system
  * ({@link #postRelief}, from ThreatFleetOrders.planRelief). It ends when the
  * army is gone from the world.
+ *
+ * <p>WIPED (2026-12-08, the user): either kind ends within a day of the figure
+ * it quotes reading 0 ({@link #wiped}) - no Threat fleet left in a relieved
+ * colony's system, no swarm seen over the hives a siege would take.
  */
 public class ThreatSwarmBountyIntel extends BaseIntelPlugin {
 
@@ -64,8 +68,10 @@ public class ThreatSwarmBountyIntel extends BaseIntelPlugin {
 	protected int latestPayment;
 	protected float latestFraction = 1f;
 	protected ReputationAdjustmentResult latestRep;
-	/** Why it ended early: "cleared", "neutralized"; null when it ran its term. */
+	/** Why it ended early: "cleared", "neutralized", "wiped" (#wiped); null when it ran its term. */
 	protected String endReason;
+	/** Days since the last #wiped check; not saved. */
+	protected transient float sinceWipedCheck;
 	/** A relief bounty: the invaded colony it lifts the siege of. Null for a siege bounty. */
 	protected String reliefMarketId;
 
@@ -357,8 +363,18 @@ public class ThreatSwarmBountyIntel extends BaseIntelPlugin {
 
 	@Override
 	protected void advanceImpl(float amount) {
-		elapsedDays += Global.getSector().getClock().convertToDays(amount);
+		float days = Global.getSector().getClock().convertToDays(amount);
+		elapsedDays += days;
 		String gone = needGone();
+		// once a day: nothing left to pay for (the user, 2026-12-08: "loads of swarm bounties with 0 fp in
+		// system, they should probably end if the threat are wiped")
+		if (gone == null) {
+			sinceWipedCheck += days;
+			if (sinceWipedCheck >= 1f) {
+				sinceWipedCheck = 0f;
+				if (wiped()) gone = "wiped";
+			}
+		}
 		if (gone != null) {
 			finish(gone);
 		} else if (elapsedDays >= duration) {
@@ -376,6 +392,23 @@ public class ThreatSwarmBountyIntel extends BaseIntelPlugin {
 		if (base == null || !factionId.equals(base.getFactionId())) return "neutralized";
 		if (!ThreatWarState.isAtWar(factionId)) return "neutralized";
 		return null;
+	}
+
+	/**
+	 * Whether the figure the bounty quotes reads 0, checked once a day (advanceImpl): a relief bounty's
+	 * system holds no live Threat fleet (ThreatGroundFronts.threatPointsInSystem); a siege bounty's poster
+	 * last saw no swarm over the worlds its siege takes (IncursionManager.siegeOrbitWeighed - the orbit
+	 * gate's own figure, so a bounty ended here is not posted again until the gate shuts again). A system
+	 * never seen is not wiped.
+	 */
+	protected boolean wiped() {
+		if (reliefMarketId != null) {
+			MarketAPI relieved = Global.getSector().getEconomy().getMarket(reliefMarketId);
+			return relieved != null && ThreatGroundFronts.threatPointsInSystem(relieved) <= 0f;
+		}
+		FactionAPI faction = Global.getSector().getFaction(factionId);
+		if (faction == null || report() == null) return false;
+		return IncursionManager.siegeOrbitWeighed(faction, siegeTargets()) <= 0f;
 	}
 
 	protected void finish(String reason) {
@@ -523,8 +556,9 @@ public class ThreatSwarmBountyIntel extends BaseIntelPlugin {
 			if (reliefMarketId != null) {
 				MarketAPI relieved = Global.getSector().getEconomy().getMarket(reliefMarketId);
 				if (relieved != null) {
-					info.addPara("Threat over %s: %s fleet points", 0f, tc, h, relieved.getName(), Misc.getWithDGS(
-							(int) ThreatGroundFronts.pointsNear(relieved, Factions.THREAT, true)));
+					// the system's, not the world's: what the bounty pays for and ends on (#wiped)
+					info.addPara("Threat in system: %s fleet points", 0f, tc, h, Misc.getWithDGS(
+							(int) ThreatGroundFronts.threatPointsInSystem(relieved)));
 				}
 			} else {
 				// the poster's report and its date, then what its siege can take
@@ -556,6 +590,9 @@ public class ThreatSwarmBountyIntel extends BaseIntelPlugin {
 			info.addPara("cleared".equals(endReason) ? (reliefMarketId != null
 					? "The Threat army is gone from " + baseName() + "; the bounty is over."
 					: "The hive system has fallen; the bounty is over.")
+					: "wiped".equals(endReason) ? (reliefMarketId != null
+					? "No Threat fleet is left in the " + systemName() + "; the bounty is over."
+					: "No swarm is left over its hives; the bounty is over.")
 					: "neutralized".equals(endReason) ? "The bounty has been withdrawn."
 					: "The bounty has run its term.", opad);
 		}

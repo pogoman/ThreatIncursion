@@ -61,10 +61,15 @@ public class ThreatSatBomb {
 	 * industries disrupted. Returns {strata razed, industries disrupted, 1 when the hive is gone}.
 	 */
 	public static float[] drop(MarketAPI market, float fp, String razerFactionId, String label) {
+		return drop(market, fp, strataDays(), razerFactionId, label);
+	}
+
+	/** As above razing {@code razeDays} of the tac raze: the player's final blow takes more than satBombStrataDays (ThreatGroundFronts.finalBlow). */
+	public static float[] drop(MarketAPI market, float fp, float razeDays, String razerFactionId, String label) {
 		float[] out = new float[3];
 		if (market == null || fp <= 0f || !ThreatGroundFronts.strataTarget(market)) return out;
 		String name = market.getName();
-		float[] razed = ThreatGroundFronts.hiveRaze(market, fp, strataDays(), Float.MAX_VALUE,
+		float[] razed = ThreatGroundFronts.hiveRaze(market, fp, razeDays, Float.MAX_VALUE,
 				razerFactionId != null ? razerFactionId : Factions.PLAYER);
 		out[0] = razed[0];
 		out[2] = razed[3];

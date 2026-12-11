@@ -47,6 +47,15 @@ import com.fs.starfarer.api.util.IntervalUtil;
  * to search and destroy, and carries every second the AI flags vanilla's own aggro mode uses
  * (DO_NOT_BACK_OFF; DO_NOT_VENT behind {@code threatinc_swarmDoctrineNoVent}) plus, behind
  * {@code threatinc_swarmDoctrineRange}, a forced engagement range from its target.
+ * <p>
+ * Those flags alone do not close the range (the user, 2026-12-06: a swarm with the doctrine on
+ * still backed away to the map edge, and hung back off a battlestation). DO_NOT_BACK_OFF is read
+ * only inside the strafe maneuver; the ship AI's stand-off module raises BACK_OFF on its own
+ * rules and the maneuver picker obeys it. What the engine itself treats as all-in is its
+ * "acts reckless" test, true for a side whose task manager is in full assault - the switch
+ * vanilla's admiral throws when it is winning - so the swarm's task manager is put in full
+ * assault while it swarms ({@code threatinc_swarmDoctrineFullAssault}) and taken out of it when
+ * a fabricator or hive deploys.
  * Overseers keep vanilla's escort behaviour; fighters and ships under construction are left
  * alone. Retreat stays off (vanilla's {@code ThreatFIDConfig}). The player's side is never
  * touched, so a converted hull the player flies keeps its officer's personality.
@@ -64,6 +73,8 @@ public class ThreatSwarmDoctrine extends BaseEveryFrameCombatPlugin {
 	/** Ships whose AI this plugin replaced, with the AI they had, to restore if a fabricator arrives. */
 	private final Map<ShipAPI, ShipAIPlugin> touched = new HashMap<ShipAPI, ShipAIPlugin>();
 	private boolean swarming = false;
+	/** Whether this plugin put the Threat's task manager in full assault, to take it back out. */
+	private boolean assault = false;
 	private boolean threatBattle = true;
 	private boolean checkedFaction = false;
 
@@ -72,6 +83,7 @@ public class ThreatSwarmDoctrine extends BaseEveryFrameCombatPlugin {
 		this.engine = engine;
 		touched.clear();
 		swarming = false;
+		assault = false;
 		checkedFaction = false;
 		threatBattle = true;
 	}
@@ -120,12 +132,30 @@ public class ThreatSwarmDoctrine extends BaseEveryFrameCombatPlugin {
 				log.info("Swarm doctrine off: a fabricator or hive is deployed, " + touched.size() + " ships restored");
 				swarming = false;
 			}
+			if (assault) {
+				CombatTaskManagerAPI defending = fm.getTaskManager(false);
+				if (defending != null) defending.setFullAssault(false);
+				assault = false;
+			}
 			restore();
 			return;
 		}
 
 		String personality = personality();
 		CombatTaskManagerAPI tasks = fm.getTaskManager(false);
+		// full assault is the engine's own all-in state: its "acts reckless" test (the ship AI's
+		// stand-off module, maneuver picker and strafe maneuver all ask it) is true for every ship
+		// of a side in full assault. Re-set each tick: the engine's anti-corner-camping routine
+		// takes the AI side out of it when a player ship hugs the map border
+		if (tasks != null) {
+			if (ThreatIncConfig.swarmDoctrineFullAssault()) {
+				if (!tasks.isFullAssault()) tasks.setFullAssault(true);
+				assault = true;
+			} else if (assault) {
+				tasks.setFullAssault(false);
+				assault = false;
+			}
+		}
 		int ordered = 0;
 		for (DeployedFleetMemberAPI m : deployed) {
 			ShipAPI ship = m.getShip();
@@ -168,7 +198,8 @@ public class ThreatSwarmDoctrine extends BaseEveryFrameCombatPlugin {
 		}
 		if (!swarming) {
 			log.info("Swarm doctrine on: " + threatShips + " Threat ships, no fabricator or hive; personality "
-					+ personality + ", " + ordered + " ordered to search and destroy");
+					+ personality + ", " + ordered + " ordered to search and destroy, full assault "
+					+ (assault ? "on" : "off"));
 			swarming = true;
 		}
 	}

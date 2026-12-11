@@ -54,7 +54,7 @@ public class ThreatInfestation extends BaseIndustry {
 		if (ThreatOccupation.holdsAll(front, market)) {
 			float budFP = ThreatIncConfig.occupationBudFP();
 			tooltip.addPara("Every district held: %s of %s fleet points budding over the world.", 3f, neg,
-					"" + Math.round(ThreatStrata.fpOf(front.budPool)),
+					"" + Math.round(ThreatStrata.fpOf(front.budRising)),
 					budFP > 0f ? "" + Math.round(budFP) : "no");
 		} else {
 			tooltip.addPara("Swarm on the ground: %s troops.", 3f, h,

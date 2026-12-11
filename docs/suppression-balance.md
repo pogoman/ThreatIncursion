@@ -639,6 +639,16 @@ structure on; the player's tac bomb on a hive razes strata as before, the sat bo
 razes 3 days' worth and the hive's industries read "disrupted" for a year, no reputation
 change; NPC campaigns use it; 0 exceptions.
 
+### The final blow (2026-12-07, the user's decision; jar 17:33:15, untested)
+
+A hive regrows over the day's bombard lock (a size-1 world 6.7 strata a day), so a fleet whose day razes
+203 left a hive of 197 on 1 the next day and on 11 the day after. The player's bombardment now keeps what
+it left on the market for `finalBlowDays` (10); while the next one's reach - a day's rate, or the sat
+bomb's `satBombStrataDays` of it - covers that figure, it razes all that stand, regrowth included, for the
+fuel of every stratum (`ThreatGroundFronts.finalBlow`, `playerRaze`, `notePlayerRaze`;
+`ThreatincMarketCMD.tacStrata`, `satStrata`). Short of fuel it razes what the tanks buy. Player only.
+Rejected the same day: holding the hive's growth under bombardment or blockade.
+
 ## Proposed model v1 - SUPERSEDED by the final spec above (brainstorm 2026-09-28, history only)
 
 The user's direction: no arbitrary levers or caps - every limit is a cost the attacker chooses

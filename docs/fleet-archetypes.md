@@ -100,18 +100,30 @@ The Threat in the sector sails reclaimed vanilla warships beside its own units -
 ships of the fleets it destroyed" (the user's ask, 2026-11-07). 45 vanilla combat hulls (every
 frigate to capital that is not phase, civilian-grade, a module ship, a station or unique; carriers
 included) each get a Threat skin. Nothing is hand-made: `tools/converted-hulls/gen.py` (Python 3,
-Pillow, numpy) regenerates it all from vanilla's files, so change the script, never the output.
+Pillow and numpy) regenerates it all from vanilla's files, so change the script, never the output.
 
-- **Sprite** `graphics/threatinc/ships/<hull>_conv.png`: the vanilla sprite's luminance histogram
-  matched to vanilla's own Threat sprites (`threat_reference`), coloured from the Threat's
-  luminance-to-colour ramp sampled from them, faction paint turned amber, a low-frequency mottle,
-  and a few mirrored amber glow nodes for the hive's hatches. Only brightness is remapped, so panel
-  lines and shading survive. Built-in decorative weapons (Onslaught TPCs, Legion covers) keep their
-  vanilla sprites.
+- **Look** one in every view (the user, 2026-12-10, from a side-by-side sheet: "can we have our skins,
+  with those cool threat panels overlayed? i.e. combination of the two?" - combat and fleet lists):
+  the Threat-palette recolour of 2026-11-07 (`gen.py` `convert_sprite`: luminance matched to
+  vanilla's Threat sprites, coloured from their ramp, amber accents and glow nodes) under vanilla's
+  fragment panels. *Combat and refit*: the panels are the live overlay vanilla's
+  `FragmentSwarmHullmod` lays over any hull not tagged `threat`. The swarm's skin is tagged `threat`,
+  which turns vanilla's overlay off, so the hidden hullmod `threatinc_fragment_overlay`
+  (`ThreatFragmentOverlay`) lays the same one; the crewed twin carries the same hullmod. It first
+  puts the bare recolour `graphics/threatinc/ships/<hull>_conv_bare.png` on the ship (`loadTexture`
+  on first use - no spec names that file), so the panels are not drawn twice; if that fails the ship
+  keeps the campaign sprite and no live overlay is laid. *Campaign views* - fleet tooltips, the
+  encounter dialog's fleet list, the fleet screen - draw the skin's `spriteName` alone, never the
+  overlay, so the skins name `<hull>_conv.png`, the recolour with `graphics/damage/fragmentation.png`
+  baked in (`gen.py` `bake_panels`: tiled from the centre at native scale, masked to the hull, a
+  1 px shadow). History: 2026-12-08 the recolour was dropped for vanilla's sprite under the overlay,
+  campaign views showed plain vanilla ships, and vanilla's sprite with the panels baked in was
+  rejected on 2026-12-10 ("still using the wrong sprites. we had our converted vanilla ships sprites
+  that were showing here"). Vanilla's own colours go in neither view.
 - **Skin** `data/hulls/skins/threatinc_<hull>_conv.skin`: hull id `threatinc_<hull>_conv`, name
   "<Hull> (Converted)", tech Threat, tags `threat`, `threat_combat` (vanilla's
   `ThreatCombatStrategyAI.isCombatUnit`, so the Threat's battle coordination counts them),
-  `threatinc_converted`; built-ins `automated`, `threat_hullmod`, `fragment_swarm` (vanilla's
+  `threatinc_converted`; built-ins `automated`, `threat_hullmod`, `fragment_swarm`, `threatinc_fragment_overlay` (vanilla's
   `FragmentSwarmHullmod` draws its swarm on any non-Threat-tagged hull - the branch exists for the
   player's own ships); every engine slot restyled `THREAT` (`engineSlotChanges`); no UNBOARDABLE hint since
   2026-12-05, so the player can recover one ("Recovering a converted hull" below).
@@ -135,8 +147,7 @@ Pillow, numpy) regenerates it all from vanilla's files, so change the script, ne
 
 Seen in-game 2026-11-08 (the user, StarLord save, shipped as 0.9.1): the load (45 skins, 107
 variants), the swarm overlay and THREAT engines on a converted hull, and the fleet mix
-(`forum/converted-1..4.png`). `tools/converted-hulls/preview.png` is the
-recolour beside vanilla's Lasher, Hammerhead, Eagle, Onslaught and two Threat units.
+(`forum/converted-1..4.png`, the recolour without panels; panels over the recolour since 2026-12-10, not seen in game).
 
 ### The reclaimed-hull ledger (2026-11-07, the user's decisions the same evening)
 
@@ -266,8 +277,34 @@ alone):
   script that makes these ships attack: `DO_NOT_BACK_OFF`, `DO_NOT_VENT` (off with
   `threatinc_swarmDoctrineNoVent` false), 2 s each, refreshed every ~1 s; and `MANEUVER_RANGE_FROM_TARGET`
   when `threatinc_swarmDoctrineRange` is above 0 (default 0: the AI's own weapon range). Third build
-  (jar 20:52), to retest; if the ring persists, try Range 400 in LunaLib (point blank) before another build. Vanilla's skirmish SND still cancels and
+  (jar 20:52): FAILED in play, 2026-12-06 on RC9 (jar 22:17:48) - two battles logged `Swarm doctrine on`
+  (3 ships, then 18 with 11 ordered) and the swarm still backed away to the map edge, and hung back off
+  the player's battlestation. Vanilla's skirmish SND still cancels and
   IGNORES_ORDERS half the skirmish hulls for a minute at a time; re-ordering them is harmless.
+- Fourth build (2026-12-06, jar 13:29:49, not run in game): the
+  swarm's task manager is put in **full assault** (`CombatTaskManagerAPI.setFullAssault(true)`, knob
+  `threatinc_swarmDoctrineFullAssault`, re-set each tick, taken out when a fabricator or hive deploys).
+  Why, from RC9's `starfarer_obf.jar` (`javap -c -cp starfarer_obf.jar <class>`; extracting it fails on
+  Windows, the obfuscated names collide by case):
+  - `DO_NOT_BACK_OFF` is read only in `StrafeTargetManeuverV2` (and two ship-system AIs). The stand-off
+    module `combat.ai.N` raises `BACK_OFF` on its own rules without asking it, and `BasicShipAI`'s
+    maneuver picker reads `BACK_OFF` raw. So vanilla's aggro flags cannot close the range alone.
+  - `N`'s rules: a ship closer to its target than its allies' strength-weighted mean distance by more
+    than 300 (cautious 100, timid 10; halved with no shield or phase cloak - every Threat hull) backs
+    off for a second - the standoff ring, and the whole line walking back as the player advances.
+    Aggressive and reckless skip it unless their hull is nearly gone. A second rule backs an idle ship
+    (flux ~0) off a target beyond its weapon range and inside 3,000, for 1-6 s, on any personality.
+  - The engine's "acts reckless" test (`combat.ai.OO0O`, one `static boolean (Ship)`): the side's task
+    manager `isFullAssault()`, or the ship holds an Eliminate (`INTERCEPT`) order, or a Strike order and
+    is no carrier, or its personality is reckless - and it is not a non-combat hull. `N` (forces
+    reckless), `BasicShipAI` and `StrafeTargetManeuverV2` (six sites) all ask it. Full assault is one
+    boolean on the task manager (no side effect on assignments); the engine's anti-corner-camping
+    routine (`N`, AI side only, no station in the battle) clears it when a player ship hugs the border,
+    hence the re-set.
+  - A ship's personality is read live through `OO0O` (`Ship.getPersonality()`, overridden by a
+    `BasicShipAI` config's `personalityOverride`), so "the AI reads it when built" above was wrong;
+    `Ship.setShipAI` installs a `BasicShipAI` unwrapped.
+  If they still stand off: Swarm Personality `reckless` in LunaLib, then Eliminate orders a ship.
 
 Overseers keep vanilla's escort logic. Retreat stays off: a swarm presses and dies rather than runs.
 The player's side is never touched. Off with `threatinc_swarmDoctrine` (LunaLib, The Hive). Logs
@@ -277,3 +314,25 @@ To verify in-game: a First/Second Strike without a fabricator closes and keeps p
 holding its edge; a Third Strike or hive garrison with fabricators still holds its line as before;
 `starsector.log` shows one `Swarm doctrine on:` line a battle; the player's own converted hulls fight on
 their officers' personalities.
+
+### Fabricators deploy last (2026-12-08)
+
+The user, after a fleet's two fabricators flew forward and never built: "if the threat has loads of ships
+in a fleet it deploys fabricators last ... that way fabricators always fabricate". Vanilla's
+`ConstructionSwarmSystemAI` builds only while its side has `REQUIRED_DP_FOR_NORMAL_USE` (35) deployment
+points spare (otherwise only to dump flux). A budded fleet fills the battle size and refills it from
+reserves, so a fabricator deployed first never had that room. `ThreatFabricatorsLast`, an every-frame
+combat plugin (settings.json "plugins", knob `threatinc_fabricatorsLast`), takes every fabricator out of
+the Threat side's reserves (`CombatFleetManagerAPI.removeFromReserves`, from `init` and every frame, so the
+opening deployment never sends one) while any other ship waits there, and puts them back
+(`addToReserves`) when:
+- nothing else is left in reserve - they deploy into the points losses free (20 DP each), and every loss
+  after the last is room only their builds fill;
+- the other reserves sit unmoved for 15 s with room for a fabricator (ships the AI will not send);
+- the player's side is in full retreat, or combat is over.
+
+Until a fabricator lands `ThreatSwarmDoctrine` runs the fleet all-in; when one does, vanilla's
+`ThreatCombatStrategyAI` takes the escorts back to guard it (the user chose that over swarming on).
+Enemy side, campaign battles against the Threat only. Untested in game: `Fabricators last: holding` /
+`back in reserve` lines in `starsector.log`; whether a battle ending with a fabricator held counts it
+right is the risk to watch (the release on combat over is meant to prevent it).

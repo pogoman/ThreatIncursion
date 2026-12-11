@@ -232,6 +232,9 @@ kept as history where they say otherwise.
   (`ThreatColonyManager.applyHiveOrder`), and the Swarm Nexus no longer cancels the stability
   defence multiplier. A besieged human colony is held off vanilla's zero-stability
   decivilisation while the siege lasts (`$threatinc_decivHeld`).
+- **A long siege breeds unrest** (the user, 2026-12-09): a Threat landing on a human world costs it
+  1 stability for every `siegeStabilityDays` (90) it stands, "Threat siege" in vanilla's stability
+  tooltip, gone with the front (`ThreatSiegeMalus.siegeStabilityPenalty`).
 
 ### Sieges from orbit - one duel, both theatres (2026-09-06, untested)
 

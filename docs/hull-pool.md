@@ -31,11 +31,16 @@ somewhere that effects all spawned fleets".
   Military Base, Swarm Command = High Command);
 - times the mean combat points of the weight (`MilitaryBase.getPatrolCombatFP`: 20 / 37.5 /
   62.5);
-- through `Misc.getAdjustedStrength`: x (0.5 + quality) x fleet size % x (1 + (officer
-  doctrine - 1) / 4). Quality is `Misc.getShipQuality`: the faction's best ships producer
-  (pristine nanoforge +0.5, corrupted +0.2, Orbital Works +0.2, cross-faction import -0.25),
-  stability, ship-quality doctrine. Fleet size % is the colony screen's figure (size 5 = 100%,
-  8 = 175%, quantity doctrine up to 1.5x, stability, hull shortage);
+- through `Misc.getAdjustedFP`: x fleet size %, the colony screen's figure (size 5 = 100%,
+  8 = 175%, quantity doctrine up to 1.5x, stability, hull shortage) - how vanilla sizes a patrol
+  it spawns. Quality (`Misc.getShipQuality`: the faction's best ships producer, stability,
+  ship-quality doctrine) and officer doctrine are not in the count: the fleets built from it
+  carry them (`FleetFactoryV3`: d-mods, officers), and autoresolve weighs them per ship
+  (`Misc.getMemberStrength`). Until 2026-12-10 this was `Misc.getAdjustedStrength`, which also
+  multiplied by (0.5 + min(1, quality)) x (1 + (officer doctrine - 1) / 4) - vanilla's estimate
+  for an unspawned route, so quality and officers counted twice (once in the hulls, again in
+  the fight) and More ships once; Hegemony and the Threat (officer doctrine 5) had up to 3x the
+  hulls their patrols justify;
 - times `hullPoolMult` (1).
 
 A market with no military structure keeps no hulls. Nothing is invented.
@@ -189,6 +194,11 @@ spent every supply it made holding a garrison it could not use and the humans wo
 - Dump: per faction `hulls`, `hullsBuilt`, `hullsOut`, `hullsLost`, `hullsFree`, `hullYards`.
 
 ## 5. The scale (estimates before the first run)
+
+These were read through `getAdjustedStrength` (section 1). Since 2026-12-10 a market's standing
+hulls lose its (0.5 + min(1, quality)) x (1 + (officer doctrine - 1) / 4): Chicomoztoc about a
+third of the figure below, a hive (Threat officer and quality doctrine 5) about a third, a
+faction at officer doctrine 1-2 and middling quality roughly unchanged.
 
 Chicomoztoc (8, High Command, pristine, Hegemony officer doctrine 5) ~2,500 FP; Eventide ~1,300;
 Jangala ~700; Hegemony ~6,000 standing against the 5-10k a siege it sent before. Luddic Church

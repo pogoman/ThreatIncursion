@@ -45,17 +45,25 @@ public class ThreatBlockade extends BaseMarketConditionPlugin {
 
 	/** Every colony: add, resize or lift its blockade - a human one's by the Threat, a hive's by the humans. */
 	public static void sweep() {
+		boolean seen = false;
 		for (MarketAPI market : Global.getSector().getEconomy().getMarketsCopy()) {
 			if (market == null || !market.isInEconomy() || market.getPrimaryEntity() == null) continue;
 			if (Factions.THREAT.equals(market.getFactionId())) {
-				syncHive(market);
+				seen |= syncHive(market);
 				continue;
 			}
 			sync(market);
 		}
+		// where the player is, imports stop (or resume) now: vanilla works them out on its own economy step,
+		// ten a month, and the world read "Available: 1" for days into its blockade. Elsewhere that step does
+		if (seen) {
+			ThreatColonyManager.markEconomyDirty();
+			ThreatColonyManager.flushEconomy();
+		}
 	}
 
-	public static void syncHive(MarketAPI market) {
+	/** One hive world's blockade: its key, its condition and - when it lands or lifts - its accessibility at once. Returns whether it landed or lifted in the player's location. */
+	public static boolean syncHive(MarketAPI market) {
 		float cut = hiveCut(market);
 		float had = market.getMemoryWithoutUpdate().getFloat(HIVE_KEY);
 		boolean has = market.hasCondition(HIVE_ID);
@@ -66,6 +74,8 @@ public class ThreatBlockade extends BaseMarketConditionPlugin {
 			market.getMemoryWithoutUpdate().set(HIVE_KEY, cut);
 			if (!has) market.addCondition(HIVE_ID);
 		}
+		boolean flipped = (had > 0f) != (cut > 0f);
+		if (flipped) ThreatColonyManager.applyHiveAccessibility(market); // nothing docks from this poll, not the next
 		if (had != cut) {
 			float all = ThreatGroundFronts.friendlyPointsNear(Factions.THREAT, market);
 			float weighed = playerHoldsStation(market) ? foughtPointsNear(market) : all;
@@ -74,6 +84,8 @@ public class ThreatBlockade extends BaseMarketConditionPlugin {
 					+ " FP over the swarm's " + (int) all
 					+ (weighed < all ? ", " + (int) weighed + " of it fought" : "") + ")");
 		}
+		CampaignFleetAPI pf = Global.getSector().getPlayerFleet();
+		return flipped && pf != null && pf.getContainingLocation() == market.getContainingLocation();
 	}
 
 	/**

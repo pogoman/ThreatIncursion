@@ -2169,12 +2169,14 @@ public class ThreatGroundFronts {
 				&& fleet.getMemoryWithoutUpdate().contains(com.fs.starfarer.api.campaign.ai.FleetAIFlags.NEAREST_FLEEING_FROM);
 	}
 
+	/** Whether the fleet stands over the world: within ORBIT_HOLD_RANGE of it and counted at this world, not a neighbour of it (ThreatOrbit.over). */
 	protected static boolean nearWorld(CampaignFleetAPI fleet, MarketAPI market) {
 		SectorEntityToken world = market.getPrimaryEntity();
 		if (fleet == null || world == null) return false;
 		if (fleet.getContainingLocation() != world.getContainingLocation()) return false;
-		return Misc.getDistance(fleet.getLocation(), world.getLocation())
-				<= ThreatFleetOrders.ORBIT_HOLD_RANGE;
+		// ONE FLEET, ONE WORLD (ThreatOrbit): a fleet held to another world counts there and
+		// nowhere else, however close this one is; a fleet held to none counts at the nearest
+		return ThreatOrbit.over(fleet, market);
 	}
 
 	/**
@@ -2222,6 +2224,7 @@ public class ThreatGroundFronts {
 		tickRelief();
 		ThreatSwarmDefend.tick(elapsedDays);
 		sweepSieges();
+		ThreatOccupation.reinstallItems(); // a rebuilt structure gets back what the swarm ate with it (2026-12-07)
 		ThreatBlockade.sweep();
 		// NPC navies relieve their own invaded worlds (sized to the swarm overhead)
 		ThreatFleetOrders.planRelief();
@@ -2812,14 +2815,20 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 
 	/** Whether any live Threat fleet is anywhere in the world's system: a quiet system sends relief home (ThreatFleetOrders.reliefQuiet). */
 	protected static boolean threatInSystem(MarketAPI market) {
+		return threatPointsInSystem(market) > 0f;
+	}
+
+	/** Fleet points of every live Threat fleet anywhere in the world's system: the figure a relief bounty quotes and ends on at 0 (ThreatSwarmBountyIntel.wiped). */
+	protected static float threatPointsInSystem(MarketAPI market) {
 		SectorEntityToken world = market != null ? market.getPrimaryEntity() : null;
-		if (world == null || world.getContainingLocation() == null) return false;
+		if (world == null || world.getContainingLocation() == null) return 0f;
+		float fp = 0f;
 		for (CampaignFleetAPI fleet : world.getContainingLocation().getFleets()) {
 			if (fleet == null || !fleet.isAlive() || fleet.isExpired() || fleet.getFaction() == null) continue;
 			if (fleet.getFleetPoints() <= 0f || !Factions.THREAT.equals(fleet.getFaction().getId())) continue;
-			return true;
+			fp += fleet.getFleetPoints();
 		}
-		return false;
+		return fp;
 	}
 
 	/**
@@ -2858,17 +2867,27 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 	protected static List<ThreatFleetOrders.Order> reliefBombarding(GroundFront front, MarketAPI market, float days) {
 		List<ThreatFleetOrders.Order> out = new ArrayList<ThreatFleetOrders.Order>();
 		if (front == null || market == null || !isThreatOwned(front) || isHiveTarget(market)) return out;
-		if (ThreatIncConfig.reliefBombardPer30Days() <= 0f || market.getPrimaryEntity() == null) return out;
-		if (threatOverWorld(market) || !defendersLosing(front, market)) return out;
+		if (!ThreatIncConfig.reliefBombardEnabled() || market.getPrimaryEntity() == null) return out;
+		// while it has the fuel, whoever is winning on the ground (the user, 2026-12-09; until then only while
+		// the defenders were losing)
+		if (threatOverWorld(market)) return out;
 		for (ThreatFleetOrders.Order o : ThreatFleetOrders.all()) {
 			if (!o.relief || !market.getId().equals(o.targetId)) continue;
 			if (o.fleet == null || !o.fleet.isAlive() || o.fleet.isExpired()) continue;
 			if (!ThreatFleetOrders.nearPlanet(o.fleet, market.getPrimaryEntity())) continue;
-			float need = bombardFuelPerDay(o.fleet.getFleetPoints()) * days;
+			float need = landingRazePerDay(front, o.fleet.getFleetPoints()) * fuelPerStratum() * days;
 			if (ordnanceAvailable(o.fleet, o.factionId, reliefFuelHome(o.fleet, market)) < need) continue;
 			out.add(o);
 		}
 		return out;
+	}
+
+	/** Whether this relief is bombarding the Threat landing on its world now ({@link #reliefBombarding}): on station, the orbit clear, a day's fuel above its passage home. A relief that is does not go home on a quiet system (ThreatFleetOrders.reliefQuiet). */
+	public static boolean reliefFires(ThreatFleetOrders.Order o) {
+		if (o == null || o.targetId == null) return false;
+		MarketAPI market = Global.getSector().getEconomy().getMarket(o.targetId);
+		GroundFront front = market != null ? getFront(market.getId()) : null;
+		return front != null && reliefBombarding(front, market, 1f).contains(o);
 	}
 
 	/**
@@ -2882,12 +2901,21 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 		return reliefBombardPer30Days(front, fp);
 	}
 
-	/** The swarm's old bombardment formula (swarmBombardPer30Days, gone with v3) for {@code fp} of relief: reliefBombardPer30Days of the army, by the relief's weight against what the army puts in the way and its veterancy. */
+	/** Troops per 30 days {@code fp} of relief bombards off the army: {@link #landingRazePerDay} x 30. */
 	protected static float reliefBombardPer30Days(GroundFront front, float fp) {
+		return landingRazePerDay(front, fp) * 30f;
+	}
+
+	/**
+	 * A TROOP IS A STRATUM (the user, 2026-12-09: "shouldnt strata = troops? is it not 1:1?"): a day of
+	 * bombardment by {@code fp} takes the hive's rate ({@link #hiveRazePerDay}, bombardStrataPerFPDay a
+	 * point) off a Threat army on a human world, never more than stand, for {@link #fuelPerStratum} a troop -
+	 * the player's and the relief's alike. Before, the swarm's old grind (0.6 of the army a month x fp over
+	 * fp + its defence): 280 FP took 6 of 2,454 troops a day where the same fleet razes 280 strata off a hive.
+	 */
+	public static float landingRazePerDay(GroundFront front, float fp) {
 		if (front == null || fp <= 0f) return 0f;
-		float ratio = fp / Math.max(1f, fp + defenseStrength(front));
-		return front.marines * Math.max(0f, ThreatIncConfig.reliefBombardPer30Days()) * ratio
-				* ThreatMarineXP.frontLossMult(front);
+		return Math.min(Math.max(0f, front.marines), hiveRazePerDay(fp));
 	}
 
 	/** A poll of the relief over a Threat army ({@link #reliefBombarding}): each firing fleet pays its fuel, the army loses the troops, and one that falls below frontMinMarines is destroyed. */
@@ -2896,33 +2924,77 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 		List<ThreatFleetOrders.Order> firing = reliefBombarding(front, market, elapsedDays);
 		if (firing.isEmpty()) return;
 		float fp = 0f;
+		for (ThreatFleetOrders.Order o : firing) fp += o.fleet.getFleetPoints();
+		float loss = Math.min(Math.max(0f, front.marines), hiveRazePerDay(fp) * elapsedDays);
+		if (loss <= 0f) return;
+		// each fleet pays for its share of the troops, fuelPerStratum a troop
 		float fuel = 0f;
 		for (ThreatFleetOrders.Order o : firing) {
-			float f = o.fleet.getFleetPoints();
-			fuel += payOrdnance(o.fleet, o.factionId, bombardFuelPerDay(f) * elapsedDays, reliefFuelHome(o.fleet, market));
-			fp += f;
+			float share = o.fleet.getFleetPoints() / Math.max(1f, fp);
+			fuel += payOrdnance(o.fleet, o.factionId, loss * share * fuelPerStratum(), reliefFuelHome(o.fleet, market));
 		}
-		float per30 = reliefBombardPer30Days(front, fp);
-		float loss = per30 / 30f * elapsedDays;
-		if (loss <= 0f) return;
+		float per30 = loss / elapsedDays * 30f;
 		ThreatMarineXP.frontLose(front, loss);
 		MemoryAPI mem = market.getMemoryWithoutUpdate();
 		if (!mem.getBoolean(RELIEF_LOG_KEY)) {
 			mem.set(RELIEF_LOG_KEY, true, 1f);
+			// vanilla's tac-bomb explosions, once a day, so fire support is seen (the user, 2026-12-09)
+			com.fs.starfarer.api.impl.campaign.rulecmd.salvage.MarketCMD.addBombardVisual(market.getPrimaryEntity());
 			ThreatIncConfig.log("Relief over " + market.getName() + ": " + firing.size() + " fleet(s) at " + (int) fp
 					+ " FP bombard the Threat army - " + perDay(per30) + " troops a day for "
 					+ (int) (fuel / elapsedDays) + " fuel a day, " + (int) front.marines + " left");
 		}
-		if (groundDown(front)) {
-			ThreatNotice.titled("Threat Landing Destroyed").good()
-					.line("The Threat landing on %s has been bombarded to nothing from orbit.",
-							ThreatNotice.market(market))
-					.line("The surface is clear.")
-					.send();
-			ThreatIncConfig.log("Front at " + market.getName() + " (threat) destroyed by relief bombardment");
-			fronts().remove(front.marketId);
-			reapply(front.marketId);
-		}
+		landingBombardedOut(front, market, "relief bombardment");
+	}
+
+	/** A Threat army bombarded below frontMinMarines is destroyed: the notice, the log (by), the front gone. Returns whether it was. */
+	protected static boolean landingBombardedOut(GroundFront front, MarketAPI market, String by) {
+		if (!groundDown(front)) return false;
+		ThreatNotice.titled("Threat Landing Destroyed").good()
+				.line("The Threat landing on %s has been bombarded to nothing from orbit.",
+						ThreatNotice.market(market))
+				.line("The surface is clear.")
+				.send();
+		ThreatIncConfig.log("Front at " + market.getName() + " (threat) destroyed by " + by);
+		fronts().remove(front.marketId);
+		reapply(front.marketId);
+		return true;
+	}
+
+	// ------------------------------------------------------------------
+	// the player bombards a landing (the user, 2026-12-08: "Can the player tac bomb
+	// threat troops on a human world/their own?" - only NPC relief could)
+	// ------------------------------------------------------------------
+
+	/** Whether the player's fleet has a Threat army to bombard here: a human world, own or another's, the swarm has landed on (the dock's option, ThreatincAidCMD). */
+	public static boolean landingBombardable(MarketAPI market) {
+		if (market == null || market.getPrimaryEntity() == null || isHiveTarget(market)) return false;
+		return hiveRazePerDay(1f) > 0f && isThreatOwned(getFront(market.getId()));
+	}
+
+	/** Troops a day of bombardment by fp takes off the Threat army here: the hive's rate ({@link #landingRazePerDay}), never more than stand. */
+	public static float landingBombardTroops(MarketAPI market, float fp) {
+		GroundFront front = market != null ? getFront(market.getId()) : null;
+		if (!isThreatOwned(front) || isHiveTarget(market)) return 0f;
+		return landingRazePerDay(front, fp);
+	}
+
+	/**
+	 * The player's fleet flies a day of bombardment at the Threat army on a human world ({@link #landingBombardTroops}):
+	 * the army loses the troops and one ground below frontMinMarines is destroyed. Nothing of the world is touched - no
+	 * unrest, no disruption, no standing lost. {@code troops} is the day's figure as the caller's fuel bought it
+	 * ({@link #fuelPerStratum} a troop); the fuel and the day's lock ({@link #lockBombard}) are the caller's.
+	 * Returns the troops lost.
+	 */
+	public static float bombardLanding(MarketAPI market, float fp, float troops) {
+		float loss = Math.min(Math.max(0f, troops), landingBombardTroops(market, fp));
+		if (loss <= 0f) return 0f;
+		GroundFront front = getFront(market.getId());
+		ThreatMarineXP.frontLose(front, loss);
+		ThreatIncConfig.log("Player over " + market.getName() + ": " + (int) fp + " FP bombard the Threat army - "
+				+ (int) loss + " troops, " + (int) front.marines + " left");
+		landingBombardedOut(front, market, "the player's bombardment");
+		return loss;
 	}
 
 	/**
@@ -2944,12 +3016,11 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 		SectorEntityToken world = market.getPrimaryEntity();
 		if (world == null || world.getContainingLocation() == null) return 0f;
 		float fp = 0f;
-		float range = 1500f;
 		for (CampaignFleetAPI fleet : world.getContainingLocation().getFleets()) {
 			if (fleet == null || !fleet.isAlive() || fleet.isExpired()) continue;
 			if (fleet.getFleetPoints() <= 0f || fleet.getFaction() == null) continue;
 			if (!Factions.THREAT.equals(fleet.getFaction().getId())) continue;
-			if (Misc.getDistance(fleet.getLocation(), world.getLocation()) > range) continue;
+			if (!nearWorld(fleet, market)) continue;
 			fp += fleet.getFleetPoints();
 		}
 		return fp;
@@ -2982,12 +3053,11 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 		if (market == null) return false;
 		SectorEntityToken world = market.getPrimaryEntity();
 		if (world == null || world.getContainingLocation() == null) return false;
-		float range = 1500f;
 		float hostile = 0f;
 		for (CampaignFleetAPI fleet : world.getContainingLocation().getFleets()) {
 			if (fleet == null || !fleet.isAlive() || fleet.isExpired()) continue;
 			if (fleet.getFleetPoints() <= 0f || fleet.getFaction() == null) continue;
-			if (Misc.getDistance(fleet.getLocation(), world.getLocation()) > range) continue;
+			if (!nearWorld(fleet, market)) continue;
 			if (fleet.getFaction().isHostileTo(Factions.THREAT)) hostile += fleet.getFleetPoints();
 		}
 		// the colony theatre's rule mirrored (orbitHeldAgainst): with no swarm there any
@@ -3378,6 +3448,41 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 	/** Days of bombardment this much fuel buys a fleet of fp here ({@link #bombardFuelPerDay(MarketAPI, float)}); with no price, as long as it likes. */
 	public static float bombardDaysFor(MarketAPI market, float fuel, float fp) {
 		return threatinc.rules.BattleRules.bombardDaysFor(fuel, bombardFuelPerDay(market, fp));
+	}
+
+	/** Market memory: the strata the player's last bombardment of the hive left standing, kept finalBlowDays ({@link #finalBlow}). */
+	public static final String PLAYER_RAZE_LEFT_KEY = "$threatinc_playerRazeLeft";
+
+	/**
+	 * THE FINAL BLOW (the user, 2026-12-07: "the final blow should be the final blow ... if a player has
+	 * enough fuel to destroy the threat completely and they do the action its destroyed, regardless if any
+	 * regrew in that time"): whether a bombardment of the player's that razes {@code reach} strata at its
+	 * rate ends the hive whatever stands now - the player's last bombardment here ({@link #notePlayerRaze},
+	 * within finalBlowDays) left no more than {@code reach}, so all that is past it is what the hive regrew
+	 * since. Komana under 203 FP: 400 -> 197, grown to 204 over the day's lock, 1 left, grown to 11.
+	 */
+	public static boolean finalBlow(MarketAPI market, float reach) {
+		if (!strataTarget(market) || reach <= 0f) return false;
+		MemoryAPI mem = market.getMemoryWithoutUpdate();
+		return mem.contains(PLAYER_RAZE_LEFT_KEY) && reach >= mem.getFloat(PLAYER_RAZE_LEFT_KEY);
+	}
+
+	/** Strata a bombardment of the player's razes here: {@code reach} at its rate, never more than stand - all that stand on the final blow. The fuel is paid for every one. */
+	public static float playerRaze(MarketAPI market, float reach) {
+		if (!strataTarget(market)) return 0f;
+		float now = ThreatStrata.of(market);
+		return finalBlow(market, reach) ? now : Math.min(Math.max(0f, reach), now);
+	}
+
+	/** After a bombardment of the player's that left the hive standing: what it left, for the next one's final blow. */
+	public static void notePlayerRaze(MarketAPI market) {
+		if (!strataTarget(market)) return;
+		float days = ThreatIncConfig.finalBlowDays();
+		if (days <= 0f) {
+			market.getMemoryWithoutUpdate().unset(PLAYER_RAZE_LEFT_KEY);
+			return;
+		}
+		market.getMemoryWithoutUpdate().set(PLAYER_RAZE_LEFT_KEY, ThreatStrata.of(market), days);
 	}
 
 	/**
@@ -4311,6 +4416,7 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 		// THE STRATA ARE THE TROOPS (the user, 2026-10-24: "if threat reinforce their own planet that is
 		// directly increasing strata"): what lands is strata, for good
 		ThreatStrata.add(market, troops, "Reinforced", null);
+		noteFabricated(market, troops);
 		fabricationVisual(market, Factions.THREAT, troops);
 		ThreatIncConfig.log("Swarm breaks up over " + market.getName() + ": " + fleet.getName() + " (" + (int) fpBefore
 				+ " FP) lands " + troops + " troops against the " + ownerOf(front) + " front (" + (int) front.marines
@@ -4338,6 +4444,47 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 	// bleeding is the fight. A ground victory seeds the hive at the army's strata, and the hive
 	// grows into the world's size by consumption (ThreatColonyManager.convertConquered).
 	// ------------------------------------------------------------------
+
+	/** Market memory: the swarm's drops here, a List of {clock timestamp, troops}, kept FABRICATED_WINDOW_DAYS ({@link #noteFabricated}). */
+	public static final String FABRICATED_LOG_KEY = "$threatinc_fabricatedLog";
+	/** Days of drops the board's Fabricating column averages. */
+	public static final float FABRICATED_WINDOW_DAYS = 30f;
+
+	/** A drop of the swarm's fleets on the world - hulls broken up into troops (fabricateTroops) or strata (breakUpForHive) - logged for the board's Fabricating column. */
+	@SuppressWarnings("unchecked")
+	protected static void noteFabricated(MarketAPI market, float troops) {
+		if (market == null || troops <= 0f) return;
+		MemoryAPI mem = market.getMemoryWithoutUpdate();
+		Object o = mem.get(FABRICATED_LOG_KEY);
+		List<double[]> log = o instanceof List ? (List<double[]>) o : new ArrayList<double[]>();
+		log.add(new double[] { Global.getSector().getClock().getTimestamp(), troops });
+		mem.set(FABRICATED_LOG_KEY, log);
+	}
+
+	/** Troops a day the swarm's fleets over the world have broken hulls up into, averaged over the last FABRICATED_WINDOW_DAYS; drops older than that are forgotten. */
+	@SuppressWarnings("unchecked")
+	public static float fleetFabricatedPerDay(MarketAPI market) {
+		if (market == null) return 0f;
+		Object o = market.getMemoryWithoutUpdate().get(FABRICATED_LOG_KEY);
+		if (!(o instanceof List)) return 0f;
+		List<double[]> log = (List<double[]>) o;
+		float sum = 0f;
+		for (java.util.Iterator<double[]> it = log.iterator(); it.hasNext();) {
+			double[] e = it.next();
+			if (e == null || e.length < 2
+					|| Global.getSector().getClock().getElapsedDaysSince((long) e[0]) > FABRICATED_WINDOW_DAYS) {
+				it.remove();
+				continue;
+			}
+			sum += (float) e[1];
+		}
+		return sum / FABRICATED_WINDOW_DAYS;
+	}
+
+	/** The board's Fabricating column: troops a day the swarm's side gains on the world - its fleets' drops ({@link #fleetFabricatedPerDay}) and, for its landing on a human world, what it grows on the industries it eats ({@link #infestGrowthPerDay}). */
+	public static float fabricatingPerDay(MarketAPI market, GroundFront front) {
+		return fleetFabricatedPerDay(market) + (isThreatOwned(front) ? infestGrowthPerDay(market, front) : 0f);
+	}
 
 	/** The seized share of a human world under the swarm's front: districts held of its size; 0 for any other front. */
 	public static float infestShare(MarketAPI market, GroundFront front) {
@@ -4388,7 +4535,7 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 			if (fleet == null || !fleet.isAlive() || fleet.isExpired()) continue;
 			if (fleet.getFleetPoints() <= 0f || fleet.getFaction() == null) continue;
 			if (!Factions.THREAT.equals(fleet.getFaction().getId())) continue;
-			if (Misc.getDistance(fleet.getLocation(), world.getLocation()) > 1500f) continue;
+			if (!nearWorld(fleet, market)) continue;
 			out.add(fleet);
 		}
 		return out;
@@ -4843,6 +4990,7 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 			if (troops > 0) {
 				float arms = fabricateArms(front, troops);
 				resupply(front, troops, arms);
+				noteFabricated(market, troops);
 				fabricationVisual(market, factionId, troops);
 			}
 		}

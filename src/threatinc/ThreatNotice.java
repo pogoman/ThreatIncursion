@@ -302,6 +302,32 @@ public class ThreatNotice extends BaseIntelPlugin {
 		ThreatIncConfig.log("Notice: " + plain());
 	}
 
+	/** The calendar day the sweep last ran; not saved - a reload sweeps once more. */
+	private static long prunedDay = Long.MIN_VALUE;
+
+	/**
+	 * Once a day from the war poll: notices posted noticeIntelDays or more ago leave the
+	 * Intel tab (the user, 2026-12-09: "would be good if they do clear after maybe 3 months").
+	 * endAfterDelay alone never fired - vanilla's intel manager does not advance intel, so a
+	 * notice's ending clock never ran and 330 piled up under Abyssal War.
+	 */
+	public static void pruneExpired() {
+		long day = ThreatReach.today();
+		if (day == prunedDay) return;
+		prunedDay = day;
+		float keep = ThreatIncConfig.noticeIntelDays();
+		com.fs.starfarer.api.campaign.comm.IntelManagerAPI intel = Global.getSector().getIntelManager();
+		int removed = 0;
+		for (com.fs.starfarer.api.campaign.comm.IntelInfoPlugin p
+				: new ArrayList<com.fs.starfarer.api.campaign.comm.IntelInfoPlugin>(intel.getIntel(ThreatNotice.class))) {
+			Long posted = p.getPlayerVisibleTimestamp();
+			if (posted != null && Global.getSector().getClock().getElapsedDaysSince(posted) < keep) continue;
+			intel.removeIntel(p);
+			removed++;
+		}
+		if (removed > 0) ThreatIncConfig.log("Notices: " + removed + " older than " + (int) keep + " d left the Intel tab");
+	}
+
 	/** Title and lines as one plain string, for the log. */
 	public String plain() {
 		StringBuilder sb = new StringBuilder(title);

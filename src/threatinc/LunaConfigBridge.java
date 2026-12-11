@@ -32,7 +32,7 @@ class LunaConfigBridge {
 
 	/** Common-data file recording which stored-default migration last ran; kept apart from LunaLib's own file. */
 	static final String MIGRATION_MARKER = "threatinc_lunaSettingsVersion";
-	static final int MIGRATION_VERSION = 22;
+	static final int MIGRATION_VERSION = 23;
 
 	/**
 	 * LunaLib writes every default to its stored file on first launch and
@@ -69,6 +69,7 @@ class LunaConfigBridge {
 	 * Version 17 (2026-10-24, the user): frontlinesEnabled true -> false - forward bases are off by default.
 	 * Version 18 (2026-10-25, the user): strikeTroopsPerPoint 20 -> 0 - ships are the soldiers.
 	 * Version 22 (2026-10-27, the settings review): the knobs retired with it are dropped from the store.
+	 * Version 23 (2026-12-09, the user): noticeIntelDays 60 -> 90.
 	 */
 	static void migrateStoredDefaults() {
 		SettingsAPI settings = Global.getSettings();
@@ -178,6 +179,10 @@ class LunaConfigBridge {
 					for (String key : new String[] { "threatinc_grandFleetsPerFaction", "threatinc_grandFleetKills", "threatinc_groundDefenseMult", "threatinc_councilMusterDays", "threatinc_councilFeintWindowDays", "threatinc_postureStagedHalfLifeDays", "threatinc_postureStagedFloor", "threatinc_outpostChance", "threatinc_homeYards" }) {
 						changed |= drop(json, key);
 					}
+				}
+				// 2026-12-09, the user: notices clear after about three months
+				if (from < 23) {
+					changed |= bump(json, "threatinc_noticeIntelDays", 60, 90, false);
 				}
 				if (changed) {
 					settings.writeTextFileToCommon(path, json.toString(3));

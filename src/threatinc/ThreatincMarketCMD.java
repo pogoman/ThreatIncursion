@@ -30,6 +30,7 @@ import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import com.fs.starfarer.api.impl.campaign.procgen.StarSystemGenerator;
 import com.fs.starfarer.api.impl.campaign.rulecmd.AddRemoveCommodity;
+import com.fs.starfarer.api.campaign.OptionPanelAPI;
 import com.fs.starfarer.api.impl.campaign.rulecmd.salvage.MarketCMD;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
@@ -166,6 +167,9 @@ public class ThreatincMarketCMD extends MarketCMD {
 				ours = e != null && marketId.equals(e.marketId);
 			}
 			if (!ours && Misc.getDistance(fleet, entity) > radius) continue;
+			// a swarm held to another world - the garrison of the moon next door - defends that
+			// one: the orbit contest does not weigh it here (ThreatOrbit), so the menu does not list it
+			if (!ours && ThreatOrbit.heldElsewhere(fleet, market)) continue;
 			result.add(fleet);
 		}
 		// and whatever else the orbit contest weighs (ThreatGroundFronts.hostileFleetsNear:
@@ -390,7 +394,11 @@ public class ThreatincMarketCMD extends MarketCMD {
 	@Override
 	protected void showDefenses(boolean withText) {
 		if (!isThreatTarget()) {
-			super.showDefenses(withText);
+			if (ThreatIncConfig.enabled() && market != null && ThreatGroundFronts.landingBombardable(market)) {
+				showDefensesWithLanding(withText);
+			} else {
+				super.showDefenses(withText);
+			}
 			return;
 		}
 		// no defender text from vanilla: it reads the swarm through its fleet
@@ -404,6 +412,46 @@ public class ThreatincMarketCMD extends MarketCMD {
 					? "Ground operations (front deployed)" : "Ground operations", GROUND_OPS);
 		}
 		gateOnDefenders(withText);
+	}
+
+	/**
+	 * Vanilla's military options of a human world a Threat army stands on, with "Bombard the Threat landing"
+	 * (ThreatincAidCMD) slotted in above "Go back" (the user, 2026-12-09: "bombard threat landing should be
+	 * under military options"). Vanilla's build writes Engage, raid and bombardment's enabled state before
+	 * adding Go back, and any rebuild of the panel drops that state (#addAboveGoBack), so the option goes in
+	 * as the build runs: the panel is wrapped for the call, and the wrapper adds it the moment vanilla adds
+	 * Go back. Should the wrapper fail, or vanilla's build never add Go back, it goes in last.
+	 */
+	protected void showDefensesWithLanding(boolean withText) {
+		final OptionPanelAPI real = options;
+		OptionPanelAPI wrapped = null;
+		try {
+			wrapped = (OptionPanelAPI) java.lang.reflect.Proxy.newProxyInstance(OptionPanelAPI.class.getClassLoader(),
+					new Class<?>[] { OptionPanelAPI.class }, new java.lang.reflect.InvocationHandler() {
+						public Object invoke(Object proxy, java.lang.reflect.Method m, Object[] args) throws Throwable {
+							if ("addOption".equals(m.getName()) && args != null && args.length >= 2
+									&& GO_BACK.equals(args[1]) && !real.hasOption(ThreatincAidCMD.OPTION_BOMBARD)) {
+								real.addOption(ThreatincAidCMD.BOMBARD_LABEL, ThreatincAidCMD.OPTION_BOMBARD);
+							}
+							try {
+								return m.invoke(real, args);
+							} catch (java.lang.reflect.InvocationTargetException e) {
+								throw e.getCause();
+							}
+						}
+					});
+		} catch (Throwable t) {
+			ThreatIncConfig.log("Military options at " + market.getName() + ": no panel wrapper (" + t + ") - landing option added last");
+		}
+		if (wrapped != null) options = wrapped;
+		try {
+			super.showDefenses(withText);
+		} finally {
+			options = real;
+		}
+		if (!options.hasOption(ThreatincAidCMD.OPTION_BOMBARD)) {
+			options.addOption(ThreatincAidCMD.BOMBARD_LABEL, ThreatincAidCMD.OPTION_BOMBARD);
+		}
 	}
 
 	/**
@@ -768,33 +816,6 @@ public class ThreatincMarketCMD extends MarketCMD {
 		groundOps();
 	}
 
-	/** Fuel a day of tactical bombardment by the player's fleet costs: its points' worth, less vanilla's specialised bombardment capability. */
-	protected int tacticalFuel() {
-		float fuel = ThreatGroundFronts.bombardFuelPerDay(market, playerFleet.getFleetPoints()) - bombardBonus();
-		return Math.max(0, Math.round(fuel));
-	}
-
-	/** Vanilla's specialised fleet bombardment capability: fuel off each bombardment. */
-	protected float bombardBonus() {
-		return Misc.getFleetwideTotalMod(playerFleet, Stats.FLEET_BOMBARD_COST_REDUCTION, 0f);
-	}
-
-	/** Fuel a day of saturation pours: the fleet's rate, what it carries, never more than the colony needs. */
-	protected float saturationPour() {
-		return ThreatRazing.deliverable(market, playerFleet.getFleetPoints(), 1f,
-				playerFleet.getCargo().getFuel());
-	}
-
-	/** What that day costs from the tanks: the pour, never less than a tactical day unless it finishes the razing, less the bombardment capability. */
-	protected int saturationFuel(float pour) {
-		boolean finishes = ThreatRazing.razes(market)
-				&& pour >= ThreatRazing.fuelToDestroyThrough(market) - 0.5f;
-		float spent = finishes ? pour
-				: Math.max(pour, ThreatGroundFronts.bombardFuelPerDay(playerFleet.getFleetPoints()));
-		spent = Math.min(spent, playerFleet.getCargo().getFuel()) - bombardBonus();
-		return Math.max(0, Math.round(spent));
-	}
-
 	protected static String pct(float fraction) {
 		return Math.round(fraction * 100f) + "%";
 	}
@@ -822,58 +843,10 @@ public class ThreatincMarketCMD extends MarketCMD {
 			strataBombardMenu();
 			return;
 		}
-		Color h = Misc.getHighlightColor();
-		dialog.getVisualPanel().showImagePortion("illustrations", "bombard_prepare", 640, 400, 0, 0, 480, 300);
-
-		StatBonus defender = market.getStats().getDynamic().getMod(Stats.GROUND_DEFENSES_MOD);
-		temp.defenderStr = Math.round(defender.computeEffective(0f));
-		TooltipMakerAPI info = text.beginTooltip();
-		info.setParaSmallInsignia();
-		float initPad = 0f;
-		if (!faction.isHostileTo(Factions.PLAYER)) {
-			info.addPara(Misc.ucFirst(faction.getDisplayNameWithArticle()) + " " + faction.getDisplayNameIsOrAre()
-					+ " not currently hostile. A bombardment can't be concealed, whatever the transponder says.",
-					initPad, faction.getBaseUIColor(), faction.getDisplayNameWithArticleWithoutArticle());
-			initPad = 10f;
-		}
-		info.addPara("Ground defense strength: %s", initPad, h, "" + (int) temp.defenderStr);
-		info.addStatModGrid(350f, 50f, 10f, 5f, defender, true, statPrinter(true));
-		text.addTooltip();
-
-		int fuel = (int) playerFleet.getCargo().getFuel();
-		int tac = tacticalFuel();
-		float satRate = Math.max(0f, ThreatIncConfig.satFuelPerFPDay()) * playerFleet.getFleetPoints();
-		text.addPara("Tactical bombardment: %s fuel a day.", h, Misc.getWithDGS(tac));
-		text.addPara("Saturation bombardment: up to %s fuel a day.", h, Misc.getWithDGS(Math.round(satRate)));
-		text.addPara("You have %s fuel.", h, Misc.getWithDGS(fuel));
-		boolean ready = bombardReady();
-		if (!ready) text.addPara("Your forces will be able to organize another bombardment within a day or so.");
-
-		options.clearOptions();
-		options.addOption("Prepare a tactical bombardment", BOMBARD_TACTICAL);
-		options.addOption("Prepare a saturation bombardment", BOMBARD_SATURATION);
-		options.addOption("Go back", RAID_GO_BACK);
-		options.setShortcut(RAID_GO_BACK, org.lwjgl.input.Keyboard.KEY_ESCAPE, false, false, false, true);
-		// state after shape (CLAUDE.md "Option panels")
-		boolean debug = DebugFlags.MARKET_HOSTILITIES_DEBUG;
-		if (!ready) {
-			options.setEnabled(BOMBARD_TACTICAL, false);
-			options.setTooltip(BOMBARD_TACTICAL, LOCKED);
-			options.setEnabled(BOMBARD_SATURATION, false);
-			options.setTooltip(BOMBARD_SATURATION, LOCKED);
-			return;
-		}
-		if (!ThreatGroundFronts.bombardable(market)) {
-			options.setEnabled(BOMBARD_TACTICAL, false);
-			options.setTooltip(BOMBARD_TACTICAL, "No defence structure to bombard.");
-		} else if (fuel < tac && !debug) {
-			options.setEnabled(BOMBARD_TACTICAL, false);
-			options.setTooltip(BOMBARD_TACTICAL, "Not enough fuel.");
-		}
-		if (fuel < Math.max(1, tac) && !debug) {
-			options.setEnabled(BOMBARD_SATURATION, false);
-			options.setTooltip(BOMBARD_SATURATION, "Not enough fuel.");
-		}
+		// v3: a human world's bombardment is vanilla's, menu included - vanilla prices it HERE
+		// (temp.bombardCost), and its tactical/saturation prompts and confirm only read that figure.
+		// Our own menu left it unset, so every bombardment of a human world cost 0 fuel (2026-12-09).
+		super.bombardMenu();
 	}
 
 	/** Over a hive the tactical bombardment is the strata day ({@link #strataBombardPrompt}); a human world's is vanilla's (v3, the user, 2026-10-27). */
@@ -900,17 +873,19 @@ public class ThreatincMarketCMD extends MarketCMD {
 		int fuel = (int) playerFleet.getCargo().getFuel();
 		boolean sat = ThreatSatBomb.enabled();
 		text.addPara("Strata: %s, size %s.", h, ThreatStrata.fmt(day.strataNow), "" + market.getSize());
+		// the day as the confirm flies it: all that stand on the final blow (tacStrata), for the fuel of each
+		float tac = tacStrata(fp);
 		text.addPara("A day of " + (sat ? "tactical " : "") + "bombardment by your %s fleet points razes %s strata for %s fuel.", h,
-				Misc.getWithDGS((int) fp), ThreatStrata.fmt(day.strata), Misc.getWithDGS(Math.round(day.fuel)));
-		int satPrice = sat ? Math.round(ThreatSatBomb.price(market, fp)) : 0;
+				Misc.getWithDGS((int) fp), ThreatStrata.fmt(tac), Misc.getWithDGS(fuelFor(tac)));
+		int satPrice = sat ? Math.round(satPrice(fp)) : 0;
 		if (sat) {
 			String names = ThreatSatBomb.targetNames(market);
 			if (names.length() > 0) {
 				text.addPara("A saturation bombardment razes %s strata and disrupts " + names + " for %s days, for %s fuel.", h,
-						ThreatStrata.fmt(ThreatSatBomb.strata(market, fp)), "" + (int) ThreatSatBomb.disruptDays(), Misc.getWithDGS(satPrice));
+						ThreatStrata.fmt(satStrata(fp)), "" + (int) ThreatSatBomb.disruptDays(), Misc.getWithDGS(satPrice));
 			} else {
 				text.addPara("A saturation bombardment razes %s strata for %s fuel.", h,
-						ThreatStrata.fmt(ThreatSatBomb.strata(market, fp)), Misc.getWithDGS(satPrice));
+						ThreatStrata.fmt(satStrata(fp)), Misc.getWithDGS(satPrice));
 			}
 		}
 		text.addPara("You have %s fuel.", h, Misc.getWithDGS(fuel));
@@ -932,7 +907,7 @@ public class ThreatincMarketCMD extends MarketCMD {
 			why = LOCKED;
 		} else if (!temp.canBombard && !debug) {
 			why = "Defending fleets must be dealt with before bombarding.";
-		} else if (day.strata <= 0f) {
+		} else if (tac <= 0f) {
 			why = "Nothing left to raze.";
 		} else if (fuel < Math.max(1, Math.round(ThreatGroundFronts.fuelPerStratum())) && !debug) {
 			why = "Not enough fuel.";
@@ -950,6 +925,32 @@ public class ThreatincMarketCMD extends MarketCMD {
 		}
 	}
 
+	/** Strata the player's tactical day razes here: the day's rate, or all that stand on the final blow (ThreatGroundFronts.playerRaze). */
+	protected float tacStrata(float fp) {
+		return ThreatGroundFronts.playerRaze(market, ThreatGroundFronts.hiveRazePerDay(fp));
+	}
+
+	/** Strata the player's sat bomb razes here: satBombStrataDays of the day's rate, or all that stand on the final blow. */
+	protected float satStrata(float fp) {
+		return ThreatGroundFronts.playerRaze(market, ThreatGroundFronts.hiveRazePerDay(fp) * ThreatSatBomb.strataDays());
+	}
+
+	/** Fuel the player's sat bomb costs here: its strata's tac price x satBombFuelMult (ThreatSatBomb.price, on satStrata). */
+	protected float satPrice(float fp) {
+		return satStrata(fp) * ThreatGroundFronts.fuelPerStratum() * Math.max(1f, ThreatIncConfig.satBombFuelMult());
+	}
+
+	/** Whole fuel these strata burn, rounded UP: rounded down, the fuel paid bought a fraction of a stratum less than the prompt's "destroyed" and the hive stood on it. */
+	protected int fuelFor(float strata) {
+		return Math.max(0, (int) Math.ceil(strata * ThreatGroundFronts.fuelPerStratum() - 0.001f));
+	}
+
+	/** Days of the fleet's rate that raze these strata, {@code least} at least, a hair over so a float leaves no sliver standing (hiveRaze caps at what stands). */
+	protected float razeDays(float strata, float fp, float least) {
+		float rate = ThreatGroundFronts.hiveRazePerDay(fp);
+		return rate > 0f ? Math.max(least, strata / rate * 1.01f) : least;
+	}
+
 	/** The day before it is flown, over a hive: the strata it razes, the size they leave, the fuel from the tanks. */
 	/**
 	 * THE SAT BOMB over a hive (the user, 2026-10-27, docs/suppression-balance.md 10): what it razes,
@@ -964,9 +965,9 @@ public class ThreatincMarketCMD extends MarketCMD {
 		Color bad = Misc.getNegativeHighlightColor();
 		float fp = playerFleet.getFleetPoints();
 		int fuel = (int) playerFleet.getCargo().getFuel();
-		float strata = ThreatSatBomb.strata(market, fp);
+		float strata = satStrata(fp);
 		float now = ThreatStrata.of(market);
-		temp.bombardCost = Math.max(0, Math.round(ThreatSatBomb.price(market, fp)));
+		temp.bombardCost = Math.max(0, Math.round(satPrice(fp)));
 		float left = now - strata;
 		text.addPara("A saturation bombardment:");
 		if (left <= 0f) {
@@ -1001,11 +1002,11 @@ public class ThreatincMarketCMD extends MarketCMD {
 		int fuel = (int) playerFleet.getCargo().getFuel();
 		ThreatGroundFronts.BombardDay day = ThreatGroundFronts.bombardDay(fp, market, true);
 		// what the tanks pay for: the day's strata, or what the fuel aboard buys of them
-		float strata = day.strata;
+		float strata = tacStrata(fp); // all that stand on the final blow
 		if (ThreatGroundFronts.fuelPerStratum() > 0f) {
 			strata = Math.min(strata, fuel / ThreatGroundFronts.fuelPerStratum());
 		}
-		temp.bombardCost = Math.max(0, Math.round(strata * ThreatGroundFronts.fuelPerStratum()));
+		temp.bombardCost = Math.min(fuel, fuelFor(strata)); // never past the tanks (bombardDay razes what cost buys)
 		float left = day.strataNow - strata;
 		text.addPara(ThreatSatBomb.enabled() ? "A day of tactical bombardment:" : "A day of bombardment:");
 		if (left <= 0f) {
@@ -1157,14 +1158,17 @@ public class ThreatincMarketCMD extends MarketCMD {
 		float strataRazed = 0f;
 		int disrupted = 0;
 		if (satBomb) {
-			float[] out = ThreatSatBomb.drop(market, fp, Factions.PLAYER, "Player bombardment");
+			float[] out = ThreatSatBomb.drop(market, fp, razeDays(satStrata(fp), fp, ThreatSatBomb.strataDays()),
+					Factions.PLAYER, "Player bombardment");
 			loss = 0f;
 			strataRazed = out[0];
 			disrupted = (int) out[1];
 			destroyed = out[2] > 0f;
 		} else if (strataDay) {
 			// over a hive the fuel is the prompt's price (phase D): strata for fuel, and no more than paid
-			float[] out = ThreatGroundFronts.saturationSlice(fp, market, 1f, cost, true, false, defence, Factions.PLAYER, reason);
+			// the final blow flies as many days of the rate as raze all that stand (tacStrata); the fuel paid still bounds it
+			float[] out = ThreatGroundFronts.saturationSlice(fp, market, razeDays(tacStrata(fp), fp, 1f), cost, true, false,
+					defence, Factions.PLAYER, reason);
 			loss = out[0];
 			destroyed = out[3] > 0f;
 			if (ThreatGroundFronts.fuelPerStratum() > 0f) strataRazed = out[1] / ThreatGroundFronts.fuelPerStratum();
@@ -1189,6 +1193,7 @@ public class ThreatincMarketCMD extends MarketCMD {
 		if (destroyed) {
 			text.addPara(name + " destroyed.");
 		} else {
+			if (isThreatTarget()) ThreatGroundFronts.notePlayerRaze(market); // what this one left: the next is the final blow if it reaches it
 			if (strataRazed > 0f) {
 				text.addPara("Razed %s strata; %s stand.", h, ThreatStrata.fmt(strataRazed), ThreatStrata.fmt(ThreatStrata.of(market)));
 			}

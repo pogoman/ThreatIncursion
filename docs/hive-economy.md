@@ -256,6 +256,14 @@ in-game on Jannow: 63% accessibility, tooltip "Same-faction imports and exports 
 (size-2 at size 8), nothing about the hive's shipping bites until accessibility is well
 below zero.
 
+**When vanilla reads it (javap of `CommodityMarketData`, RC9, 2026-12-07).** On every economy step
+(`economyIterPerMonth` 10), for every commodity, vanilla first writes its own accessibility lines on
+each market - `core_base` (0.5 less the distance from the colonies' centre of mass), `core_bonus`,
+`core_hostile`, all `modifyFlatAlways` - and only then reads the shipping capacity for imports. A total
+the mod lands with `core_base` lifted (`applyHiveAccessibility`) is therefore that total PLUS
+`core_base` when imports are worked out. Under a blockade the line is kept so the landed -45% is what
+vanilla reads (zero units); an unblockaded hive still ships on its density plus `core_base`.
+
 Why a Core colony feels accessibility and the hive does not: a fresh player colony imports
 everything through the *global* path, whose cap has no +0.5 term (30% accessibility = 3
 units of everything, shortages across the board). The hive is a closed econ group and only
