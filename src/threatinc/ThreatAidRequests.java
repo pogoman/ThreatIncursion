@@ -829,7 +829,7 @@ public class ThreatAidRequests {
 	 * fleet, which is a request for defence fleet"): a guard of the fleet points its navy has free
 	 * (ThreatHulls.freeFP; with hulls off, what threatens the target, ThreatFleetOrders.guardNeed) from
 	 * whichever of its bases in reach provisions the most of it for the passage ({@link #fleetBase},
-	 * sortiePayableFP), at least a fleet (ThreatDeploy.minPoints), cut to the standing budget by its
+	 * sortieFirstPayableFP: above the floor, staging bank included, since 2026-12-11), at least a fleet (ThreatDeploy.minPoints), cut to the standing budget by its
 	 * price a fleet point (ThreatAid.standingFor: its FP as ship hulls at the target's price market,
 	 * aidRepGuardArrived at least - flat whatever the size until 2026-10-31).
 	 */
@@ -841,7 +841,8 @@ public class ThreatAidRequests {
 			q.why = "no base in reach";
 			return q;
 		}
-		float payable = ThreatFleetOrders.sortiePayableFP(base, target.hyperLoc());
+		// above the floor, the staging bank included: a player's call outranks grand-fleet staging (the user, 2026-12-11)
+		float payable = ThreatFleetOrders.sortieFirstPayableFP(base, target.hyperLoc());
 		float fp = (float) Math.floor(Math.min(spare, payable));
 		float min = (float) Math.ceil(ThreatDeploy.minPoints());
 		if (fp < min) {
@@ -888,7 +889,7 @@ public class ThreatAidRequests {
 			float d = Misc.getDistanceLY(market.getStarSystem().getLocation(), hyperLoc);
 			if (!helper.isPlayerFaction() && d > IncursionManager.expeditionRangeLY(market)) continue;
 			inReach[0]++;
-			float fp = Math.min(spare, ThreatFleetOrders.sortiePayableFP(market, hyperLoc));
+			float fp = Math.min(spare, ThreatFleetOrders.sortieFirstPayableFP(market, hyperLoc));
 			if (fp > bestFP || (fp == bestFP && d < bestDist)) {
 				best = market;
 				bestFP = fp;

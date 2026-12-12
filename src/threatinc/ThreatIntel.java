@@ -540,15 +540,22 @@ public final class ThreatIntel {
 		List<String> out = new ArrayList<String>();
 		if (observer == null) return out;
 		if (Factions.PLAYER.equals(observer)) {
-			FactionAPI player = Global.getSector().getPlayerFaction();
 			for (String id : store().keySet()) {
-				if (Factions.PLAYER.equals(id)) continue;
-				if (player.getRelationshipLevel(id).isAtWorst(RepLevel.COOPERATIVE)) out.add(id);
+				if (sharesWithPlayer(id)) out.add(id);
 			}
 			return out;
 		}
 		out.addAll(partnersOf(observer));
 		return out;
+	}
+
+	/** The standing at which an NPC faction's reports reach the player (the user, 2026-10-01). */
+	public static final RepLevel PLAYER_SHARE_LEVEL = RepLevel.COOPERATIVE;
+
+	/** Whether the NPC faction's reports reach the player's (sharersOf): at Cooperative or better. */
+	public static boolean sharesWithPlayer(String factionId) {
+		if (factionId == null || Factions.PLAYER.equals(factionId) || Factions.THREAT.equals(factionId)) return false;
+		return Global.getSector().getPlayerFaction().getRelationshipLevel(factionId).isAtWorst(PLAYER_SHARE_LEVEL);
 	}
 
 	/** The NPC factions that pool reports with this one as they are made: its coalition partners (ThreatCoalition.partners). */

@@ -127,6 +127,11 @@ public class ThreatIncModPlugin extends BaseModPlugin {
 		// expansion seed hives into inhabited core systems (rc1 review)
 		if (ThreatIncData.isStarted()) ThreatIncData.dropPhantomSystems();
 
+		// before the first economy step of the session: every hive world's stat refuses vanilla's distance
+		// line (HiveAccessStat) and carries the density's total. A save from an older build has plain stats
+		if (ThreatIncData.isStarted()) ThreatColonyManager.forgetLanded();
+		if (ThreatIncData.isStarted()) ThreatColonyManager.applyHiveAccessibility();
+
 		// transient: re-added every load, never serialized into the save
 		IncursionManager manager = new IncursionManager();
 		Global.getSector().addTransientScript(manager);
@@ -151,6 +156,8 @@ public class ThreatIncModPlugin extends BaseModPlugin {
 		// unfound hives veiled on the map and intel screens while a core tab is open
 		ThreatMapFog fog = new ThreatMapFog();
 		Global.getSector().addTransientScript(fog);
+		// a step under the veil drops the hive's imports: the veil watches for it and recomputes
+		fog.watchEconomy();
 		Global.getSector().getListenerManager().addListener(fog, true);
 		// E inside a colony screen opened from the board closes back to the board
 		ThreatColonyScreenDialog.Guard colonyGuard = new ThreatColonyScreenDialog.Guard();

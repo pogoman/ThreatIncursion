@@ -892,7 +892,7 @@ public class ThreatColonyManager {
 		// the flag stands only while a build is waiting on the bank (buyStructure)
 		buildWaiting().remove(market.getId());
 
-		// no port on a hive (ensureSpaceport retires one an older save built)
+		// vanilla's Spaceport (ensureSpaceport)
 		ensureSpaceport(market);
 
 
@@ -1122,12 +1122,12 @@ public class ThreatColonyManager {
 	}
 
 	/**
-	 * A hive world has no port (the user, 2026-10-25, round 4): the strata density is its
-	 * accessibility (applyHiveAccessibility), and nothing docks at a blockaded world by the
-	 * same modifier. Every hive built a Spaceport until phase A, and Megaports before Sept
-	 * 2026: this retires either off a world that has one. Idempotent.
+	 * EVERY HIVE WORLD HAS VANILLA'S SPACEPORT (the user, 2026-12-12, docs/hive-supply-lines.md 3):
+	 * its +50% is half the world's shipping and what a saturation bombardment or a ground raid
+	 * takes away, by vanilla's own rules. Hives had none from 2026-10-25 (phase A) to this; a
+	 * Megaport an older save built is swapped out. Idempotent.
 	 *
-	 * @return true if it removed a port this call
+	 * @return true if it built or swapped a port this call
 	 */
 	public static boolean ensureSpaceport(MarketAPI market) {
 		if (market == null) return false;
@@ -1136,14 +1136,14 @@ public class ThreatColonyManager {
 			market.removeIndustry(Industries.MEGAPORT, null, true);
 			changed = true;
 		}
-		if (market.hasIndustry(Industries.SPACEPORT)) {
-			market.removeIndustry(Industries.SPACEPORT, null, true);
+		if (!market.hasIndustry(Industries.SPACEPORT)) {
+			market.addIndustry(Industries.SPACEPORT);
 			changed = true;
 		}
 		if (!changed) return false;
-		market.setHasSpaceport(true); // no port, no penalty (applyHiveAccessibility)
+		market.setHasSpaceport(true);
 		markEconomyDirty();
-		ThreatIncConfig.log("Hive planner: port retired at " + market.getName() + " (the swarm density is the hive's accessibility)");
+		ThreatIncConfig.logQuiet("portback", "Hive planner: Spaceport at " + market.getName() + " (every hive world has vanilla's port)");
 		return true;
 	}
 
@@ -1158,7 +1158,7 @@ public class ThreatColonyManager {
 		return supply;
 	}
 
-	/** Tick sweep: no live colony keeps a port (older saves built them; ensureSpaceport). */
+	/** Tick sweep: every live colony has its Spaceport (ensureSpaceport). */
 	public static void maintainPorts() {
 		for (MarketAPI market : ThreatIncData.getAllLiveColonyMarkets()) {
 			ensureSpaceport(market);
@@ -1263,7 +1263,8 @@ public class ThreatColonyManager {
 		if (!economyDirty) return;
 		economyDirty = false;
 		try {
-			Global.getSector().getEconomy().tripleStep();
+			// with the map veil lifted for it: a hidden market takes no imports in a step (ThreatMapFog)
+			ThreatMapFog.tripleStep();
 			ThreatIncConfig.log("Economy recomputed after hive structural changes");
 		} catch (Throwable t) {
 			ThreatIncConfig.log("Economy recompute failed: " + t);
@@ -1554,15 +1555,148 @@ public class ThreatColonyManager {
 	 * survives a save load.
 	 */
 	public static void applyHiveAccessibility() {
+		refreshDensityRef();
 		for (MarketAPI market : ThreatIncData.getAllLiveColonyMarkets()) {
 			applyHiveAccessibility(market);
 		}
 	}
 
+	/** The floating density reference of the last sweep (not saved); 0 until one has run. */
+	protected static float floatingDensityRef = 0f;
+
+	/**
+	 * THE DENSITY IS RELATIVE (the user, 2026-12-12: "everywhere was insanely dense so there were no real
+	 * restrictions on colony growth"): the reference - the density that reads 0%, 5 units - is
+	 * densityRefMedianMult x the median hive world's density, so the thin half of the swarm is always
+	 * held and the scale fits a young hive and a mature one alike. A fixed 6,400 was passed by every
+	 * world of a 4.4M-strata hive. 0 turns it off (the fixed densityRef). Recomputed each sweep.
+	 */
+	public static void refreshDensityRef() {
+		float mult = ThreatIncConfig.densityRefMedianMult();
+		if (mult <= 0f) {
+			floatingDensityRef = 0f;
+			return;
+		}
+		List<Float> all = new ArrayList<Float>();
+		for (MarketAPI market : ThreatIncData.getAllLiveColonyMarkets()) {
+			float d = strataDensity(market);
+			if (d > 0f) all.add(Float.valueOf(d));
+		}
+		if (all.isEmpty()) {
+			floatingDensityRef = 0f;
+			return;
+		}
+		java.util.Collections.sort(all);
+		floatingDensityRef = mult * all.get(all.size() / 2).floatValue();
+		ThreatIncConfig.logOnChange("densityref", "" + Math.round(floatingDensityRef / 1000f),
+				"Swarm density: reference " + (int) floatingDensityRef + " (" + mult + " x the median of "
+						+ all.size() + " worlds)");
+	}
+
+	/** The density that reads 0%: the floating reference (refreshDensityRef), else the fixed densityRef. */
+	public static float densityRefNow() {
+		if (ThreatIncConfig.densityRefMedianMult() > 0f) {
+			if (floatingDensityRef <= 0f) refreshDensityRef();
+			if (floatingDensityRef > 0f) return floatingDensityRef;
+		}
+		return Math.max(1f, ThreatIncConfig.densityRef());
+	}
+
+	/** The hive blockade's line on the accessibility stat. */
+	public static final String BLOCKADE_MOD_ID = "threatinc_hiveblockade";
+
+	/** The accessibility a human blockade takes off the world: vanilla's penalty (blockadeAccessPenalty, 0.6) x the cut (ThreatBlockade.hiveCut: half at even strength). */
+	public static float hiveBlockadePenalty(MarketAPI market) {
+		if (market == null) return 0f;
+		float cut = market.getMemoryWithoutUpdate().getFloat(ThreatBlockade.HIVE_KEY);
+		return cut <= 0f ? 0f : Math.max(0f, ThreatIncConfig.blockadeAccessPenalty()) * Math.min(1f, cut);
+	}
+
+	/** Whether the world's port is down (disrupted or building): vanilla's Spaceport then gives no accessibility. */
+	public static boolean portDown(MarketAPI market) {
+		Industry port = getPort(market);
+		return port != null && !port.isFunctional();
+	}
+
+	/** What a working port gives (vanilla's Spaceport.BASE_ACCESSIBILITY, +50%). */
+	public static float portAccess() {
+		return com.fs.starfarer.api.impl.campaign.econ.impl.Spaceport.BASE_ACCESSIBILITY;
+	}
+
 	/** Vanilla's "No spaceport" line on the accessibility stat (PopulationAndInfrastructure, ind_population_0). */
 	public static final String NO_PORT_MOD_ID = "ind_population_0";
-	/** Vanilla's "Isolation from / Proximity to other colonies" line (CommodityMarketData.computeBaseAccessibility, modifyFlatAlways on every economy tick): base accessibility less the distance from the sector's colony centre of mass. A hive's distance is its density, so the line is lifted (the user, 2026-10-27). */
-	public static final String ISOLATION_MOD_ID = "core_base";
+	/** Vanilla's "Isolation from / Proximity to other colonies" line (CommodityMarketData.computeBaseAccessibility, modifyFlatAlways on every economy tick): base accessibility less the distance from the centre of mass of the market's economy group. A hive's distance is its density, so the hive's stat refuses the line (HiveAccessStat; the user, 2026-10-27 and 2026-12-12). */
+	public static final String ISOLATION_MOD_ID = HiveAccessStat.DISTANCE_LINE;
+	/** The game would not take a refusing stat (HiveAccessStat.install threw): not tried again this session. */
+	protected static boolean distanceSwapFailed = false;
+	/** market id -> the accessibility applyHiveAccessibility last landed (not saved): checkDistanceLine's yardstick. */
+	protected static final java.util.Map<String, Float> LANDED_ACCESS = new java.util.HashMap<String, Float>();
+	/** checkDistanceLine's last verdict and the refused writes counted at it (not saved). */
+	protected static String distanceVerdict = null;
+	protected static int distanceRefusedAt = 0;
+
+	/**
+	 * Whether the world's accessibility stat refuses vanilla's distance line, installing the refusing
+	 * stat when it does not. False when the game would not take it: the caller then leaves the line in
+	 * the stat and lands the total against it.
+	 */
+	public static boolean refuseDistanceLine(MarketAPI market) {
+		if (market.getAccessibilityMod() instanceof HiveAccessStat) return true;
+		if (distanceSwapFailed) return false;
+		try {
+			HiveAccessStat.install(market);
+			return true;
+		} catch (Throwable t) {
+			distanceSwapFailed = true;
+			Global.getLogger(ThreatColonyManager.class).warn("[ThreatInc] Distance line: the game refused the hive's own"
+					+ " accessibility stat at " + market.getName() + " (" + t + "); falling back to the exact cancel");
+			return false;
+		}
+	}
+
+	/** On load: the session's not-saved distance-line state goes, so the check speaks for this game alone. */
+	public static void forgetLanded() {
+		LANDED_ACCESS.clear();
+		distanceVerdict = null;
+		distanceRefusedAt = HiveAccessStat.refused;
+		distanceSwapFailed = false;
+	}
+
+	/**
+	 * After an economy step (ThreatMapFog.economyUpdated): no hive world may carry vanilla's distance
+	 * line and each one's accessibility must be the figure last landed on it. Always logged, when the
+	 * verdict changes - the proof that the line is gone rather than hidden.
+	 */
+	public static void checkDistanceLine() {
+		int hives = 0, refusing = 0, carrying = 0, off = 0;
+		String first = null;
+		for (MarketAPI market : ThreatIncData.getAllLiveColonyMarkets()) {
+			hives++;
+			com.fs.starfarer.api.combat.StatBonus stat = market.getAccessibilityMod();
+			if (stat instanceof HiveAccessStat) refusing++;
+			boolean has = stat.getFlatBonus(ISOLATION_MOD_ID) != null;
+			if (has) carrying++;
+			Float landed = LANDED_ACCESS.get(market.getId());
+			float total = stat.computeEffective(0f);
+			boolean wrong = landed == null || Math.abs(total - landed.floatValue()) > 0.005f;
+			if (wrong) off++;
+			if ((has || wrong) && first == null) {
+				first = market.getName() + " reads " + Math.round(total * 100f) + "%, landed "
+						+ (landed == null ? "nothing" : Math.round(landed.floatValue() * 100f) + "%")
+						+ (has ? ", carries the line at " + Math.round(stat.getFlatBonus(ISOLATION_MOD_ID).value * 100f) + "%" : "");
+			}
+		}
+		if (hives == 0) return;
+		String verdict = hives + "/" + refusing + "/" + carrying + "/" + off;
+		int tried = HiveAccessStat.refused - distanceRefusedAt;
+		if (verdict.equals(distanceVerdict)) return;
+		distanceVerdict = verdict;
+		distanceRefusedAt = HiveAccessStat.refused;
+		Global.getLogger(ThreatColonyManager.class).info("[ThreatInc] Distance line after an economy step: " + hives
+				+ " hive worlds, " + refusing + " refuse it, " + carrying + " carry it, " + off
+				+ " off their landed total, " + tried + " writes refused since the last line"
+				+ (first == null ? "" : "; first: " + first));
+	}
 	/** Stability lines a machine world never shows (the user, 2026-10-25): the comm relay and Population's "demand met" / shortage lines. */
 	public static final String[] HUMAN_STABILITY_MODS = { "ind_population_0", "ind_population_1", "ind_population_2",
 			com.fs.starfarer.api.impl.campaign.econ.CommRelayCondition.COMM_RELAY_MOD_ID };
@@ -1577,28 +1711,42 @@ public class ThreatColonyManager {
 	 */
 	public static void applyHiveAccessibility(MarketAPI market) {
 		if (market == null) return;
-		market.getAccessibilityMod().unmodifyFlat(NO_PORT_MOD_ID);
-		boolean blockaded = hiveBlockaded(market);
-		// UNDER A BLOCKADE VANILLA'S BASE LINE STAYS (the user, Ultima Astrid 2026-12-07, -45% and "Available: 1,
-		// +1 Desired import volume": "how is it possible it can still import with -45 access"). Vanilla writes
-		// core_base back on every economy step (CommodityMarketData's update: computeBaseAccessibility, 0.5 less
-		// the distance from the colonies' centre, modifyFlatAlways) and reads the shipping for imports AFTER it,
-		// in the same pass - so a total landed with the line lifted is the total PLUS the line when imports are
-		// worked out: -45% + 20% is two units through a blockade, and a size-1 Core asks one. Kept, the line is
-		// inside the landed total and vanilla rewriting it changes nothing
-		if (!blockaded) market.getAccessibilityMod().unmodifyFlat(ISOLATION_MOD_ID);
-		market.getAccessibilityMod().unmodifyFlat(PORT_DOWN_MOD_ID);
-		market.getAccessibilityMod().unmodifyFlat(ACCESS_MOD_ID);
-		float target = blockaded ? shippingAccessibility(0) : hiveDensityAccess(market);
-		float current = market.getAccessibilityMod().computeEffective(0f);
-		String why = blockaded ? "Blockaded - nothing docks" : "Swarm density";
-		market.getAccessibilityMod().modifyFlat(ACCESS_MOD_ID, target - current, why);
-		ThreatIncConfig.logOnChange("port:" + market.getId(), blockaded ? "blockaded" : "open",
-				why + " at " + market.getName() + ": accessibility " + Math.round(target * 100f) + "%, shipping "
-						+ Misc.getShippingCapacity(market, true) + " units");
+		// VANILLA'S DISTANCE LINE IS REFUSED, NOT LIFTED (the user, 2026-12-12). Vanilla writes core_base on
+		// every economy step (CommodityMarketData's constructor: computeBaseAccessibility, modifyFlatAlways)
+		// and reads the shipping for imports AFTER it, in the same pass - so a total landed with the line
+		// lifted was the total PLUS the line when imports were worked out (Ultima Astrid 2026-12-07: -45%
+		// and still importing). The hive's stat now refuses the write, so the line never enters. Where the
+		// game will not take that stat the line is left in place, never lifted: it is then inside the
+		// landed total and vanilla rewriting it changes nothing
+		refuseDistanceLine(market);
+		com.fs.starfarer.api.combat.StatBonus stat = market.getAccessibilityMod();
+		stat.unmodifyFlat(NO_PORT_MOD_ID);
+		stat.unmodifyFlat(PORT_DOWN_MOD_ID);
+		stat.unmodifyFlat(ACCESS_MOD_ID);
+		// THE PORT AND THE BLOCKADE ARE VANILLA'S OWN LINES (the user, 2026-12-12). A working Spaceport
+		// reads its +50% and a disrupted one loses it (Spaceport.apply); a blockade is a -60% line, -30%
+		// at even strength, as vanilla's is. The Swarm density line carries the rest, so the total with a
+		// working port and a free orbit is the density's -30% to +50% and each hit shows as its own line
+		float blockade = hiveBlockadePenalty(market);
+		if (blockade > 0f) stat.modifyFlat(BLOCKADE_MOD_ID, -blockade, "Blockaded");
+		else stat.unmodifyFlat(BLOCKADE_MOD_ID);
+		Industry port = getPort(market);
+		boolean down = port != null && !port.isFunctional();
+		// the port's line by its rule, not by whether the industry has applied yet this recompute
+		String portLine = port != null ? "ind_" + port.getId() + "_0" : null;
+		float portNow = portLine != null && stat.getFlatBonus(portLine) != null ? stat.getFlatBonus(portLine).value : 0f;
+		float portRule = port != null && !down ? portAccess() : 0f;
+		float target = hiveDensityAccess(market) - (down ? portAccess() : 0f) - blockade;
+		float others = stat.computeEffective(0f) - portNow + portRule;
+		stat.modifyFlat(ACCESS_MOD_ID, target - others, "Swarm density");
+		LANDED_ACCESS.put(market.getId(), Float.valueOf(target));
+		String state = (blockade > 0f ? "blockaded " + Math.round(blockade * 100f) : "open") + (down ? ", port down" : "");
+		ThreatIncConfig.logOnChange("port:" + market.getId(), state,
+				"Accessibility at " + market.getName() + " (" + state + "): " + Math.round(target * 100f)
+						+ "%, shipping " + Misc.getShippingCapacity(market, true) + " units");
 	}
 
-	/** Whether a human blockade holds the world's orbit (ThreatBlockade.syncHive, any cut): nothing docks. */
+	/** Whether a human blockade holds the world's orbit (ThreatBlockade.syncHive, any cut): hiveBlockadePenalty comes off its accessibility. */
 	public static boolean hiveBlockaded(MarketAPI market) {
 		return market != null && market.getMemoryWithoutUpdate().getFloat(ThreatBlockade.HIVE_KEY) > 0f;
 	}
@@ -1608,7 +1756,7 @@ public class ThreatColonyManager {
 		float min = ThreatIncConfig.densityAccessMin(), max = ThreatIncConfig.densityAccessMax();
 		float density = strataDensity(market);
 		if (density <= 0f) return min;
-		float ref = Math.max(1f, ThreatIncConfig.densityRef());
+		float ref = Math.max(1f, densityRefNow());
 		float access = ThreatIncConfig.densityAccessPerDoubling() * (float) (Math.log(density / ref) / Math.log(2d));
 		return Math.max(min, Math.min(max, access));
 	}
@@ -1633,7 +1781,11 @@ public class ThreatColonyManager {
 			float distLY = Misc.getDistanceLY(here, loc);
 			if (range > 0f && distLY > range) continue;
 			float d = distLY / ly;
-			density += ThreatStrata.of(other) / (1f + d * d);
+			// BY ACCESSIBILITY (2026-12-12): a world counts by its share of full shipping, so one with its
+			// port down or under blockade thins its neighbours
+			float share = ThreatIncConfig.densityByShipping()
+					? Math.min(1f, Math.max(0f, Misc.getShippingCapacity(other, true) / 10f)) : 1f;
+			density += ThreatStrata.of(other) * share / (1f + d * d);
 		}
 		return density;
 	}
@@ -3813,7 +3965,10 @@ public class ThreatColonyManager {
 		// until then - one short per input, two short, starving - and the size-up lands at the floor,
 		// so one day's hunger dropped it and it flapped daily (2026-10-26, hw282: Strathcona 5 <-> 6
 		// twenty-seven times in 600 days). A blockade reads through both (its shipping is landed on
-		// the accessibility stat at once); a lost source settles on the tick either way
+		// the accessibility stat at once); a lost source settles on the tick either way.
+		// VANILLA'S TEMPORARY SHORTAGES COUNT (the user, 2026-12-12: "i would expect vanilla shortages to
+		// affect it"): the rule's figure cannot see a raid's "Recent raid" line or a lost shipment, so it
+		// masked them - the player's raids for a hive's metals did nothing to the Core. availableAt takes them off
 		s.metalsHave = Math.min(s.metalsDemand, Math.max(available(market, Commodities.METALS),
 				availableAt(market, Commodities.METALS, s.metalsDemand)));
 		s.fuelHave = Math.min(s.fuelDemand, Math.max(available(market, Commodities.FUEL),
@@ -3899,8 +4054,9 @@ public class ThreatColonyManager {
 		if (market == null || demand <= 0) return 0;
 		CommodityOnMarketAPI c = market.getCommodityData(commodityId);
 		if (c == null) return 0;
+		int lost = tempShortage(market, commodityId);
 		int local = Math.max(0, c.getMaxSupply());
-		if (local >= demand) return demand;
+		if (local >= demand) return Math.max(0, demand - lost);
 		int want = demand - local;
 		int imports = 0;
 		if (c.getCommodityMarketData() != null) {
@@ -3909,7 +4065,23 @@ public class ThreatColonyManager {
 			imports = Math.max(Math.min(want, Math.min(own, Math.max(0, Misc.getShippingCapacity(market, true)))),
 					Math.min(want, Math.min(any, Math.max(0, Misc.getShippingCapacity(market, false)))));
 		}
-		return local + Math.max(0, imports);
+		return Math.max(0, local + Math.max(0, imports) - lost);
+	}
+
+	/**
+	 * Units vanilla's temporary shortages hold off a commodity now: the negative time-limited lines on
+	 * its available stat - a raid for valuables' "Recent raid" (CommodityGroundRaidObjectivePluginImpl,
+	 * 120 days), a lost shipment. The rule's figure (availableAt) cannot see them; coreState takes them off it.
+	 */
+	public static int tempShortage(MarketAPI market, String commodityId) {
+		CommodityOnMarketAPI c = market == null ? null : market.getCommodityData(commodityId);
+		if (c == null || c.getAvailableStat() == null) return 0;
+		float lost = 0f;
+		for (String source : c.getAvailableStat().getMods().keySet()) {
+			com.fs.starfarer.api.combat.MutableStat.StatMod mod = c.getAvailableStat().getFlatStatMod(source);
+			if (mod != null && mod.value < 0f) lost -= mod.value;
+		}
+		return Math.round(lost);
 	}
 
 	/** Why a world starves, for the log: "metals live 2 / rule 3 of 4, fuel live 0 / rule 0 of 2 at size 4, shipping 10" - vanilla's live figure and the rule's (availableAt) against the Core's demand at {@code size}. */

@@ -464,6 +464,12 @@ public class ThreatIncConfig {
 	public static float densityRangeLY()      { return f("threatinc_densityRangeLY"); }
 	/** Strata density: the density that is 0% accessibility. */
 	public static float densityRef()          { return f("threatinc_densityRef"); }
+	/** Strata density: the 0% density floats at this x the median hive world's density (0: the fixed densityRef). The user, 2026-12-12. */
+	public static float densityRefMedianMult() { return f("threatinc_densityRefMedianMult"); }
+	/** Strata density: a world's strata count toward its neighbours' density by its share of full shipping (units / 10). */
+	public static boolean densityByShipping() { return b("threatinc_densityByShipping", true); }
+	/** Ground raids: an expedition whose marines cannot hold a landing raids the hive's surface instead (ThreatPurgeFGI.groundRaid). */
+	public static boolean groundRaidsEnabled() { return b("threatinc_groundRaidsEnabled", true); }
 	/** Strata density: accessibility a doubling of the density over densityRef. */
 	public static float densityAccessPerDoubling() { return f("threatinc_densityAccessPerDoubling"); }
 	public static float densityAccessMin()    { return f("threatinc_densityAccessMin"); }

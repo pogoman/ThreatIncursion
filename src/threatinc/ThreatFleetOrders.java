@@ -104,6 +104,8 @@ public class ThreatFleetOrders {
 	 * that set it changes.
 	 */
 	public static final float PURSUIT_FLAG_DAYS = 0.4f;
+	/** A siege fleet dropped a chase of a fleet not the world's owner's (siegeLeash): no hunt and blinkers on for a day. */
+	public static final String DROPPED_CHASE = "$threatinc_droppedChase";
 
 	/**
 	 * THE ORBIT IS CONTESTED AGAIN (2026-09-08, the user: the Threat held the
@@ -1644,6 +1646,16 @@ public class ThreatFleetOrders {
 	 */
 	protected static List<CampaignFleetAPI> buildSortie(MarketAPI base, FactionAPI faction, float need,
 			Vector2f destinationHyper, boolean whole, String what) {
+		return buildSortie(base, faction, need, destinationHyper, whole, what, false);
+	}
+
+	/**
+	 * As above; {@code aboveFloor} pays every fleet from the stock above the floor (ThreatReserves.available),
+	 * the staging bank included - an answer to the player's call for a defence fleet (the user, 2026-12-11:
+	 * "stock should not get tied up for grand fleet staging when player requests").
+	 */
+	protected static List<CampaignFleetAPI> buildSortie(MarketAPI base, FactionAPI faction, float need,
+			Vector2f destinationHyper, boolean whole, String what, boolean aboveFloor) {
 		if (base == null || faction == null) return null;
 		List<CampaignFleetAPI> built = new ArrayList<CampaignFleetAPI>();
 		float min = Math.max(1f, ThreatIncConfig.guardFleetFP());
@@ -1658,7 +1670,8 @@ public class ThreatFleetOrders {
 			float perFleet = Math.max(min, Math.min(ThreatIncConfig.softenFleetFP(),
 					ThreatSoftening.fleetCap(faction.getId())));
 			float ask = Math.min(perFleet, Math.max(0f, need - got));
-			float payable = sortiePayableFP(base, destinationHyper);
+			float payable = aboveFloor ? sortieFirstPayableFP(base, destinationHyper)
+					: sortiePayableFP(base, destinationHyper);
 			if (first) {
 				// (2026-09-29: closed economy - payment is a hard gate) the minimum is
 				// the smallest sortie, not a free one: a depot that cannot pay it sends
@@ -1675,7 +1688,7 @@ public class ThreatFleetOrders {
 				ask = Math.min(Math.max(ask, 30f), payable); // a remainder under the smallest fleet is rounded up
 				if (ask < 30f) break;
 			}
-			CampaignFleetAPI fleet = buildTaskForce(base, faction, ask, destinationHyper, true, !first);
+			CampaignFleetAPI fleet = buildTaskForce(base, faction, ask, destinationHyper, true, !first && !aboveFloor);
 			if (fleet == null) break;
 			float fp = ThreatSoftening.combatFP(fleet);
 			if (fp < 1f) {
@@ -1884,8 +1897,9 @@ public class ThreatFleetOrders {
 	public static Order dispatchGuardPoints(FactionAPI faction, ThreatBases.Base target, MarketAPI base, float points) {
 		if (faction == null || target == null || base == null || points <= 0f) return null;
 		if (target.entity() == null || target.hyperLoc() == null) return null;
+		// the player's call outranks the base's staging bank: paid from everything above its floor
 		List<CampaignFleetAPI> fleets = buildSortie(base, faction, points, target.hyperLoc(), false,
-				"a guard of " + target.name());
+				"a guard of " + target.name(), true);
 		if (fleets == null) return null;
 		Order lead = null;
 		for (CampaignFleetAPI f : fleets) {
@@ -3152,7 +3166,34 @@ public class ThreatFleetOrders {
 		// in an old save lets go of the chase it is on
 		mem.unset(MemFlags.MEMORY_KEY_ALLOW_LONG_PURSUIT);
 
-		if (mayHunt && contested != null) {
+		// it fights the world's owner and nothing else (the user, 2026-12-11, a commissioned purge's fleet
+		// off after Remnants: "one is literally chasing remnants"): a chase of anything but the swarm is
+		// dropped (a siege of a Threat world only; a strike still chases any defender), the fleet blinkered for a day and sent back over its world
+		if (anchor != null && anchor.getPrimaryEntity() != null && fleet.getBattle() == null) {
+			CampaignFleetAPI chased = mem.getFleet(com.fs.starfarer.api.campaign.ai.FleetAIFlags.PURSUIT_TARGET);
+			if (chased != null && Factions.THREAT.equals(anchor.getFactionId())
+					&& !Factions.THREAT.equals(chased.getFaction().getId())) {
+				mem.set(DROPPED_CHASE, true, 1f);
+				mem.unset(MemFlags.MEMORY_KEY_MAKE_AGGRESSIVE);
+				mem.unset(com.fs.starfarer.api.campaign.ai.FleetAIFlags.PURSUIT_TARGET);
+				mem.set(MemFlags.FLEET_IGNORES_OTHER_FLEETS, true, 1f);
+				mem.set(MemFlags.MEMORY_KEY_FLEET_DO_NOT_GET_SIDETRACKED, true, 1f);
+				SectorEntityToken world = anchor.getPrimaryEntity();
+				com.fs.starfarer.api.campaign.ai.FleetAssignmentDataAPI at = fleet.getCurrentAssignment();
+				if (at == null || at.getTarget() != world) {
+					ThreatIncConfig.log(label + " on " + anchor.getName() + ": " + fleet.getName() + " dropped its chase of "
+							+ chased.getName() + " (" + chased.getFaction().getId() + ") - back to the siege");
+					fleet.clearAssignments();
+					fleet.addAssignment(FleetAssignment.GO_TO_LOCATION, world, 60f, "returning to " + anchor.getName());
+					fleet.addAssignment(FleetAssignment.ORBIT_AGGRESSIVE, world,
+							Math.max(1f, ThreatIncConfig.siegeOrbitDays()), "besieging " + anchor.getName());
+				}
+				return;
+			}
+		}
+		boolean dropped = mem.getBoolean(DROPPED_CHASE);
+
+		if (mayHunt && !dropped && contested != null) {
 			for (MarketAPI world : contested) {
 				if (world == null || world.getPrimaryEntity() == null) continue;
 				SectorEntityToken planet = world.getPrimaryEntity();
@@ -3177,7 +3218,7 @@ public class ThreatFleetOrders {
 		boolean inSystem = fleet.getContainingLocation() == planet.getContainingLocation();
 		float dist = inSystem ? Misc.getDistance(fleet, planet) : -1f;
 		if (inSystem && dist <= ThreatIncConfig.siegeLeashRange()) {
-			mem.unset(MemFlags.FLEET_IGNORES_OTHER_FLEETS);
+			if (!dropped) mem.unset(MemFlags.FLEET_IGNORES_OTHER_FLEETS);
 			return;
 		}
 		if (fleet.getBattle() != null) return;

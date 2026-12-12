@@ -347,6 +347,19 @@ public class ThreatFactionView {
 						ThreatWarBoard.n(str.rangeLY), ThreatWarBoard.n(str.fuelFP()));
 			}
 		}, TooltipLocation.BELOW);
+		// whether its scouts' reports reach the player's ledger (the user, 2026-12-11: "make it clear on war board
+		// area for each faction, like indicate whether they share intel"; the rule is ThreatIntel.sharesWithPlayer)
+		if (!own) {
+			String standing = Global.getSector().getPlayerFaction().getRelationshipLevel(factionId).getDisplayName();
+			String bar = ThreatIntel.PLAYER_SHARE_LEVEL.getDisplayName();
+			if (ThreatIntel.sharesWithPlayer(factionId)) {
+				main.addPara("Scout reports: %s with you (%s)", opad, text, pos, "shared", standing);
+			} else {
+				LabelAPI line = main.addPara("Scout reports: not shared - needs " + bar + ", you are " + standing, text, opad);
+				line.setHighlight("not shared", bar, standing);
+				line.setHighlightColors(h, h, h);
+			}
+		}
 
 		List<MarketAPI> markets = ThreatReserves.marketsOf(factionId);
 		// the totals sit at the foot of the colony table and the rules on the
@@ -1106,7 +1119,8 @@ public class ThreatFactionView {
 		Color text = Misc.getTextColor();
 		Requests out = new Requests();
 		out.target = requestTarget(intel, targets);
-		main.addSectionHeading("Requests for aid", bright, dark, Alignment.MID, opad);
+		// only factions at Favorable or better answer (ThreatAidRequests.candidates)
+		main.addSectionHeading("Requests for aid (requires Favorable standing)", bright, dark, Alignment.MID, opad);
 		// the toggles sit in a reserved row under the heading; they float in later (addRequestButtons)
 		out.anchor = main.addSpacer(SELECTOR_ROW_H);
 		// the rows first: a row an offer, none for a call nobody has answered, and with no offer at all no
@@ -3000,6 +3014,32 @@ public class ThreatFactionView {
 		return "In " + a.fleetPoints.size() + " fleets: " + b + ".";
 	}
 
+	/**
+	 * The Attack prompt's warning (the user, 2026-12-11: "there should also be a warning if you send a fleet to
+	 * system that doesnt have enough fuel to sat bomb any of the planets there"): for a bombing raid (no
+	 * marines) whose fuel razes no hive outright, the fuel the cheapest sat bomb its smallest fleet could drop
+	 * would take, when the fuel aboard is short of every one; 0 when it can drop one, or the warning does not apply.
+	 */
+	protected static float satBombShort(IncursionManager.Attack a) {
+		if (a == null || a.targets == null || !ThreatSatBomb.enabled()) return 0f;
+		if (a.marines >= ThreatIncConfig.frontMinMarines()) return 0f;
+		float fp = 0f;
+		for (Float p : a.fleetPoints) if (p != null && p > 0f && (fp <= 0f || p < fp)) fp = p;
+		if (fp <= 0f) for (Integer p : a.sizes) if (p != null && p > 0 && (fp <= 0f || p < fp)) fp = p;
+		if (fp <= 0f) fp = a.points;
+		if (fp <= 0f) return 0f;
+		float cheapest = 0f;
+		for (MarketAPI m : a.targets) {
+			if (m == null || !ThreatGroundFronts.isHiveTarget(m)) continue;
+			if (ThreatPurgeFGI.razeCost(m) <= a.razeFuel) return 0f;
+			if (ThreatPurgeFGI.satBombValue(m) <= 0f) continue;
+			float price = ThreatSatBomb.price(m, fp);
+			if (price <= a.razeFuel) return 0f;
+			if (cheapest <= 0f || price < cheapest) cheapest = price;
+		}
+		return cheapest;
+	}
+
 	protected static void addAttackPrompt(TooltipMakerAPI prompt, IncursionManager.Attack a) {
 		Color h = Misc.getHighlightColor();
 		if (a == null || a.base == null || a.system == null) {
@@ -3026,6 +3066,11 @@ public class ThreatFactionView {
 					Misc.getWithDGS(Math.round(a.razeFuel)), "" + (int) Math.ceil(a.days), ThreatStrata.fmt(a.strata));
 		} else {
 			prompt.addPara("Fuel: the passage only, nothing razed.", 3f);
+		}
+		float satShort = satBombShort(a);
+		if (satShort > 0f) {
+			prompt.addPara("Too little fuel to sat bomb any world here: the cheapest takes %s.", 3f,
+					Misc.getNegativeHighlightColor(), Misc.getWithDGS(Math.round(satShort)));
 		}
 		if (a.marines > 0f && a.target != null) {
 			prompt.addPara("Marines %s against %s strata on the ground" + (a.arms > 0.5f ? ", %s arms." : "."), 3f, h,

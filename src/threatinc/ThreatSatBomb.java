@@ -22,13 +22,13 @@ public class ThreatSatBomb {
 		return ThreatIncConfig.satBombEnabled();
 	}
 
-	/** The hive's vanilla industries the bomb disrupts: producers (vanilla's industry tag) that are not ours. */
+	/** The hive's vanilla industries the bomb disrupts: producers (vanilla's industry tag) that are not ours, and its port - as vanilla's saturation bombardment takes a Spaceport down with the rest (the user, 2026-12-12). */
 	public static List<Industry> targets(MarketAPI market) {
 		List<Industry> list = new ArrayList<Industry>();
 		if (market == null) return list;
 		for (Industry ind : market.getIndustries()) {
 			if (ind == null || ind.getId() == null || ind.getId().startsWith("threatinc_")) continue;
-			if (!ind.isIndustry()) continue;
+			if (!ind.isIndustry() && ind != ThreatColonyManager.getPort(market)) continue;
 			if (ind.isBuilding() && !ind.isUpgrading()) continue;
 			list.add(ind);
 		}

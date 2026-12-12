@@ -221,6 +221,8 @@ public class ThreatWarBoard {
 		public List<ThreatMissionIntel> missions = new ArrayList<ThreatMissionIntel>();
 		public float coreLY = -1f;
 		public float playerLY = -1f;
+		/** Light-years from the colony the ledger measures from (the Colony toggle, addLedger); -1 unset. */
+		public float sourceLY = -1f;
 		public float score;
 		/** Every relevant commodity this system produces. */
 		public Set<String> supplies = new LinkedHashSet<String>();
@@ -250,6 +252,12 @@ public class ThreatWarBoard {
 	/** Every system the swarm holds that the player has found, best target first. */
 	public static List<Entry> buildEntries() {
 		List<Entry> result = new ArrayList<Entry>();
+		// the player's own fleet in a found hive system looks now, not at the next daily sweep (the user,
+		// 2026-12-11, sitting in the Delta Bentzon Disk with no report of it: "it hasnt updated the info")
+		CampaignFleetAPI playerFleet = Global.getSector().getPlayerFleet();
+		if (playerFleet != null && playerFleet.getContainingLocation() instanceof StarSystemAPI) {
+			ThreatIntel.look(Factions.PLAYER, (StarSystemAPI) playerFleet.getContainingLocation());
+		}
 		hiveSupply = computeHiveSupply();
 		boolean debug = ThreatIncConfig.debugMode();
 		for (String systemId : new ArrayList<String>(ThreatIncData.stages().keySet())) {
@@ -2132,6 +2140,23 @@ public class ThreatWarBoard {
 					+ "how far it has spread - is %s.", opad, neg, "unknown");
 			return null;
 		}
+		// DISTANCE FROM THE SELECTED COLONY (the user, 2026-12-11: "would be better if list shows distances from
+		// selected colony, not from core worlds"): the Colony toggle's colony, the one the Attack and the
+		// ledger's levers act from; the core's distance only when the player holds no colony
+		final MarketAPI from = ThreatFactionView.attackSource(intel);
+		final StarSystemAPI fromSystem = from != null ? from.getStarSystem() : null;
+		entries = new ArrayList<Entry>(entries);
+		for (Entry e : entries) {
+			e.sourceLY = fromSystem != null && e.system != null
+					? Misc.getDistanceLY(fromSystem.getLocation(), e.system.getLocation()) : e.coreLY;
+		}
+		Collections.sort(entries, new Comparator<Entry>() {
+			public int compare(Entry a, Entry b) {
+				float da = a.sourceLY >= 0f ? a.sourceLY : Float.MAX_VALUE, db = b.sourceLY >= 0f ? b.sourceLY : Float.MAX_VALUE;
+				int c = Float.compare(da, db);
+				return c != 0 ? c : Float.compare(b.score, a.score);
+			}
+		});
 
 		// the Attack's Fleet and Days levers sit in a reserved row under the heading (the user, 2026-10-31
 		// evening); their buttons float in later (addLedgerButtons -> ThreatFactionView.addLedgerLevers)
@@ -2150,7 +2175,9 @@ public class ThreatWarBoard {
 		}
 		com.fs.starfarer.api.ui.UIPanelAPI table = main.beginTable2(threat, ROW_H, true, true, columns.toArray());
 		main.makeTableItemsClickable();
-		main.addTableHeaderTooltip(c.visibleIndex(RANK), "Light-years to the nearest major inhabited world.");
+		main.addTableHeaderTooltip(c.visibleIndex(RANK), fromSystem != null
+				? "Light-years from " + from.getName() + ", the colony chosen above."
+				: "Light-years to the nearest major inhabited world.");
 		if (c.has(WORLDS)) main.addTableHeaderTooltip(c.visibleIndex(WORLDS), "Hive worlds in the system.");
 		if (c.has(MASS)) main.addTableHeaderTooltip(c.visibleIndex(MASS), "Combined size of the hive colonies - "
 				+ "the swarm's fabrication mass.");
@@ -2187,8 +2214,8 @@ public class ThreatWarBoard {
 			rank++;
 			boolean isSelected = selected != null && selected.systemId.equals(e.systemId);
 			List<Object> cells = new ArrayList<Object>();
-			// the distance to the core (the user, 2026-10-30: "move core column to first column position")
-			cell(cells, Alignment.MID, text, e.coreLY >= 0f ? (int) Math.ceil(e.coreLY) + " ly" : "-");
+			// the distance from the chosen colony (the user, 2026-12-11; the core's before, 2026-10-30)
+			cell(cells, Alignment.MID, text, e.sourceLY >= 0f ? (int) Math.ceil(e.sourceLY) + " ly" : "-");
 			cell(cells, Alignment.LMID, isSelected ? Misc.getBasePlayerColor() : bright,
 					main.shortenString(e.displayName(), c.w[SYSTEM] - 2f * CELL_PAD));
 			if (c.has(THREAT)) cell(cells, Alignment.LMID, e.reasonColor, e.chip);

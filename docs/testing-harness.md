@@ -457,3 +457,16 @@ schtasks /run /tn ThreatIncSiege29
 
 **Disable the task right after `/run`** (2026-10-19 19:10): `/sc once /st 23:58` is a real trigger, so a task run by hand still fires at 23:58 - on 2026-10-19 eight tasks (Siege29, Seeds6, Seeds7, Siege30 and their watchers) were all armed for 23:58 and would have started four harnesses on top of each other. `schtasks /change /tn X /disable` leaves the running instance and its java children alive (checked on Seeds7 mid-round) and stops the refire; delete finished tasks. `/run` on a disabled task fails, so a prepared task is enabled, run, and disabled again. From Git Bash `schtasks /create` is mangled by path conversion (`/create` -> `C:/Program Files/Git/create`): use the PowerShell tool.
 `launch-siege-NN.cmd` is three lines (`@echo off`, `cd /d "%~dp0"`, `powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0run-siege-NN.ps1" > "%~dp0run-siege-NN.out" 2>&1`); `launch-watch-NN.cmd` runs `watch-siege-NN.sh` through `C:\Program Files\Git\bin\bash.exe` the same way. A task created without `/ru` runs as the logged-on user on the interactive desktop, so `sbs.ps1`'s window placement and screenshots work. The `/st` time is a formality - the task is run at once with `/run`. Nothing wakes the session when the round ends: poll `watch-siege-NN.out` and `%TEMP%\threatinc-tests\sbs-status.txt`.
+
+## Launching from a session fails at Play (desktop, 0.98.5a-RC10, 2026-12-12)
+
+Three launches from a Claude session crashed the launcher on Play: by `launch.ps1`, by `starsector.bat`
+with `-DstartRes=1600x900`, and by `starsector.exe` at the user's own 3440x1440 pref. Each was an
+`ArrayIndexOutOfBoundsException` in `StarfarerLauncher.actionPerformed`, which splits the launcher's
+resolution text on "x". The launcher started this way lists display modes only up to 2560x1600 (the
+log's "Found display mode" lines; no 3440x1440), so the pref matches nothing, and it is not drawn where
+`ui.ps1 -Action shot` or a full-screen `CopyFromScreen` can see it (the window is top of the z-order
+and takes clicks). `-DstartRes` sets the launcher's resolution override; it does not skip the launcher.
+Not solved. Until it is, an in-game check on this machine needs the user to start the game; a check
+that logs its own verdict (`ThreatColonyManager.checkDistanceLine`) is then read from `starsector.log`.
+A crashed launch leaves a small dialog titled with the game version: kill `java.exe` before the next try.

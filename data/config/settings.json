@@ -584,7 +584,8 @@
 	# faster than starveMinDays. Accessibility is the strata DENSITY around the world
 	# (every other hive world's strata weighed 1 / (1 + (d / densityLY)^2)):
 	# densityAccessPerDoubling a doubling over densityRef, clamped to densityAccessMin
-	# / Max; a blockade lands it at -50%. A world keeps shiftFloorStrata from the
+	# / Max; a working Spaceport is +50% of that total and a blockade takes vanilla's
+	# -60% (-30% at even strength) off it. A world keeps shiftFloorStrata from the
 	# hive's strikes.
 	"threatinc_strataSizeBase": 400,
 	"threatinc_strataSizeRatio": 2,
@@ -603,10 +604,26 @@
 	# 27-40 ly from every other (Sindria) still fed size 8; isolated colonies are not to grow large.
 	"threatinc_densityRangeLY": 20,
 	"threatinc_densityRef": 6400,
-	"threatinc_densityAccessPerDoubling": 0.10,
+	# THE DENSITY IS RELATIVE (the user, 2026-12-12): the 0% density is this x the median hive world's
+	# density, recomputed each poll, so the thin half of the swarm is always held; every world of a
+	# 4.4M-strata hive passed the fixed 6,400. 0.6 x the median with 30% a doubling is the simulation's
+	# setting that shrinks nothing at rest on the 256-world save and does not chain-collapse when ports
+	# are bombed (docs/hive-supply-lines.md 4; tools/save-analysis/access-sim.pl). 0: the fixed
+	# densityRef (then set densityAccessPerDoubling back to 0.10).
+	"threatinc_densityRefMedianMult": 0.6,
+	# a world's strata count toward its neighbours' density x its own shipping / 10: a world with its
+	# port down or under blockade thins the worlds around it
+	"threatinc_densityByShipping": true,
+	# an expedition whose marines cannot hold a landing raids the hive's surface by vanilla's raid rules
+	# instead of landing: the port, then Refining or Fuel Production, then metals and fuel
+	"threatinc_groundRaidsEnabled": true,
+	"threatinc_densityAccessPerDoubling": 0.30,
 	"threatinc_densityAccessMin": -0.30,
 	"threatinc_densityAccessMax": 0.50,
-	"threatinc_densitySelfWeight": 0,
+	# 1 since 2026-12-12 (0 before): with the relative reference a young hive's producer is its largest world and,
+	# counting only its small neighbours, read the lowest density of all - its exports capped at 2 units
+	# (vanilla caps an export by the exporter's own shipping). Neutral on the 256-world save (simulated).
+	"threatinc_densitySelfWeight": 1,
 	"threatinc_shiftFloorStrata": 800,
 	# phase B (2026-10-25): a structure the hive planner builds costs the building world this many
 	# strata (150 FP); a seed is founded with seedStrata (size 1), paid by its source beyond the Seeding

@@ -461,24 +461,68 @@ public class ThreatScouts {
 		if (unreachable(system)) return "No fleet reaches the " + system.getNameWithLowercaseTypeShort() + ".";
 		if (reconInFlight(Factions.PLAYER, system.getId())) return "A scouting party is already on its way there.";
 		if (playerScoutHome(system) == null) {
-			return "No colony of yours can send a party of " + (int) ThreatIncConfig.scoutFleetPoints()
-					+ " fleet points: it takes the hulls free, and the fuel and supplies for the voyage.";
+			// the nearest colony's shortfall, in figures (the user, 2026-12-11: "scouting seems broken" - the old
+			// line named no colony and no figure, so a Pelesius with 724 supplies looked able to pay 24)
+			MarketAPI near = null;
+			float nearDist = Float.MAX_VALUE;
+			for (MarketAPI market : ThreatReserves.marketsOf(Factions.PLAYER)) {
+				if (market.getStarSystem() == null || market.getPrimaryEntity() == null) continue;
+				float d = Misc.getDistanceLY(market.getStarSystem().getLocation(), system.getLocation());
+				if (d < nearDist) {
+					near = market;
+					nearDist = d;
+				}
+			}
+			String why = near != null ? playerScoutShort(near, system) : null;
+			if (why != null) return why;
+			return "No colony of yours can send a party of " + (int) ThreatIncConfig.scoutFleetPoints() + " fleet points.";
 		}
 		return null;
 	}
 
-	/** The player colony a scouting party to the system sails from: the nearest with the hulls free and the fuel and supplies for the voyage ({@link #playerScoutCost}); null with none. */
+	/**
+	 * Stock a player scouting party may take from the colony: what is above the player's own reserve
+	 * floor (ThreatReserves.available), as every other player order draws (ThreatDeploy). Until
+	 * 2026-12-11 it was the NPC donor rule (ThreatReserves.spendable), which also keeps half the
+	 * colony's months basis - for a player colony vanilla's stockpile limit - so a colony with
+	 * hundreds of supplies could not pay a party's 24.
+	 */
+	protected static float playerStock(MarketAPI market, String commodityId) {
+		return ThreatReserves.available(market, commodityId);
+	}
+
+	/** What the colony lacks to send a player scouting party to the system, as one line, or null when it can send one. */
+	public static String playerScoutShort(MarketAPI market, StarSystemAPI system) {
+		if (market == null || system == null) return "No target.";
+		float fp = ThreatIncConfig.scoutFleetPoints();
+		float[] cost = playerScoutCost(market, system);
+		List<String> shorts = new ArrayList<String>();
+		float fuel = playerStock(market, Commodities.FUEL);
+		if (fuel < cost[0]) shorts.add((int) Math.ceil(cost[0]) + " fuel (" + Misc.getWithDGS((int) fuel) + " free)");
+		float supplies = playerStock(market, Commodities.SUPPLIES);
+		if (supplies < cost[1]) shorts.add((int) Math.ceil(cost[1]) + " supplies (" + Misc.getWithDGS((int) supplies) + " free)");
+		if (ThreatAidCapacity.enabled()) {
+			float free = ThreatAidCapacity.ownFreeFP(market);
+			float need = ThreatAidCapacity.taskForcePoints(fp);
+			if (free < need) shorts.add((int) Math.ceil(need) + " fleet points of hulls (" + (int) free + " free)");
+		}
+		if (shorts.isEmpty()) return null;
+		StringBuilder sb = new StringBuilder(market.getName()).append(" needs ");
+		for (int i = 0; i < shorts.size(); i++) {
+			if (i > 0) sb.append(i == shorts.size() - 1 ? " and " : ", ");
+			sb.append(shorts.get(i));
+		}
+		return sb.append(".").toString();
+	}
+
+	/** The player colony a scouting party to the system flies from: the nearest with the hulls free and the fuel and supplies for the trip ({@link #playerScoutShort}); null with none. */
 	public static MarketAPI playerScoutHome(StarSystemAPI system) {
 		if (system == null) return null;
-		float fp = ThreatIncConfig.scoutFleetPoints();
 		MarketAPI best = null;
 		float bestDist = Float.MAX_VALUE;
 		for (MarketAPI market : ThreatReserves.marketsOf(Factions.PLAYER)) {
 			if (market.getStarSystem() == null || market.getPrimaryEntity() == null) continue;
-			float[] cost = playerScoutCost(market, system);
-			if (ThreatReserves.spendable(market, Commodities.FUEL) < cost[0]
-					|| ThreatReserves.spendable(market, Commodities.SUPPLIES) < cost[1]) continue;
-			if (ThreatAidCapacity.enabled() && ThreatAidCapacity.ownFreeFP(market) < ThreatAidCapacity.taskForcePoints(fp)) continue;
+			if (playerScoutShort(market, system) != null) continue;
 			float d = Misc.getDistanceLY(market.getStarSystem().getLocation(), system.getLocation());
 			if (d < bestDist) {
 				best = market;
@@ -745,9 +789,11 @@ public class ThreatScouts {
 		// fleet points) and fuel per point per light-year of its route. Paid
 		// in full or it does not sail; what survives is refunded home
 		// (ScoutReturn, ThreatReturns.settle)
+		// (the player's party draws above the player's own floor, playerStock)
+		final boolean player = Factions.PLAYER.equals(factionId);
 		float[] cost = voyageCost(fp, routeLY(home, route));
-		if (ThreatReserves.spendable(home, Commodities.FUEL) < cost[0]
-				|| ThreatReserves.spendable(home, Commodities.SUPPLIES) < cost[1]) {
+		if ((player ? playerStock(home, Commodities.FUEL) : ThreatReserves.spendable(home, Commodities.FUEL)) < cost[0]
+				|| (player ? playerStock(home, Commodities.SUPPLIES) : ThreatReserves.spendable(home, Commodities.SUPPLIES)) < cost[1]) {
 			return null;
 		}
 		// and the hulls: a party of warships draws on the faction's pool (ThreatHulls);
@@ -785,14 +831,18 @@ public class ThreatScouts {
 		// it looks, it does not fight: no picking battles, no borrowing it
 		mem.set(MemFlags.MEMORY_KEY_MAKE_NON_AGGRESSIVE, true);
 		mem.set(MemFlags.FLEET_NO_MILITARY_RESPONSE, true);
-		float fuel = ThreatReserves.drawSpendable(home, Commodities.FUEL, cost[0]);
-		float supplies = ThreatReserves.drawSpendable(home, Commodities.SUPPLIES, cost[1]);
+		float fuel = player ? ThreatReserves.drawAbove(home, Commodities.FUEL, cost[0])
+				: ThreatReserves.drawSpendable(home, Commodities.FUEL, cost[0]);
+		float supplies = player ? ThreatReserves.drawAbove(home, Commodities.SUPPLIES, cost[1])
+				: ThreatReserves.drawSpendable(home, Commodities.SUPPLIES, cost[1]);
 		ThreatReturns.provision(fleet, home.getId(), fuel, supplies);
 		// the hold (docs/fleet-provisions.md): its ships' maintenance for the route out and home
 		if (ThreatIncConfig.fleetUpkeep()) {
 			float holdWant = ThreatFrontlines.maintenancePerMonth(fleet)
 					* ThreatReach.daysAway(routeLY(home, route), true, 0f) / 30f;
-			ThreatReturns.setHold(fleet, ThreatReserves.drawSpendable(home, Commodities.SUPPLIES, holdWant));
+			ThreatReturns.setHold(fleet, player
+					? ThreatReserves.drawAbove(home, Commodities.SUPPLIES, holdWant)
+					: ThreatReserves.drawSpendable(home, Commodities.SUPPLIES, holdWant));
 		}
 		fleet.addEventListener(new ScoutReturn());
 

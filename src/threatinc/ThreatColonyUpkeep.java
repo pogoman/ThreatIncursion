@@ -95,7 +95,7 @@ public class ThreatColonyUpkeep {
 		if (market == null) return 0f;
 		float cut = market.getMemoryWithoutUpdate().getFloat(ThreatBlockade.HIVE_KEY);
 		Industry port = ThreatColonyManager.getPort(market);
-		// no port on a hive since phase A (2026-10-25): only one an older save still has counts while disrupted
+		// the stock's own cut (the hive's port is back since 2026-12-12; its accessibility is vanilla's line)
 		if (port != null && port.isDisrupted()) cut = Math.max(cut, PORT_DOWN_CUT);
 		return Math.max(0f, Math.min(1f, cut));
 	}

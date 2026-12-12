@@ -7,6 +7,7 @@ import java.util.Map;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
+import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.ai.FleetAssignmentDataAPI;
 import com.fs.starfarer.api.campaign.econ.CommodityOnMarketAPI;
 import com.fs.starfarer.api.campaign.econ.Industry;
@@ -137,6 +138,187 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 
 	public boolean isGrandFleet() {
 		return grandFleet;
+	}
+
+	/** Bombards this hive with or without marines while its ordnance lasts: a grand fleet, or the player's commissioned expedition (the user, 2026-12-11: "it left with zero marines cause its meant to be a bombard fleet"). */
+	public boolean bombardsDry(MarketAPI market) {
+		return (grandFleet || playerCommissioned) && market != null && ThreatGroundFronts.strataTarget(market);
+	}
+
+	// ------------------------------------------------------------------
+	// THE BOMBING RAID (the user, 2026-12-11): a commission with no marines aboard. Fuel to raze
+	// one of its hives outright: it focuses that hive and fights for its orbit. Fuel for none: it
+	// softens the system - bombards wherever no swarm holds the orbit, moves on after
+	// SOFTEN_DAYS_PER_WORLD, never fights the swarms for an orbit - and goes home once the fuel is
+	// spent. One hive: it stays over it. Marines aboard: the siege as before.
+	// ------------------------------------------------------------------
+	/** Days a softening raid bombards one world before it moves on to the next. */
+	public static final float SOFTEN_DAYS_PER_WORLD = 5f;
+	/** Each hive's last bombardment by this expedition (market id -> clock timestamp): the soften rotation goes to the least recent. */
+	protected Map<String, Long> lastBombed;
+
+	/** A commission sent without marines (or with none left aboard): a bombing raid. */
+	public boolean dryRaid() {
+		return playerCommissioned && carriesCargo && marinesAboard() < ThreatIncConfig.frontMinMarines();
+	}
+
+	/** The marines the expedition carries: aboard its live fleets, else its allotment less route damage. */
+	protected float marinesAboard() {
+		if (!anyFleetLive()) return marinesAllotted * (1f - routeDamage());
+		float marines = 0f;
+		for (CampaignFleetAPI fleet : getFleets()) {
+			if (fleet == null || !fleet.isAlive() || fleet.isExpired()) continue;
+			marines += fleet.getCargo().getMarines();
+		}
+		return marines;
+	}
+
+	/** The fuel razing every stratum of the hive costs. */
+	public static float razeCost(MarketAPI market) {
+		return ThreatStrata.of(market) * ThreatGroundFronts.fuelPerStratum();
+	}
+
+	/** The hives of these worlds a bombing raid can work: in the economy, a hive, bombed with or without marines. */
+	protected List<MarketAPI> dryHives(List<MarketAPI> worlds) {
+		List<MarketAPI> hives = new ArrayList<MarketAPI>();
+		if (worlds == null) return hives;
+		for (MarketAPI m : worlds) {
+			if (m == null || !m.isInEconomy() || !ThreatGroundFronts.isHiveTarget(m) || !bombardsDry(m)) continue;
+			hives.add(m);
+		}
+		return hives;
+	}
+
+	/** The cheapest of these hives the ordnance left razes outright, or null - the bombing raid's focus. */
+	public MarketAPI razeableTarget(List<MarketAPI> hives) {
+		MarketAPI best = null;
+		float bestCost = 0f;
+		for (MarketAPI m : hives) {
+			float cost = razeCost(m);
+			if (cost > ordnanceLeft()) continue;
+			if (best == null || cost < bestCost) {
+				best = m;
+				bestCost = cost;
+			}
+		}
+		return best;
+	}
+
+	/** Whether the bombing raid softens these hives: two or more, and fuel to raze none of them. */
+	public boolean softens(List<MarketAPI> hives) {
+		return dryRaid() && hives != null && hives.size() >= 2 && razeableTarget(hives) == null;
+	}
+
+	/** The cheapest raze among these hives, for the logs. */
+	protected static float cheapestRaze(List<MarketAPI> hives) {
+		float min = Float.MAX_VALUE;
+		for (MarketAPI m : hives) min = Math.min(min, razeCost(m));
+		return min == Float.MAX_VALUE ? 0f : min;
+	}
+
+	/** Notes a bombardment of the world now (the soften rotation's order). */
+	protected void noteBombed(MarketAPI market) {
+		if (market == null) return;
+		if (lastBombed == null) lastBombed = new LinkedHashMap<String, Long>();
+		lastBombed.put(market.getId(), Global.getSector().getClock().getTimestamp());
+	}
+
+	/** The daily siege's worlds it is not done with. */
+	protected List<MarketAPI> dailyOpen(SiegeRaidAction action) {
+		List<MarketAPI> open = new ArrayList<MarketAPI>();
+		for (MarketAPI m : dailyWorlds(action)) {
+			if (siegeResolved != null && siegeResolved.contains(m.getId())) continue;
+			open.add(m);
+		}
+		return open;
+	}
+
+	/** The off-screen soften rotation's next hive after {@code w}: no swarm over its orbit, bombarded least recently; null for none. */
+	protected MarketAPI softenNextDaily(List<MarketAPI> hives, MarketAPI w) {
+		String ourId = ourFactionId();
+		MarketAPI best = null;
+		long bestAt = 0L;
+		for (MarketAPI m : hives) {
+			if (m == w || ourId == null) continue;
+			if (livePoints(ThreatGroundFronts.hostileFleetsNear(ourId, m)) > 0f) continue;
+			long at = lastBombedAt(m);
+			if (best == null || at < bestAt) {
+				best = m;
+				bestAt = at;
+			}
+		}
+		return best;
+	}
+
+	/**
+	 * THE SAT BOMB RUN (the user, 2026-12-11: "they should sat bomb the most valuable planet industry wise
+	 * then move to the next to get that 365 disruption timer started"): what a softening raid's sat bomb
+	 * would take offline at the hive - the build cost of each industry ThreatSatBomb disrupts that is not
+	 * already down for more than a month.
+	 */
+	public static float satBombValue(MarketAPI market) {
+		float value = 0f;
+		for (com.fs.starfarer.api.campaign.econ.Industry ind : ThreatSatBomb.targets(market)) {
+			if (ind.getDisruptedDays() > 30f) continue;
+			value += Math.max(1f, ind.getBuildCost());
+		}
+		return value;
+	}
+
+	/** The softening raid's next sat bomb: the hive not yet bombed, orbit free, with the most industry to take offline that a fleet of fp can pay to bomb; null for none. */
+	public MarketAPI satBombTarget(List<MarketAPI> hives, float fp) {
+		if (!ThreatSatBomb.enabled() || fp <= 0f || hives == null) return null;
+		String ourId = ourFactionId();
+		MarketAPI best = null;
+		float bestValue = 0f;
+		for (MarketAPI m : hives) {
+			if (satBombed != null && satBombed.contains(m.getId())) continue;
+			if (ourId != null && ThreatGroundFronts.orbitContestedFor(ourId, m)) continue;
+			float value = satBombValue(m);
+			if (value <= 0f) continue;
+			float price = ThreatSatBomb.price(m, fp);
+			if (price <= 0f || price > ordnanceLeft()) continue;
+			if (best == null || value > bestValue) {
+				best = m;
+				bestValue = value;
+			}
+		}
+		return best;
+	}
+
+	/** The softening raid's sat bomb over the hive by a fleet of fp, paid from the ordnance. True when dropped. */
+	public boolean raidSatBomb(MarketAPI market, float fp, String where) {
+		if (market == null || fp <= 0f || !ThreatGroundFronts.strataTarget(market)) return false;
+		float price = ThreatSatBomb.price(market, fp);
+		if (price <= 0f || (paysOrdnance && ordnance < price)) return false;
+		if (satBombed == null) satBombed = new java.util.HashSet<String>();
+		satBombed.add(market.getId());
+		recordRazing(market.getId(), market.getName(), market.getSize(), false);
+		float[] sat = ThreatSatBomb.drop(market, fp, ourFactionId(), razeReason());
+		if (paysOrdnance) ordnance = Math.max(0f, ordnance - price);
+		noteBombed(market);
+		boolean gone = sat[2] > 0f;
+		if (gone) recordRazing(market.getId(), market.getName(), market.getSize(), true);
+		if (!ThreatGroundFronts.isHiveTarget(market)) markRazed(market.getId());
+		ThreatIncConfig.log("Bombing raid on " + where + ": sat bomb on " + market.getName() + " by " + (int) fp + " FP for "
+				+ (int) price + " fuel, " + (int) sat[1] + " industries disrupted" + (gone ? ", destroyed" : "")
+				+ "; " + (int) ordnanceLeft() + " ordnance left");
+		return true;
+	}
+
+	/** Whether this expedition has bombarded or sat bombed any world. */
+	public boolean bombedAny() {
+		return (lastBombed != null && !lastBombed.isEmpty()) || (satBombed != null && !satBombed.isEmpty());
+	}
+
+	/** Days a bombing raid's fleets ignore every other fleet once they turn for home (notifyActionFinished). */
+	public static final float DRY_HOME_BLINKER_DAYS = 30f;
+
+	/** When this expedition last bombarded the world; 0 for never. */
+	protected long lastBombedAt(MarketAPI market) {
+		if (market == null || lastBombed == null) return 0L;
+		Long at = lastBombed.get(market.getId());
+		return at != null ? at : 0L;
 	}
 
 	public int grandLeg() {
@@ -526,6 +708,26 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		supplies += hold * keep;
 		hold = 0f;
 		holdFull = 0f;
+		// what the ground raids took rides in the holds that came home (groundRaid): fuel to the reserve,
+		// metals sold at the base's price (the user, 2026-12-12) - to the player when the commission is theirs
+		float fuelLoot = lootFuel * poolsHome;
+		float metalsLoot = lootMetals * poolsHome;
+		lootFuel = 0f;
+		lootMetals = 0f;
+		fuel += fuelLoot;
+		if (metalsLoot >= 1f && base != null) {
+			float credits = base.getDemandPrice(Commodities.METALS, metalsLoot, true);
+			if (playerCommissioned && credits > 0f) {
+				Global.getSector().getPlayerFleet().getCargo().getCredits().add(credits);
+				ThreatNotice.titled("Raid Loot Sold").icon(getFaction()).fleetOp(opActor(), base)
+						.line("%s metals sold at %s.", ThreatNotice.hl(Misc.getWithDGS((int) metalsLoot)), ThreatNotice.market(base))
+						.line("Credits: %s.", ThreatNotice.hl(Misc.getDGSCredits(credits)))
+						.send();
+			}
+			ThreatIncConfig.log("Ground raid loot home at " + base.getName() + ": " + (int) fuelLoot + " fuel to the reserve, "
+					+ (int) metalsLoot + " metals sold for " + (int) credits + " credits"
+					+ (playerCommissioned ? " to the player" : " (the faction keeps no credit ledger)"));
+		}
 		if (base != null) {
 			ThreatReserves.deposit(base.getId(), Commodities.MARINES, marines);
 			ThreatReserves.deposit(base.getId(), Commodities.HAND_WEAPONS, armaments);
@@ -1840,6 +2042,23 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 				opad, com.fs.starfarer.api.util.Misc.getHighlightColor(), getNoun());
 	}
 
+	/** A bombing raid's line for the hive: bombarding it, on its way, its orbit held, or not yet. */
+	protected String dryPhase(MarketAPI market) {
+		String id = market.getId();
+		String at = null;
+		boolean arrived = true;
+		if (anyFleetLive() && raidAction instanceof SiegeRaidAction) {
+			at = ((SiegeRaidAction) raidAction).dryWorldId;
+			arrived = ((SiegeRaidAction) raidAction).dryArrived > 0L;
+		} else {
+			at = abstractWorld;
+		}
+		String ourId = ourFactionId();
+		boolean held = ourId != null && ThreatGroundFronts.orbitContestedFor(ourId, market);
+		if (id.equals(at)) return held ? "orbit held" : arrived ? "bombarding" : "moving to bombard";
+		return held ? "orbit held" : "waiting";
+	}
+
 	/** What the expedition is doing to this colony right now. */
 	protected String siegePhase(MarketAPI market) {
 		ThreatGroundFronts.GroundFront front = ThreatGroundFronts.getFront(market.getId());
@@ -1874,9 +2093,17 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 					raidAction instanceof com.fs.starfarer.api.impl.campaign.intel.group.FGRaidAction
 					? ((com.fs.starfarer.api.impl.campaign.intel.group.FGRaidAction) raidAction)
 							.getRaidCount() : null;
+			// a bombing raid spends no passes: each hive shows what is done to it and the strata it has left
+			// (the user, 2026-12-11: "i can see their fuel going down but no passes")
+			boolean dry = dryRaid();
 			for (MarketAPI target : params.raidParams.allowedTargets) {
 				if (target == null) continue;
 				if (ThreatIncData.resolveColonyMarket(target.getId()) == null) continue;
+				if (dry && ThreatGroundFronts.isHiveTarget(target)) {
+					info.addPara(target.getName() + ": %s, %s strata left.", 3f, h, dryPhase(target),
+							Misc.getWithDGS((int) ThreatStrata.of(target)));
+					continue;
+				}
 				// a razing spends no pass until the world is gone
 				if (razes(target)) {
 					info.addPara(target.getName() + ": %s.", 3f, h, siegePhase(target));
@@ -1957,7 +2184,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 				}
 				if (fleet != null) {
 					if (purge.siegePass(fleet, market)) return;
-				} else if (!purge.carriesCargo()
+				} else if (!purge.carriesCargo() || purge.bombardsDry(market)
 						|| purge.abstractTroops(market) >= ThreatIncConfig.frontMinMarines()) {
 					// nothing to land means no siege either (siegePass's rule)
 					purge.abstractSiege(market);
@@ -1965,6 +2192,11 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 					// it: a world not yet ready to land on after the abstract siege
 					// waits here, spending nothing
 					if (purge.waitsInOrbit(market)) return;
+				}
+				// too few marines to hold a landing: a ground raid in its place, and on to the next world
+				if (purge.groundRaidInstead(fleet, market)) {
+					passesSpent(market);
+					return;
 				}
 			}
 			super.performRaid(fleet, market);
@@ -2109,6 +2341,8 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		@Override
 		public boolean canRaid(CampaignFleetAPI fleet, MarketAPI market) {
 			if (!super.canRaid(fleet, market)) return false;
+			// a bombing raid takes its own passes (driveDry): vanilla's raid AI gives it none
+			if (fleet != null && dryDriven) return false;
 			// a real pass asks with its fleet; the stage's bookkeeping asks with null
 			if (fleet != null && ThreatIncConfig.siegeFightsForOrbit() && orbitHeld(market)) {
 				return false;
@@ -2143,10 +2377,243 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 				if (orbitHeld(target)) contested.add(target);
 			}
 			if (intel instanceof ThreatPurgeFGI && ((ThreatPurgeFGI) intel).breaksOff(live)) return;
+			if (intel instanceof ThreatPurgeFGI && driveDry((ThreatPurgeFGI) intel, live)) return;
 			boolean hunt = ThreatIncConfig.siegeFightsForOrbit();
 			for (CampaignFleetAPI fleet : intel.getFleets()) {
 				ThreatFleetOrders.siegeLeash(fleet, contested,
 						ThreatFleetOrders.anchorWorld(fleet, live), hunt, "Siege");
+			}
+			// vanilla's raid AI starts no pass while the player is out of spawn range
+			// (BaseAssignmentAI.canTakeAction), so a spawned expedition the player has left
+			// sat over its worlds doing nothing until its stages ran out (offscreenPasses)
+			if (!com.fs.starfarer.api.impl.campaign.fleets.RouteManager.isPlayerInSpawnRange(p.where.getCenter())) {
+				offscreenPasses(live);
+			}
+		}
+
+		/**
+		 * A bombing raid that bombarded succeeded (the user, 2026-12-11: "theres a new intel saying they are
+		 * defeated ... they clearly arent fucking defeated"): its slices and sat bombs spend no pass, so
+		 * vanilla's count read 0 and the intel "Defeated". Its share: the hives it bombarded of its targets.
+		 */
+		@Override
+		public float getSuccessFraction() {
+			float vanilla = super.getSuccessFraction();
+			if (!(intel instanceof ThreatPurgeFGI)) return vanilla;
+			ThreatPurgeFGI purge = (ThreatPurgeFGI) intel;
+			if (!purge.playerCommissioned || !purge.carriesCargo || !purge.bombedAny()) return vanilla;
+			int bombed = purge.lastBombed != null ? purge.lastBombed.size() : 0;
+			if (purge.satBombed != null) {
+				for (String id : purge.satBombed) {
+					if (purge.lastBombed == null || !purge.lastBombed.containsKey(id)) bombed++;
+				}
+			}
+			float share = (float) Math.max(1, bombed) / Math.max(1, getParams().allowedTargets.size());
+			return Math.max(vanilla, Math.min(1f, share));
+		}
+
+		/** A bombing raid flies its own fleets (driveDry): vanilla's response scripts would pull them back to the stage's world. */
+		@Override
+		protected void orderFleetMovements(List<com.fs.starfarer.api.campaign.SectorEntityToken> targets) {
+			if (dryScriptsCleared && intel instanceof ThreatPurgeFGI && ((ThreatPurgeFGI) intel).dryRaid()) return;
+			super.orderFleetMovements(targets);
+		}
+
+		/** The world a bombing raid's fleets work now (driveDry), and when they reached it (0: not yet). */
+		protected String dryWorldId;
+		protected long dryArrived;
+		/** Vanilla's raid response scripts are gone for this bombing raid: driveDry flies its fleets. */
+		protected boolean dryScriptsCleared;
+		/** Set each frame driveDry flies the fleets: vanilla's raid AI is then given no pass (canRaid). */
+		protected transient boolean dryDriven;
+		/** A bombing raid's fleet took its pass (dryPass): the next comes when this lapses. */
+		public static final String DRY_PASS_KEY = "$threatinc_dryPass";
+		/** The world a bombing raid's fleet last bombarded over (dryPass): a new one starts a fresh slice. */
+		public static final String DRY_OVER_KEY = "$threatinc_dryOver";
+
+		/**
+		 * THE BOMBING RAID, live (the user, 2026-12-11: "the point is to soften up the system. so they should
+		 * keep flying between worlds bombarding and moving on"): a commission with no marines aboard is flown
+		 * here, on screen and off, instead of by vanilla's stages and raid AI. Every fleet goes to one world:
+		 * the hive its fuel razes outright (fighting for that orbit), the only hive, or the softening
+		 * rotation's (softenWorld - no hunting). Each fleet within 2,000 of it, out of battle, bombards about
+		 * once a day while the orbit is free; the fuel spent, the raid action ends and the fleets go home.
+		 * False when this is no bombing raid or it has no hive left to work: the siege as before.
+		 */
+		protected boolean driveDry(ThreatPurgeFGI purge, List<MarketAPI> live) {
+			dryDriven = false;
+			if (!purge.dryRaid()) return false;
+			List<MarketAPI> hives = purge.dryHives(live);
+			if (hives.isEmpty()) return false;
+			dryDriven = true;
+			String where = getParams().where.getName();
+			if (!dryScriptsCleared) {
+				removeAggroMilitaryScripts(false);
+				dryScriptsCleared = true;
+			}
+			if (purge.ordnanceLeft() <= 0f) {
+				ThreatIncConfig.log("Bombing raid on " + where + ": ordnance spent - home");
+				setActionFinished(true);
+				return true;
+			}
+			MarketAPI focus = hives.size() == 1 ? hives.get(0) : purge.razeableTarget(hives);
+			// softening, the sat bombs come first: the hive with the most industry to take offline, then the next
+			MarketAPI sat = focus == null ? purge.satBombTarget(hives, smallestFP()) : null;
+			if (sat != null && !sat.getId().equals(dryWorldId)) {
+				ThreatIncConfig.log("Bombing raid on " + where + ": sat bomb run to " + sat.getName() + " ("
+						+ ThreatSatBomb.targetNames(sat) + "; " + (int) purge.ordnanceLeft() + " ordnance)");
+				dryWorldId = sat.getId();
+				dryArrived = 0L;
+			}
+			MarketAPI world = focus != null ? focus : sat != null ? sat : softenWorld(purge, hives);
+			if (world == null || world.getPrimaryEntity() == null) return true;
+			if (focus != null && !world.getId().equals(dryWorldId)) {
+				ThreatIncConfig.log("Bombing raid on " + where + ": focuses " + world.getName() + " ("
+						+ (hives.size() == 1 ? "the only hive" : (int) ThreatPurgeFGI.razeCost(world) + " fuel razes it") + ", "
+						+ (int) purge.ordnanceLeft() + " ordnance)");
+				dryWorldId = world.getId();
+				dryArrived = 0L;
+			}
+			boolean held = orbitHeld(world);
+			boolean hunt = focus != null && ThreatIncConfig.siegeFightsForOrbit();
+			List<MarketAPI> contested = new ArrayList<MarketAPI>();
+			if (hunt && held) contested.add(world);
+			SectorEntityToken planet = world.getPrimaryEntity();
+			boolean near = false;
+			for (CampaignFleetAPI fleet : new ArrayList<CampaignFleetAPI>(intel.getFleets())) {
+				if (fleet == null || !fleet.isAlive() || fleet.isExpired()) continue;
+				orderOver(fleet, world, focus != null);
+				ThreatFleetOrders.siegeLeash(fleet, contested, world, hunt, "Bombing raid");
+				if (fleet.getContainingLocation() == planet.getContainingLocation()
+						&& Misc.getDistance(fleet, planet) <= 2000f) near = true;
+				// the sat bomb's fuel is not spent on slices over its hive while the run waits for a bomber
+				if (sat == null) dryPass(fleet, world, held);
+			}
+			if (near && dryArrived == 0L) dryArrived = Global.getSector().getClock().getTimestamp();
+			// the smallest fleet over the hive drops it: the same 365 days of disruption at the least fuel
+			if (sat != null && !held) {
+				CampaignFleetAPI bomber = null;
+				for (CampaignFleetAPI fleet : intel.getFleets()) {
+					if (fleet == null || !fleet.isAlive() || fleet.isExpired() || fleet.getBattle() != null) continue;
+					if (fleet.getContainingLocation() != planet.getContainingLocation()
+							|| Misc.getDistance(fleet, planet) > 2000f) continue;
+					if (bomber == null || fleet.getFleetPoints() < bomber.getFleetPoints()) bomber = fleet;
+				}
+				if (bomber != null) purge.raidSatBomb(sat, bomber.getFleetPoints(), where);
+			}
+			return true;
+		}
+
+		/** The fleet points of the expedition's smallest live fleet: the cheapest sat bomb it can drop. */
+		protected float smallestFP() {
+			float min = 0f;
+			for (CampaignFleetAPI fleet : intel.getFleets()) {
+				if (fleet == null || !fleet.isAlive() || fleet.isExpired()) continue;
+				float fp = fleet.getFleetPoints();
+				if (min <= 0f || fp < min) min = fp;
+			}
+			return min;
+		}
+
+		/**
+		 * The softening rotation's world: the one it is over until SOFTEN_DAYS_PER_WORLD have passed there or a
+		 * swarm holds its orbit; then the hive with a free orbit bombarded least recently (nearest first among
+		 * equals). Every orbit held: it stays where it is rather than fight for one.
+		 */
+		protected MarketAPI softenWorld(ThreatPurgeFGI purge, List<MarketAPI> hives) {
+			MarketAPI cur = null;
+			for (MarketAPI m : hives) {
+				if (m.getId().equals(dryWorldId)) cur = m;
+			}
+			boolean dwelt = cur != null && dryArrived > 0L
+					&& Global.getSector().getClock().getElapsedDaysSince(dryArrived) >= SOFTEN_DAYS_PER_WORLD;
+			boolean curHeld = cur != null && orbitHeld(cur);
+			if (cur != null && !dwelt && !curHeld) return cur;
+			SectorEntityToken from = cur != null ? cur.getPrimaryEntity() : null;
+			if (from == null && !intel.getFleets().isEmpty()) from = intel.getFleets().get(0);
+			MarketAPI best = null;
+			long bestAt = 0L;
+			float bestDist = 0f;
+			for (MarketAPI m : hives) {
+				if (m == cur || orbitHeld(m)) continue;
+				long at = purge.lastBombedAt(m);
+				float dist = from != null && from.getContainingLocation() == m.getContainingLocation()
+						? Misc.getDistance(from, m.getPrimaryEntity()) : Float.MAX_VALUE;
+				if (best == null || at < bestAt || (at == bestAt && dist < bestDist)) {
+					best = m;
+					bestAt = at;
+					bestDist = dist;
+				}
+			}
+			if (best == null) {
+				if (cur != null) return cur;
+				best = hives.get(0);
+			}
+			if (best != cur) {
+				ThreatIncConfig.log("Bombing raid on " + getParams().where.getName() + ": softening, "
+						+ (cur != null ? cur.getName() + " (" + (curHeld ? "orbit held" : "done") + ") -> " : "")
+						+ best.getName() + "; " + (int) purge.ordnanceLeft() + " ordnance, the cheapest razing "
+						+ (int) ThreatPurgeFGI.cheapestRaze(hives));
+				dryWorldId = best.getId();
+				dryArrived = 0L;
+			}
+			return best;
+		}
+
+		/** Sends the fleet over the bombing raid's world unless it is already bound there or fighting. */
+		protected void orderOver(CampaignFleetAPI fleet, MarketAPI world, boolean focus) {
+			if (fleet.getBattle() != null) return;
+			SectorEntityToken planet = world.getPrimaryEntity();
+			com.fs.starfarer.api.campaign.ai.FleetAssignmentDataAPI curr = fleet.getCurrentAssignment();
+			if (curr != null && curr.getTarget() == planet) return;
+			fleet.clearAssignments();
+			fleet.addAssignment(com.fs.starfarer.api.campaign.FleetAssignment.GO_TO_LOCATION, planet, 60f,
+					"moving to bombard " + world.getName());
+			fleet.addAssignment(focus ? com.fs.starfarer.api.campaign.FleetAssignment.ORBIT_AGGRESSIVE
+					: com.fs.starfarer.api.campaign.FleetAssignment.ORBIT_PASSIVE, planet, 1000f,
+					"bombarding " + world.getName());
+		}
+
+		/** One fleet's bombing pass over the world: within 2,000, out of battle, the orbit free, about once a day. */
+		protected void dryPass(CampaignFleetAPI fleet, MarketAPI world, boolean held) {
+			if (held || fleet.getBattle() != null) return;
+			SectorEntityToken planet = world.getPrimaryEntity();
+			if (fleet.getContainingLocation() != planet.getContainingLocation()) return;
+			if (Misc.getDistance(fleet, planet) > 2000f) return;
+			com.fs.starfarer.api.campaign.rules.MemoryAPI mem = fleet.getMemoryWithoutUpdate();
+			if (mem.getBoolean(DRY_PASS_KEY)) return;
+			if (!super.canRaid(fleet, world)) return;
+			mem.set(DRY_PASS_KEY, true, 1f);
+			// a new world's first slice is half a day, not the days flown to it (siegeSliceDays)
+			if (!world.getId().equals(mem.getString(DRY_OVER_KEY))) {
+				mem.set(DRY_OVER_KEY, world.getId());
+				mem.set(ThreatGroundFronts.SIEGE_LAST_KEY, Global.getSector().getClock().getTimestamp());
+			}
+			performRaid(fleet, world);
+		}
+
+		/** A live fleet took its off-screen pass (offscreenPasses): the next comes when this lapses. */
+		public static final String OFFSCREEN_PASS_KEY = "$threatinc_offscreenPass";
+
+		/**
+		 * OFF-SCREEN PASSES (the user, 2026-12-11, a commissioned purge's live fleets aborted at 28 percent
+		 * with 0 passes and every ton of ordnance unburned: "when im not in the system and its resolved off
+		 * screen they literally do nothing at all"). Out of spawn range each live fleet within vanilla's raid
+		 * reach (2,000) of its world, out of battle, takes the pass vanilla would have given it, about once a
+		 * day - canRaid and performRaid as in range, so a held orbit still stops it and a slice spends none.
+		 */
+		protected void offscreenPasses(List<MarketAPI> live) {
+			for (CampaignFleetAPI fleet : new ArrayList<CampaignFleetAPI>(intel.getFleets())) {
+				if (fleet == null || !fleet.isAlive() || fleet.isExpired() || fleet.getBattle() != null) continue;
+				com.fs.starfarer.api.campaign.rules.MemoryAPI mem = fleet.getMemoryWithoutUpdate();
+				if (mem.getBoolean(OFFSCREEN_PASS_KEY)) continue;
+				MarketAPI world = ThreatFleetOrders.anchorWorld(fleet, live);
+				if (world == null || world.getPrimaryEntity() == null) continue;
+				if (fleet.getContainingLocation() != world.getContainingLocation()) continue;
+				if (Misc.getDistance(fleet, world.getPrimaryEntity()) > 2000f) continue;
+				if (!canRaid(fleet, world)) continue;
+				mem.set(OFFSCREEN_PASS_KEY, true, 1f);
+				performRaid(fleet, world);
 			}
 		}
 	}
@@ -2371,7 +2838,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		// nothing aboard to land, every pass is a slice of bombardment, unspent, while the ordnance lasts and
 		// the hive stands - its fleets never leave for Defend (stayOnDefend); dry, the pass goes ahead and the
 		// stage runs out, and ThreatGrandFleets.legDone takes the fleets on
-		if (grandFleet && ThreatGroundFronts.strataTarget(market) && troops < ThreatIncConfig.frontMinMarines()
+		if (bombardsDry(market) && troops < ThreatIncConfig.frontMinMarines()
 				&& (front == null || ourId.equals(ThreatGroundFronts.ownerOf(front)))) {
 			if (ThreatGroundFronts.orbitContestedFor(ourId, market)) {
 				ThreatIncConfig.log("Siege of " + market.getName() + ": the orbit is contested");
@@ -2444,6 +2911,190 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		return true;
 	}
 
+	// ---- the ground raid (docs/hive-supply-lines.md 5) ----
+
+	/** Hives this expedition has ground-raided (market ids). */
+	protected java.util.Set<String> groundRaided;
+	/** Fuel and metals its ground raids took: aboard until the fleets are home (refundOnReturn). */
+	protected float lootFuel;
+	protected float lootMetals;
+
+	/**
+	 * THE GROUND RAID (the user, 2026-12-12: "have fleets carry out actual raids rather than sieges if
+	 * they don't have enough marines to effectively siege a world"): at the landing gate - orbit has done
+	 * what it can, the pass would land - marines that could not hold the landing as the world stands
+	 * (ThreatGroundFronts.readyToLand with orbit still to give) raid the surface instead. True when the
+	 * pass is spent that way: the raid ran, or this faction raided the world in vanilla's last 30 days.
+	 * Never a grand fleet, never onto a front.
+	 */
+	protected boolean groundRaidInstead(CampaignFleetAPI fleet, MarketAPI market) {
+		if (!ThreatIncConfig.groundRaidsEnabled() || !ThreatIncConfig.frontsEnabled()) return false;
+		if (market == null || !carriesCargo || grandFleet || !ThreatGroundFronts.strataTarget(market)) return false;
+		if (ThreatGroundFronts.getFront(market.getId()) != null) return false;
+		String ourId = ourFactionId();
+		if (ourId == null) return false;
+		float troops = fleet != null ? combinedRaidStr(market, MarketCMD.getRaidStr(fleet)) : abstractTroops(market);
+		if (troops < ThreatIncConfig.frontMinMarines()) return false;
+		if (ThreatGroundFronts.readyToLand(market, troops, ourId, false)) return false;
+		if ((groundRaided != null && groundRaided.contains(market.getId()))
+				|| Misc.flagHasReason(market.getMemoryWithoutUpdate(), MemFlags.RECENTLY_RAIDED, ourId)) {
+			ThreatIncConfig.log("Ground raid on " + market.getName() + " skipped: raided in the last 30 days");
+			return true;
+		}
+		groundRaid(market, troops);
+		return true;
+	}
+
+	/**
+	 * The raid, by vanilla's rules (MarketCMD, impl.campaign.graid): effectiveness = marines / (marines +
+	 * the world's ground defence), a marine token per 10% of it, dealt one at a time over the objectives
+	 * in order - the port, the world's Refining or Fuel Production (both need 25%), then metals and fuel
+	 * for valuables (5%). A disruption is vanilla's days (DisruptIndustryRaidObjectivePluginImpl); the
+	 * valuables are vanilla's quantity and its 120-day "Recent raid" shortage
+	 * (CommodityGroundRaidObjectivePluginImpl.performRaid). Marines are lost by vanilla's danger, hazard
+	 * and effectiveness terms and the hive's multiplier (IncursionManager.modifyMarineLossesStatPreRaid).
+	 */
+	protected void groundRaid(MarketAPI market, float troops) {
+		String ourId = ourFactionId();
+		if (groundRaided == null) groundRaided = new java.util.HashSet<String>();
+		groundRaided.add(market.getId());
+		float re = Math.round(MarketCMD.getRaidEffectiveness(market, troops) * 100f) / 100f;
+		if (re < MarketCMD.VALUABLES_THRESHOLD) {
+			ThreatIncConfig.log("Ground raid on " + market.getName() + ": " + (int) troops + " marines are "
+					+ Math.round(re * 100f) + "% effective, nothing can be taken");
+			return;
+		}
+		int tokens = Math.max(MarketCMD.MIN_MARINE_TOKENS, Math.min(MarketCMD.MAX_MARINE_TOKENS,
+				Math.round(re / MarketCMD.RE_PER_MARINE_TOKEN)));
+		List<com.fs.starfarer.api.impl.campaign.graid.GroundRaidObjectivePlugin> objectives =
+				new ArrayList<com.fs.starfarer.api.impl.campaign.graid.GroundRaidObjectivePlugin>();
+		if (re >= MarketCMD.DISRUPTION_THRESHOLD) {
+			Industry port = ThreatColonyManager.getPort(market);
+			if (port != null && port.canBeDisrupted()) {
+				objectives.add(new com.fs.starfarer.api.impl.campaign.graid.DisruptIndustryRaidObjectivePluginImpl(market, port));
+			}
+			for (String id : new String[] { Industries.REFINING, Industries.FUELPROD }) {
+				Industry ind = market.getIndustry(id);
+				if (ind != null && ind.canBeDisrupted() && !(ind.isBuilding() && !ind.isUpgrading())) {
+					objectives.add(new com.fs.starfarer.api.impl.campaign.graid.DisruptIndustryRaidObjectivePluginImpl(market, ind));
+					break;
+				}
+			}
+		}
+		for (String id : new String[] { Commodities.METALS, Commodities.FUEL }) {
+			CommodityOnMarketAPI com = market.getCommodityData(id);
+			if (com != null && com.getAvailable() > 0) {
+				objectives.add(new com.fs.starfarer.api.impl.campaign.graid.CommodityGroundRaidObjectivePluginImpl(market, id));
+			}
+		}
+		if (objectives.isEmpty()) {
+			ThreatIncConfig.log("Ground raid on " + market.getName() + ": nothing to raid");
+			return;
+		}
+		for (int i = 0; i < tokens; i++) {
+			com.fs.starfarer.api.impl.campaign.graid.GroundRaidObjectivePlugin o = objectives.get(i % objectives.size());
+			o.setMarinesAssigned(o.getMarinesAssigned() + 1);
+		}
+		// vanilla's loot multiplier: the effectiveness left over past the last whole token (MarketCMD.performRaid)
+		float leftover = re < MarketCMD.RE_PER_MARINE_TOKEN ? 0f
+				: ((Math.round(re * 100f) % Math.round(MarketCMD.RE_PER_MARINE_TOKEN * 100f)) / 100f);
+		float lootMult = 1f + leftover / Math.max(MarketCMD.RE_PER_MARINE_TOKEN, re);
+		java.util.Random random = new java.util.Random();
+		com.fs.starfarer.api.campaign.CargoAPI loot = Global.getFactory().createCargo(true);
+		StringBuilder disrupted = new StringBuilder();
+		float danger = 0f, assigned = 0f;
+		List<com.fs.starfarer.api.impl.campaign.graid.GroundRaidObjectivePlugin> used =
+				new ArrayList<com.fs.starfarer.api.impl.campaign.graid.GroundRaidObjectivePlugin>();
+		for (com.fs.starfarer.api.impl.campaign.graid.GroundRaidObjectivePlugin o : objectives) {
+			int n = o.getMarinesAssigned();
+			if (n <= 0) continue;
+			used.add(o);
+			danger += o.getDangerLevel().marineLossesMult * n;
+			assigned += n;
+			if (o instanceof com.fs.starfarer.api.impl.campaign.graid.DisruptIndustryRaidObjectivePluginImpl) {
+				// its performRaid writes to the raid dialog; the days are its own rule
+				com.fs.starfarer.api.impl.campaign.graid.DisruptIndustryRaidObjectivePluginImpl d =
+						(com.fs.starfarer.api.impl.campaign.graid.DisruptIndustryRaidObjectivePluginImpl) o;
+				Industry ind = d.getSource();
+				float dur = d.getBaseDisruptDuration(n) * lootMult * StarSystemGenerator.getNormalRandom(random, 1f, 1.1f);
+				if (dur < 2f) dur = 2f;
+				ind.setDisrupted(ind.getDisruptedDays() + dur);
+				if (disrupted.length() > 0) disrupted.append(", ");
+				disrupted.append(ind.getCurrentName()).append(" ").append(Math.round(dur)).append(" d");
+			} else {
+				o.performRaid(loot, random, lootMult, null);
+			}
+		}
+		float metals = loot.getCommodityQuantity(Commodities.METALS);
+		float fuel = loot.getCommodityQuantity(Commodities.FUEL);
+		lootMetals += metals;
+		lootFuel += fuel;
+		// the marines it cost: vanilla's terms (MarketCMD.getMarineLossesStat) and the hive's own
+		com.fs.starfarer.api.combat.MutableStat loss = new com.fs.starfarer.api.combat.MutableStat(1f);
+		loss.modifyMultAlways("danger", danger / Math.max(1f, assigned), "Danger level of objectives");
+		loss.modifyMult("hazard", market.getHazardValue(), "Colony hazard rating");
+		if (re > MarketCMD.MIN_RE_TO_REDUCE_MARINE_LOSSES) {
+			float extra = (re - MarketCMD.MIN_RE_TO_REDUCE_MARINE_LOSSES) / (1f - MarketCMD.MIN_RE_TO_REDUCE_MARINE_LOSSES);
+			loss.modifyMultAlways("reMult", MarketCMD.MAX_MARINE_LOSS_REDUCTION_MULT
+					+ (1f - MarketCMD.MAX_MARINE_LOSS_REDUCTION_MULT) * (1f - extra), "High raid effectiveness");
+		} else if (re < MarketCMD.RE_PER_MARINE_TOKEN) {
+			loss.modifyMultAlways("reMult", 1f + (MarketCMD.RE_PER_MARINE_TOKEN - re) / MarketCMD.RE_PER_MARINE_TOKEN,
+					"Low raid effectiveness");
+		}
+		com.fs.starfarer.api.campaign.listeners.ListenerUtil.modifyMarineLossesStatPreRaid(market, used, loss);
+		float lossShare = Math.max(0f, Math.min(MarketCMD.MAX_MARINE_LOSSES, loss.getModifiedValue()));
+		int lost = loseMarines(market, lossShare);
+		// vanilla's marks of a raid: the 30-day flag, the timestamp, the defenders' preparedness
+		MarketCMD.applyDefenderIncreaseFromRaid(market);
+		Misc.setFlagWithReason(market.getMemoryWithoutUpdate(), MemFlags.RECENTLY_RAIDED, ourId, true, 30f);
+		Misc.setRaidedTimestamp(market);
+		market.reapplyIndustries();
+		ThreatColonyManager.applyHiveAccessibility(market);
+		SiegeActionRecord rec = new SiegeActionRecord();
+		rec.marketId = market.getId();
+		rec.marketName = market.getName();
+		rec.sizeBefore = market.getSize();
+		rec.timestamp = Global.getSector().getClock().getTimestamp();
+		rec.action = "Ground raid";
+		rec.targets = (disrupted.length() > 0 ? disrupted + " disrupted" : "nothing disrupted")
+				+ (metals + fuel > 0f ? "; " + (int) metals + " metals, " + (int) fuel + " fuel taken" : "");
+		rec.success = true;
+		siegeActions.add(rec);
+		ThreatNotice notice = ThreatNotice.titled("Ground Raid").icon(getFaction()).fleetOp(opActor(), market)
+				.line("%s marines raid %s.", ThreatNotice.faction(getFaction()), ThreatNotice.market(market));
+		if (disrupted.length() > 0) notice.line("Disrupted: %s.", ThreatNotice.hl(disrupted.toString()));
+		if (metals + fuel > 0f) {
+			notice.line("Taken: %s metals, %s fuel.", ThreatNotice.hl(Misc.getWithDGS((int) metals)),
+					ThreatNotice.hl(Misc.getWithDGS((int) fuel)));
+		}
+		notice.line("Marines lost: %s.", ThreatNotice.hl(Misc.getWithDGS(lost)));
+		notice.send();
+		ThreatIncConfig.log("Ground raid on " + market.getName() + " (" + ourId + "): " + (int) troops + " marines, "
+				+ Math.round(re * 100f) + "% effective, " + tokens + " tokens; "
+				+ (disrupted.length() > 0 ? "disrupted " + disrupted : "nothing disrupted") + "; took " + (int) metals
+				+ " metals, " + (int) fuel + " fuel; lost " + lost + " marines (" + Math.round(lossShare * 100f) + "%)");
+	}
+
+	/** Takes a share of the marines the expedition has at the world: out of its live fleets' holds there, else off its allotment. Returns the number lost. */
+	protected int loseMarines(MarketAPI market, float share) {
+		if (share <= 0f) return 0;
+		if (!anyFleetLive()) {
+			float before = marinesAllotted;
+			marinesAllotted *= (1f - share);
+			return Math.round((before - marinesAllotted) * (1f - routeDamage()));
+		}
+		int lost = 0;
+		for (CampaignFleetAPI fleet : getFleets()) {
+			if (fleet == null || !fleet.isAlive() || fleet.isExpired()) continue;
+			if (market.getContainingLocation() != null && fleet.getContainingLocation() != market.getContainingLocation()) continue;
+			int n = Math.round(fleet.getCargo().getMarines() * share);
+			if (n <= 0) continue;
+			fleet.getCargo().removeMarines(n);
+			lost += n;
+		}
+		return lost;
+	}
+
 	/** One live slice of the orbital siege by this fleet: a day's ordnance for every day since its last pass, the batteries' answer taken off the fleet. Always true (the pass is not spent). */
 	protected boolean liveSlice(CampaignFleetAPI fleet, MarketAPI market) {
 		String ourId = getFaction() != null ? getFaction().getId() : null;
@@ -2457,6 +3108,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		// expedition carries: short of it, the slice is as long as it buys
 		float days = burnOrdnance(market, fp, ThreatGroundFronts.siegeSliceDays(fleet));
 		boolean hive = ThreatGroundFronts.strataTarget(market);
+		noteBombed(market);
 		ThreatGroundFronts.BombardDay est = ThreatGroundFronts.bombardDay(fp, market, false);
 		float loss = ThreatGroundFronts.siegeSlice(fp, ThreatGroundFronts.orbitPoints(ourId, market, fp), market,
 				days, true, true, -1f, "Orbital bombardment", ourId);
@@ -2966,6 +3618,11 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 			siegeResolved.add(abstractWorld);
 			resetWorld();
 		}
+		// a bombing raid with the fuel to raze one hive outright takes that hive first (driveDry's focus)
+		if (dryRaid()) {
+			MarketAPI focus = razeableTarget(dryHives(dailyOpen(action)));
+			if (focus != null) worlds.add(0, focus);
+		}
 		for (MarketAPI market : worlds) {
 			if (siegeResolved.contains(market.getId())) continue;
 			if (!ThreatGroundFronts.isHiveTarget(market)) {
@@ -3002,7 +3659,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		boolean razing = razes(w);
 		boolean front = ThreatGroundFronts.getFront(w.getId()) != null;
 		// a grand fleet stays over a hive until its strata are gone (the user, 2026-10-26): with or without marines
-		boolean stays = grandFleet && ThreatGroundFronts.strataTarget(w);
+		boolean stays = bombardsDry(w);
 		// nothing aboard to land: no siege of it (siegePass's rule), the passes stand down
 		if (!razing && !front && !stays && carriesCargo && abstractTroops(w) < ThreatIncConfig.frontMinMarines()) {
 			endWorld(action, w, "nothing to land", true);
@@ -3024,6 +3681,49 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		ThreatPosture.rally(w, ours + friendsNear(w));
 		hostile = ThreatPosture.defenders(w, hostile, seenComing);
 		float enemy = livePoints(hostile);
+		// THE BOMBING RAID off-screen (SiegeRaidAction.driveDry's rule): softening, it bombards no orbit a swarm
+		// holds and moves on after SOFTEN_DAYS_PER_WORLD days bombarded; every orbit held, it waits, never fights
+		if (stays && dryRaid()) {
+			List<MarketAPI> hives = dryHives(dailyOpen(action));
+			// the sat bomb run first (raidSatBomb): to the hive with the most industry to take offline, drop, on
+			MarketAPI sat = softens(hives) ? satBombTarget(hives, abstractAllotment()) : null;
+			if (sat != null) {
+				if (sat != w) {
+					ThreatIncConfig.log("Bombing raid on " + whereName(action) + ": sat bomb run, " + w.getName() + " -> "
+							+ sat.getName() + " (" + ThreatSatBomb.targetNames(sat) + "; " + (int) ordnanceLeft() + " ordnance)");
+					abstractWorld = sat.getId();
+					abstractWorldDays = 0;
+					abstractWorldFP = abstractAllotment();
+					abstractWorldFights = 0;
+					abstractWorldWaits = 0;
+					return true;
+				}
+				if (enemy <= 0f && raidSatBomb(w, abstractAllotment(), whereName(action))) {
+					abstractWorldDays++;
+					return true;
+				}
+			}
+			if (softens(hives) && (enemy > 0f || abstractWorldDays >= SOFTEN_DAYS_PER_WORLD)) {
+				MarketAPI next = softenNextDaily(hives, w);
+				if (next != null) {
+					ThreatIncConfig.log("Bombing raid on " + whereName(action) + ": softening, " + w.getName() + " ("
+							+ (enemy > 0f ? (int) enemy + " FP hold the orbit" : abstractWorldDays + " d bombarded") + ") -> "
+							+ next.getName() + "; " + (int) ordnanceLeft() + " ordnance, the cheapest razing "
+							+ (int) cheapestRaze(hives));
+					abstractWorld = next.getId();
+					abstractWorldDays = 0;
+					abstractWorldFP = abstractAllotment();
+					abstractWorldFights = 0;
+					abstractWorldWaits = 0;
+					return true;
+				}
+				if (enemy > 0f) {
+					ThreatIncConfig.logQuiet(dailyKey(w), "Bombing raid on " + whereName(action)
+							+ ": every orbit held, waits over " + w.getName() + " (" + (int) enemy + " FP)");
+					return true;
+				}
+			}
+		}
 		// go home outmatched, as the live commander does (breaksOff); a front down holds it
 		float ratio = ThreatIncConfig.siegeBreakOffRatio();
 		if (ratio > 0f && !playerCommissioned && !faction.isPlayerFaction()
@@ -3093,7 +3793,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 			return true;
 		}
 		String why;
-		if (!stays && worldDaysUp()) {
+		if ((!stays || !grandFleet) && worldDaysUp()) { // a commission keeps its Days term; a grand fleet stays till the hive is gone
 			why = "days";
 		} else if (ThreatGroundFronts.gunsWouldBreak(w, fp, abstractFull(), frac)) {
 			why = "guns";
@@ -3105,6 +3805,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 				if (fp > 0f && out[0] < fp) addRouteLoss(1f - out[0] / fp);
 				if (paysOrdnance) ordnance = Math.max(0f, out[1]);
 				abstractWorldDays++;
+				noteBombed(w);
 				ThreatIncConfig.logQuiet(dailyKey(w), "Daily siege of " + w.getName() + ", day " + abstractWorldDays
 						+ ": bombarded, " + (int) fp + " -> " + (int) abstractAllotment() + " FP"
 						+ (paysOrdnance ? ", " + (int) ordnance + " ordnance left" : ""));
@@ -3476,6 +4177,22 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		super.notifyActionFinished(action);
 		// a grand fleet's leg is done when its action is, razed or not (gf4: a target dead before arrival left vanilla's
 		// success at 0, "failed", and the leg sailed home credited nothing instead of hopping)
+		// a bombing raid done is a bombing raid going home (the user, 2026-12-11, its fleets still chasing Defense
+		// Swarms after the fuel was spent: "they were there to bomb and leave"): vanilla's trip home takes the
+		// blinkers off every fleet in a system where one is fighting, so they go home blind to other fleets
+		if (action != null && action == raidAction && playerCommissioned && carriesCargo
+				&& marinesAboard() < ThreatIncConfig.frontMinMarines()) {
+			for (CampaignFleetAPI fleet : getFleets()) {
+				if (fleet == null || !fleet.isAlive()) continue;
+				com.fs.starfarer.api.campaign.rules.MemoryAPI mem = fleet.getMemoryWithoutUpdate();
+				mem.unset(MemFlags.MEMORY_KEY_MAKE_AGGRESSIVE);
+				mem.unset(MemFlags.MEMORY_KEY_ALLOW_LONG_PURSUIT);
+				mem.set(MemFlags.FLEET_IGNORES_OTHER_FLEETS, true, DRY_HOME_BLINKER_DAYS);
+				mem.set(MemFlags.MEMORY_KEY_FLEET_DO_NOT_GET_SIDETRACKED, true, DRY_HOME_BLINKER_DAYS);
+			}
+			ThreatIncConfig.log("Bombing raid done: " + getFleets().size() + " fleet(s) home, "
+					+ (bombedAny() ? "succeeded" : "nothing bombarded"));
+		}
 		if (action != null && action == raidAction && !isAborted() && (grandFleet || !isFailed())) {
 			postSiegeReport();
 			// a grand fleet done with its system sails on to the next (ThreatGrandFleets.legDone) or home

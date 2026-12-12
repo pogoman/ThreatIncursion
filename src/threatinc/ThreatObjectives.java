@@ -30,12 +30,27 @@ public class ThreatObjectives {
 		float mass = massSeen(e);
 		// no "Remark:" label (the user, 2026-10-30 17:00); the age at the end, "(25d)", in place of the Age column (17:50)
 		String age = ageText(e);
-		return "Worlds: " + e.markets.size() + ", Mass: " + (mass >= 0f ? n(mass) : "?") + ", " + remark(e)
+		// the system's top undisrupted producer always shows, the state beside it (the user, 2026-12-11: "this should
+		// always show the most important industry in the system. undisrupted ... now that we took our fuel
+		// production it should list the next highest value target")
+		String target = bestMade(e);
+		String state = state(e);
+		String note = target != null && state != null ? target + ", " + state
+				: target != null ? target : state != null ? state : "-";
+		return "Worlds: " + e.markets.size() + ", Mass: " + (mass >= 0f ? n(mass) : "?") + ", " + note
 				+ (age != null ? " (" + age + ")" : "");
 	}
 
-	/** The one remark, the most important first. */
+	/** The one remark, the most important first: the state, else the top undisrupted producer, else "-". */
 	public static String remark(ThreatWarBoard.Entry e) {
+		String state = state(e);
+		if (state != null) return state;
+		String best = bestMade(e);
+		return best != null ? best : "-";
+	}
+
+	/** The system's state as last seen, the most important first: Scout lost, Never scouted, Strike staging, Starving, Feeding; null for none. */
+	public static String state(ThreatWarBoard.Entry e) {
 		float lost = ThreatIntel.lostDay(Factions.PLAYER, e.systemId);
 		float seenDay = e.seen != null ? e.seen.day : -1f;
 		if (lost >= 0f && lost > seenDay) return "Scout lost";
@@ -51,10 +66,8 @@ public class ThreatObjectives {
 		}
 		if (staging) return "Strike staging";
 		if (starving) return "Starving";
-		String best = bestMade(e);
-		if (best != null) return best;
 		if (feeding) return "Feeding";
-		return "-";
+		return null;
 	}
 
 	/** The cell's colour: a lost party in the loss colour, a strike staging in the Threat's, nothing known grey, else the highlight. */
@@ -130,7 +143,11 @@ public class ThreatObjectives {
 		return any ? mass : -1f;
 	}
 
-	/** "Size 8 Fuel Production": the largest producer the report saw in the system (fuel before metals before ore at a size); null with none. */
+	/**
+	 * "Size 8 Fuel Production": the largest producer the report saw in the system that is not disrupted now (fuel
+	 * before metals before ore at a size) - the next target for a sat bomb; null with none. Disruption is read
+	 * off the world as it stands: the player's own bombs did it, and a hive's disruption is not in a report.
+	 */
 	protected static String bestMade(ThreatWarBoard.Entry e) {
 		String bestInd = null;
 		int bestSize = -1, bestRank = 0;
@@ -139,6 +156,8 @@ public class ThreatObjectives {
 			if (s == null) continue;
 			int size = s.worldSize(m.getId());
 			for (String ind : s.worldMade(m.getId())) {
+				com.fs.starfarer.api.campaign.econ.Industry live = m.getIndustry(ind);
+				if (live != null && live.isDisrupted()) continue;
 				int rank = Industries.FUELPROD.equals(ind) ? 3 : Industries.REFINING.equals(ind) ? 2 : 1;
 				if (size > bestSize || (size == bestSize && rank > bestRank)) {
 					bestSize = size;

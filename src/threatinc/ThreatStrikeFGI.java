@@ -1024,6 +1024,7 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 			com.fs.starfarer.api.campaign.econ.Industry ind = Misc.getStationIndustry(w);
 			if (ind != null) com.fs.starfarer.api.impl.campaign.econ.impl.OrbitalStation.disrupt(ind);
 			abstractWorldDays++;
+			noteAction("station:" + w.getId(), "Beat the station over " + w.getName() + "; it is down for repairs.");
 			ThreatIncConfig.log("Daily strike at " + w.getName() + ", day " + abstractWorldDays + ": the station is beaten ("
 					+ (int) stationFP + " FP against " + (int) dailyStrength() + ") - down for repairs, the landing follows");
 			return true;
@@ -1266,6 +1267,7 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 					+ " (strength " + (int) str + " vs " + (int) def + " left after the fight)");
 		}
 		effectivePasses++;
+		noteAction("base:" + market.getId(), "Destroyed the base at " + market.getName() + ".");
 		ThreatFrontlines.stationDestroyed(market, "a Threat strike");
 	}
 
@@ -1350,6 +1352,9 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 		}
 		commitLanding(market, troops);
 		effectivePasses++;
+		Float landedHere = landedAt.get(market.getId());
+		noteAction("land:" + market.getId(), "Landed " + Misc.getWithDGS(Math.round(landedHere != null ? landedHere : troops))
+				+ " troops on " + market.getName() + ".");
 		ThreatIncConfig.log("Strike pass (" + (front == null ? "landing" : "reinforce") + ") vs "
 				+ market.getName() + ": " + troops + " troops, " + (int) supply + " armaments; "
 				+ (int) troopsAboard + " still aboard");
@@ -1588,11 +1593,71 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 		if (ThreatSwarmDefend.attach(fleet, market, Factions.THREAT,
 				getParams() != null ? getParams().source : null) == null) {
 			giveReturnAssignments(fleet); // out of the group and refused: home, not adrift
+		} else {
+			noteGuard(market, 1, fleet.getFleetPoints());
 		}
 	}
 
 	/** Worlds an unspawned strike has left a guard over (guardUnspawned): one each. */
 	protected Set<String> guarded;
+
+	// ------------------------------------------------------------------
+	// THE STRIKE'S ACTIONS (the user, 2026-12-11, on a "Threat strike - Successful ... withdrawing" that had
+	// landed 300 troops on Agiel and left 11 fleets over it: "would be good to see threat actions")
+	// ------------------------------------------------------------------
+	/** What the strike has done, in order, for its intel: event key -> line; a repeated event rewrites its line. */
+	protected java.util.LinkedHashMap<String, String> actionLog;
+	/** Market id -> {fleets, FP} the strike has left on guard over it. */
+	protected Map<String, float[]> guardTally;
+
+	/** Notes an action for the intel's Actions section. */
+	protected void noteAction(String key, String line) {
+		if (actionLog == null) actionLog = new java.util.LinkedHashMap<String, String>();
+		actionLog.put(key, line);
+	}
+
+	/** Counts fleets left on guard over the world, and rewrites its Actions line. */
+	protected void noteGuard(MarketAPI market, int fleets, float fp) {
+		if (market == null || fleets <= 0) return;
+		if (guardTally == null) guardTally = new HashMap<String, float[]>();
+		float[] t = guardTally.get(market.getId());
+		if (t == null) {
+			t = new float[2];
+			guardTally.put(market.getId(), t);
+		}
+		t[0] += fleets;
+		t[1] += fp;
+		noteAction("guard:" + market.getId(), "Left " + (int) t[0] + (t[0] == 1f ? " fleet" : " fleets") + ", "
+				+ Misc.getWithDGS(Math.round(t[1])) + " FP, over " + market.getName() + ".");
+	}
+
+	/** The worlds the strike has left fleets over, "Agiel and Hadria"; null for none. */
+	protected String guardedNames() {
+		if (guardTally == null || guardTally.isEmpty()) return null;
+		List<String> names = new ArrayList<String>();
+		for (String id : guardTally.keySet()) {
+			MarketAPI m = Global.getSector().getEconomy().getMarket(id);
+			names.add(m != null ? m.getName() : id);
+		}
+		StringBuilder b = new StringBuilder();
+		for (int i = 0; i < names.size(); i++) {
+			if (i > 0) b.append(i == names.size() - 1 ? " and " : ", ");
+			b.append(names.get(i));
+		}
+		return b.toString();
+	}
+
+	/** The Actions section: one line an action, in order. */
+	protected void addActions(TooltipMakerAPI info, float opad) {
+		if (actionLog == null || actionLog.isEmpty()) return;
+		info.addSectionHeading("Actions", faction.getBaseUIColor(), faction.getDarkUIColor(),
+				com.fs.starfarer.api.ui.Alignment.MID, opad);
+		float pad = opad;
+		for (String line : actionLog.values()) {
+			info.addPara(line, pad);
+			pad = 3f;
+		}
+	}
 
 	/**
 	 * Whether an unspawned strike has left every fleet it had over its landings
@@ -1760,6 +1825,8 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 			if (ThreatSwarmDefend.attach(guard, market, Factions.THREAT,
 					getParams().source) == null) {
 				giveReturnAssignments(guard); // refused: home, not adrift
+			} else {
+				noteGuard(market, 1, guard.getFleetPoints());
 			}
 		}
 		ThreatIncConfig.log("Strike guard over " + market.getName() + ": the unspawned strike leaves "
@@ -1904,12 +1971,15 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 	@Override
 	protected void addStatusSection(com.fs.starfarer.api.ui.TooltipMakerAPI info,
 			float width, float height, float opad) {
-		if (originKnown()) {
+		// done, with fleets left over its worlds: vanilla's "withdrawing ... until return" is not what happened
+		boolean over = isEnding() || isEnded() || isAborted() || isSucceeded() || isFailed();
+		if (originKnown() && !(over && guardedNames() != null)) {
 			super.addStatusSection(info, width, height, opad);
 		} else {
 			addHiddenOriginStatus(info, width, height, opad);
 		}
-		if (isEnding() || isEnded() || isAborted() || isSucceeded() || isFailed()) return;
+		addActions(info, opad);
+		if (over) return;
 		addSiegeStatus(info);
 		if (!ThreatIncConfig.strikeRecallEnabled()) return;
 		com.fs.starfarer.api.campaign.econ.MarketAPI source =
@@ -1984,6 +2054,10 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 			} else {
 				info.addPara("The " + forces + " are withdrawing.", opad);
 			}
+		} else if ((isEnding() || isSucceeded()) && guardedNames() != null) {
+			boolean rest = !getFleets().isEmpty();
+			info.addPara("The " + noun + " was successful. Its fleets stay over %s" + (rest ? "; the rest are withdrawing." : "."),
+					opad, Misc.getHighlightColor(), guardedNames());
 		} else if (isEnding() || isSucceeded()) {
 			info.addPara("The " + noun + " was successful and the " + forces + " are withdrawing.", opad);
 		} else if (isInPreLaunchDelay() || PREPARE_ACTION.equals(curr.getId())) {

@@ -122,10 +122,12 @@ public class FabricationCore extends BaseIndustry {
 		}
 		tooltip.addPara("Core: metals %s of %s, fuel %s of %s", 3f, s.shortUnits > 0 ? neg : h,
 				"" + s.metalsHave, "" + s.metalsDemand, "" + s.fuelHave, "" + s.fuelDemand);
+		tooltip.addPara("Swarm density: %s", 3f, h, ThreatColonyManager.signedPct(ThreatColonyManager.hiveDensityAccess(market)));
+		if (ThreatColonyManager.portDown(market)) {
+			tooltip.addPara("Port down: %s", 3f, neg, ThreatColonyManager.signedPct(-ThreatColonyManager.portAccess()));
+		}
 		if (ThreatColonyManager.hiveBlockaded(market)) {
-			tooltip.addPara("Blockaded: %s", 3f, neg, "nothing docks");
-		} else {
-			tooltip.addPara("Swarm density: %s", 3f, h, ThreatColonyManager.signedPct(ThreatColonyManager.hiveDensityAccess(market)));
+			tooltip.addPara("Blockaded: %s", 3f, neg, ThreatColonyManager.signedPct(-ThreatColonyManager.hiveBlockadePenalty(market)));
 		}
 	}
 }

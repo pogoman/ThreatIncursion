@@ -75,7 +75,7 @@ public class ThreatBlockade extends BaseMarketConditionPlugin {
 			if (!has) market.addCondition(HIVE_ID);
 		}
 		boolean flipped = (had > 0f) != (cut > 0f);
-		if (flipped) ThreatColonyManager.applyHiveAccessibility(market); // nothing docks from this poll, not the next
+		if (had != cut) ThreatColonyManager.applyHiveAccessibility(market); // the blockade's line from this poll, not the next
 		if (had != cut) {
 			float all = ThreatGroundFronts.friendlyPointsNear(Factions.THREAT, market);
 			float weighed = playerHoldsStation(market) ? foughtPointsNear(market) : all;
