@@ -1639,6 +1639,10 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatDebugBoard.n(float v)` :324
 - `ThreatDebugBoard.nf(String s)` :328
 
+## ThreatDebugStock (70 lines)
+- `ThreatDebugStock.onLoad()` :30 - On load (ThreatIncModPlugin.onGameLoad):
+- `ThreatDebugStock.stock(org.apache.log4j.Logger log)` :42
+
 ## ThreatDebugWar (498 lines)
 - `ThreatDebugWar.poll(IncursionManager manager, Random random)` :58 - From IncursionManager.advance, once the incursion has started.
 - `ThreatDebugWar.pollFloor()` :84 - Hive Floor Size (threatinc_debugHiveFloorSize, 0 = off):
@@ -3519,11 +3523,11 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatIncData.isPhase3Announced()` :510
 - `ThreatIncData.setPhase3Announced()` :515
 
-## ThreatIncModPlugin (208 lines)
+## ThreatIncModPlugin (210 lines)
 - `ThreatIncModPlugin.configureXStream(XStream x)` :25 - Keeps our plugin swaps out of the save file:
 - `ThreatIncModPlugin.onApplicationLoad()` :39
 - `ThreatIncModPlugin.onGameLoad(boolean newGame)` :47
-- `ThreatIncModPlugin.retireShields()` :184 - Rebuilds any Planetary Shield a save still holds on the retired ThreatPlanetaryShield stub on the spec's plugin - vanilla's, or another mod's - carrying over AI core, improvement, special item and dis
+- `ThreatIncModPlugin.retireShields()` :186 - Rebuilds any Planetary Shield a save still holds on the retired ThreatPlanetaryShield stub on the spec's plugin - vanilla's, or another mod's - carrying over AI core, improvement, special item and dis
 
 ## ThreatIncursionIntel (567 lines)
 - `ThreatIncursionIntel.getSelectedSystemId()` :32 - The system whose drill-down the war board shows;

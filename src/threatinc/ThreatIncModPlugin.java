@@ -131,6 +131,8 @@ public class ThreatIncModPlugin extends BaseModPlugin {
 		// line (HiveAccessStat) and carries the density's total. A save from an older build has plain stats
 		if (ThreatIncData.isStarted()) ThreatColonyManager.forgetLanded();
 		if (ThreatIncData.isStarted()) ThreatColonyManager.applyHiveAccessibility();
+		// a test save that asks for it has the player's staging colony stocked, once (ThreatDebugStock)
+		if (ThreatIncData.isStarted()) ThreatDebugStock.onLoad();
 
 		// transient: re-added every load, never serialized into the save
 		IncursionManager manager = new IncursionManager();

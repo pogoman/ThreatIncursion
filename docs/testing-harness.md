@@ -470,3 +470,13 @@ and takes clicks). `-DstartRes` sets the launcher's resolution override; it does
 Not solved. Until it is, an in-game check on this machine needs the user to start the game; a check
 that logs its own verdict (`ThreatColonyManager.checkDistanceLine`) is then read from `starsector.log`.
 A crashed launch leaves a small dialog titled with the game version: kill `java.exe` before the next try.
+
+## A stocked staging colony (2026-12-12)
+
+To test expeditions without waiting for stock, mark the save: in its `campaign.xml`, just before the
+`<e>` that holds `<st>threatinc_hullBuilt</st>`, add the four lines `<e>`, `<st>threatinc_debugStock</st>`,
+`<st>pending</st>`, `</e>`. On the next load `ThreatDebugStock.onLoad` gives the player's staging colony
+(`ThreatFactionView.stagingColony`) 50,000 marines, 50,000 heavy armaments, 300,000 fuel, 300,000
+supplies, 60,000 fleet points of hulls and the player 20,000,000 credits, logs `Debug stock at`, and
+rewrites the marker so it fires once. The save in `tools/test-harness/saves/save_CaseySnowbank_...dl1`
+carries the marker (`hive-supply-lines-test.md`). Not run in game.
