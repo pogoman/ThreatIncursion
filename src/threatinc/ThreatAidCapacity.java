@@ -393,13 +393,21 @@ public class ThreatAidCapacity {
 		// the hull pool: what did not come home is a debt the yards rebuild
 		// (ThreatHulls.lose) - the fleet's strength now over its strength at launch
 		float health = ThreatHulls.enabled() ? Math.max(0f, Math.min(1f, ThreatReturns.health(fleet))) : 1f;
+		float backFP = 0f, lostFP = 0f;
+		String backLabel = null;
 		for (Commitment c : mine) {
 			all().remove(c);
 			if (health < 1f) lostPart(c, c.fp * (1f - health));
 			// the ships are where they landed: another colony's charge home here is this colony's now
 			ThreatHulls.moveHome(c.marketId, home, c.fp * health);
-			ThreatIncConfig.log("Capacity: " + (int) (c.fp * health) + " FP back from " + c.label
-					+ (health < 1f ? " (" + (int) (c.fp * (1f - health)) + " lost)" : ""));
+			backFP += c.fp * health;
+			lostFP += c.fp * (1f - health);
+			backLabel = c.label;
+		}
+		// one line a fleet, not one a ledger entry (1,479 lines in the 2026-12-12 run)
+		if (backLabel != null) {
+			ThreatIncConfig.log("Capacity: " + (int) backFP + " FP back from " + backLabel + " (" + mine.size() + " entries"
+					+ (lostFP >= 1f ? ", " + (int) lostFP + " lost)" : ")"));
 		}
 		if (home != null && home.isPlayerOwned()) logHulls("after " + fleet.getName() + " settled at " + home.getName());
 		return false;

@@ -218,6 +218,8 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 		// vengeful with every faction so it never drifts back toward neutral
 		enforceThreatHostility();
 		ThreatColonyManager.ensureFabricationCores();
+		// a test's Attack ordered by file, debug logging on (ThreatDebugAttack)
+		ThreatDebugAttack.poll();
 		// a planner build its bank could not pay for is retried each poll
 		ThreatColonyManager.buyWaitingStructures();
 		// likewise the Core-distance accessibility offset: re-apply so it tracks
@@ -3497,7 +3499,9 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 						+ " marines after a longer bombardment");
 				wants = expeditionWants(base, system, targets, fleetSizes, raze, shortLanding);
 				lift = haveMarines;
-			} else if (wants[0] > 0f && haveMarines < minMarines) {
+			} else if (wants[0] > 0f && haveMarines < minMarines && !deployed) {
+				// (a deployed Attack's marines are aboard its fleets already, launchAttack: the reserve left behind
+				// is no measure of them - at the Marines lever's Max it is empty and every Attack was refused, 2026-12-12)
 				ThreatIncConfig.logQuiet("postpone:" + base.getId() + ":" + system.getId(), "Expedition postponed at " + base.getName() + " against " + system.getName() + ": "
 						+ (int) haveMarines + " of " + (int) wants[0]
 						+ " marines available (need " + (int) minMarines + ")");
@@ -4893,6 +4897,16 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 			CampaignFleetAPI fleet = ThreatDeploy.build(a.base, faction, pts / ThreatAidCapacity.TASK_FORCE_HULL_MULT, null,
 					at, label, got);
 			if (fleet == null) break;
+			// TO THE PROMPT'S POINTS (2026-12-12: four Attacks built 8-9% under it): the build is in combat
+			// points at TASK_FORCE_HULL_MULT live points each, and a big fleet's auxiliaries come out nearer
+			// 1.10 than 1.2 - so the shortfall is built again into the same fleet until it is within 3%
+			for (int more = 0; more < 3; more++) {
+				float gap = pts - ThreatAidCapacity.liveFP(fleet);
+				if (gap < Math.max(40f, 0.03f * pts)) break;
+				float before = ThreatAidCapacity.liveFP(fleet);
+				ThreatDeploy.build(a.base, faction, gap / ThreatAidCapacity.TASK_FORCE_HULL_MULT, fleet, at, label, got);
+				if (ThreatAidCapacity.liveFP(fleet) <= before) break;
+			}
 			ThreatFleetOrders.Order order = ThreatFleetOrders.guardOrder(fleet, faction, at, a.base,
 					ThreatIncConfig.guardOwnDays(), false);
 			order.arrived = true;

@@ -580,7 +580,7 @@ public class ThreatOccupation {
 		holdDeciv(market);
 		if (!front.occupiedAnnounced) {
 			front.occupiedAnnounced = true;
-			ThreatNotice.titled("World Occupied").bad().icon(market.getFaction())
+			ThreatNotice.titled("World Occupied").bad().between(market, false).icon(market.getFaction())
 					.line("The swarm holds every district of %s.", ThreatNotice.market(market))
 					.line("The world remains %s's.", ThreatNotice.faction(market.getFaction()))
 					.send();
@@ -1526,7 +1526,7 @@ public class ThreatOccupation {
 		float spent = Math.min(front.budRising, ThreatStrata.strataOf(fleet.getFleetPoints()));
 		front.marines += Math.max(0f, front.budRising - spent);
 		front.budRising = 0f;
-		ThreatNotice.titled("Swarm Rising").bad()
+		ThreatNotice.titled("Swarm Rising").bad().between(market, false)
 				.line("A swarm of %s fleet points has risen over %s.",
 						"" + Math.round(fleet.getFleetPoints()), ThreatNotice.market(market))
 				.line("Against %s fleet points over it.", "" + Math.round(against))

@@ -70,8 +70,8 @@ After a sat bomb or a ground raid on a world, check:
 - The Fabrication Core's tooltip on that world: metals and fuel seen against demand, and whether it
   holds or starves (a raid for valuables leaves a 120-day "Recent raid" shortage).
 - Its neighbours: Swarm density lower on worlds within 20 light-years, and any that start starving.
-- When the fleet is home: `Ground raid loot home at <base>: N fuel to the reserve, N metals sold
-  for N credits to the player`, and a "Raid Loot Sold" notice.
+- No loot comes home: since 2026-12-12 night a raid is for disruption only, and under 25%
+  effectiveness the log reads `under the 25% a raid needs - no raid`.
 - Park a fleet over a hive world to blockade it: `Accessibility at <world> (blockaded 60)` (or 30 at
   even strength) and a "Blockaded" line on the tooltip.
 

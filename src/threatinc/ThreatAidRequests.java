@@ -723,7 +723,7 @@ public class ThreatAidRequests {
 							.send();
 				} else if (q != null) {
 					// the reason is the log's and debug mode's, never the player's (an SOS, 2026-10-29 night)
-					ThreatIncConfig.log("Aid call: " + helper.getId() + " cannot offer " + c.good + " for "
+					ThreatIncConfig.logQuiet("aidcant:" + helper.getId() + ":" + c.good + ":" + target.name(), "Aid call: " + helper.getId() + " cannot offer " + c.good + " for "
 							+ target.name() + " - " + q.why);
 				}
 				continue;

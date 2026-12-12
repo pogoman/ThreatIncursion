@@ -43,7 +43,7 @@ invisible maths.
 | A blockaded hive | Shipping landed at zero | Vanilla's rule: -60%, or -30% at even strength |
 | Vanilla's distance line | Lifted from the tooltip, still counted in imports | Gone from hive worlds: not shown, not counted |
 | Density | Every other hive's strata, by distance | The same, each world counted by its own shipping |
-| A fleet with too few marines to siege | Bombards, or waits | Raids the surface: vanilla's raid to disrupt and raid for valuables |
+| A fleet with too few marines to siege | Bombards, or waits | Raids the surface: vanilla's raid to disrupt |
 | A raid's shortage | Vanilla applies it, the Core never sees it | The Core reads it |
 | Convoys, shipping disruption | None | None (section 7) |
 | Producers, the Core's demands, the planner, the fuel stock | | Unchanged |
@@ -203,6 +203,12 @@ Only the steepest slope makes a bombed port thin the worlds around it. A new gam
 
 ## 5. Ground raids
 
+**Since 2026-12-12 night a raid is for disruption only** (the user: "let's not worry about raid
+resources"): no valuables, no loot home, and under vanilla's 25% no raid at all. Grand fleets raid
+too. Once no hive world of the system has a working target left, marines that can dig in land
+(`systemDepressed`, `landsDepressed`). What this section says of valuables and loot is the first
+build's, kept for the vanilla rules it records. `facts.md`, top entry and the Decisions list.
+
 ### How vanilla does it (`MarketCMD`, `impl.campaign.graid`, read 2026-12-12)
 
 - Effectiveness = raid strength / (raid strength + the world's ground defence). Under 25% nothing can
@@ -229,13 +235,14 @@ An expedition over a hive does one of three things, by the marines aboard:
 The raid sits at the landing gate (`ThreatPurgeFGI.groundRaidInstead`, called from
 `SiegeRaidAction.performRaid` on screen and off): orbit has done what it can and the pass would
 land. If the marines could not hold as the world stands, they raid and the fleet moves on. Until
-now such a force landed anyway. Grand fleets are left as they were.
+now such a force landed anyway. Grand fleets raid too (2026-12-12 night).
 
 - **World.** The one the expedition is over, unless this faction raided it in the last 30 days
   (vanilla's `RECENTLY_RAIDED` flag): then it moves on without raiding or landing.
 - **Objectives.** Vanilla's own raid objects, a marine token per 10% effectiveness, dealt one at a
   time in this order: the port, then the world's Refining or Fuel Production (both need 25%
-  effectiveness), then metals and fuel for valuables (5%).
+  effectiveness). Nothing is taken for valuables (2026-12-12 night); the targets are the sat bomb's
+  that still work (`raidTargets`).
 - **Cost.** Marines, by vanilla's loss rule times the hive's multiplier. After a raid the fleet moves
   to the next world. Under `frontMinMarines` it is a bombing run while its ordnance lasts, then it
   goes home.
@@ -312,7 +319,8 @@ Decided by the user on 2026-12-12:
   disrupt a port, because vanilla's Spaceport is not one of its targets.
 - The density scale changes: a relative reference (section 4).
 - A ground raid's first objective is the port.
-- Loot: everything comes home, metals paid at market price.
+- Loot: none - a raid is for disruption only (the user, later that night; first built as
+  everything home, metals paid at market price).
 
 Open:
 
@@ -341,8 +349,8 @@ All five phases are built (jar 2026-12-12 19:45). None has run in the game.
    loses that line and 5 units; a blockaded one reads "Blockaded -60%" (-30% at even strength); a
    healthy world's total is unchanged.
 4. **Ground raids.** Check: commission a fleet with a few hundred marines against a strong hive;
-   the log's `Ground raid on` line gives effectiveness, days disrupted, units taken, marines lost;
-   `Ground raid loot home` when it returns.
+   the log's `Ground raid on` line gives effectiveness, days disrupted, marines lost; under
+   25% `no raid`. Run 2026-12-13.
 5. **Density.** Check: the log's `Swarm density: reference` line; a disrupted port's neighbours
    read lower; how many worlds start shrinking in the user's save (the simulation says none).
 

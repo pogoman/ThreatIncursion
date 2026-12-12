@@ -2320,7 +2320,7 @@ public class ThreatGroundFronts {
 		if (getFront(front.marketId) == null) return; // the swarm lifted off a gutted world (consumption, 2026-10-28)
 		if (groundDown(front)) {
 			if (threatFront) {
-				ThreatNotice.titled("Threat Landing Destroyed").good()
+				ThreatNotice.titled("Threat Landing Destroyed").good().between(market, false)
 						.line("The Threat landing on %s has been ground down to nothing.",
 								ThreatNotice.market(market))
 						.line("The surface is clear.")
@@ -2538,7 +2538,7 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 		String Layer = Character.toUpperCase(layer.charAt(0)) + layer.substring(1);
 		String layers = layerPlural(market);
 		String held = "" + front.strataHeld, total = "" + market.getSize();
-		ThreatNotice n = ThreatNotice.titled(Layer + (taken ? " Taken" : " Retaken"));
+		ThreatNotice n = ThreatNotice.titled(Layer + (taken ? " Taken" : " Retaken")).between(market, front.isPlayerOwned());
 		if (taken) {
 			if (threatFront) {
 				n.bad().line("The Threat landing on %s has taken a " + layer + ".", ThreatNotice.market(market));
@@ -2950,7 +2950,7 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 	/** A Threat army bombarded below frontMinMarines is destroyed: the notice, the log (by), the front gone. Returns whether it was. */
 	protected static boolean landingBombardedOut(GroundFront front, MarketAPI market, String by) {
 		if (!groundDown(front)) return false;
-		ThreatNotice.titled("Threat Landing Destroyed").good()
+		ThreatNotice.titled("Threat Landing Destroyed").good().between(market, false)
 				.line("The Threat landing on %s has been bombarded to nothing from orbit.",
 						ThreatNotice.market(market))
 				.line("The surface is clear.")
@@ -4427,8 +4427,9 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 		ThreatNotice.titled("Swarm Breaks Up").bad()
 				.line("%s broke up %s FP of its ships into %s troops on %s.", ThreatNotice.hl(fleet.getName()),
 						ThreatNotice.hl((int) removed), ThreatNotice.hl(troops), ThreatNotice.market(market))
-				.line("Against the %s front of %s marines.", ThreatNotice.faction(ownerFaction(front)),
-						ThreatNotice.hl((int) front.marines))
+				.line(front.isPlayerOwned() ? "Against your front of %s marines." : "Against the %s front of %s marines.",
+						front.isPlayerOwned() ? new Object[] { ThreatNotice.hl((int) front.marines) }
+								: new Object[] { ThreatNotice.faction(ownerFaction(front)), ThreatNotice.hl((int) front.marines) })
 				.line("Strata %s, counter-attack strength %s.", ThreatNotice.hl((int) ThreatStrata.of(market)),
 						ThreatNotice.hl((int) counterAttackStrength(market)))
 				.send();

@@ -688,6 +688,10 @@ public class ThreatHulls {
 		t[2] += lost;
 	}
 
+	/** The player's Navy Unpaid notice: {fleet points struck, supplies unpaid} since the last one, and when that went out (not saved: a load sends the next at once). */
+	protected static final float[] unpaidNote = new float[2];
+	protected static long unpaidNoteAt = 0L;
+
 	/** Built hulls the faction could not keep up, struck off its navy (never a debt: vanilla's patrols are not charged). Returns the FP struck. */
 	protected static float starve(String factionId, float fp, float unpaid) {
 		fp = Math.min(fp, built(factionId));
@@ -698,12 +702,21 @@ public class ThreatHulls {
 				+ " built, " + (int) debt(factionId) + " lost, " + (int) freeFP(factionId) + " free");
 		FactionAPI player = Global.getSector().getPlayerFaction();
 		if (player != null && factionId.equals(player.getId()) && fp >= 1f) {
-			ThreatNotice.titled("Navy Unpaid").bad().icon(player)
-					.line("%s fleet points struck off the navy", ThreatNotice.hl(Misc.getWithDGS(Math.round(fp))))
-					.line("%s supplies unpaid; %s fleet points built remain",
-							ThreatNotice.hl(Misc.getWithDGS(Math.round(unpaid))),
-							ThreatNotice.hl(Misc.getWithDGS(Math.round(built(factionId)))))
-					.send();
+			// once when it starts, then a month's total at a time (198 notices in seven months, 2026-12-12)
+			unpaidNote[0] += fp;
+			unpaidNote[1] += unpaid;
+			float since = unpaidNoteAt == 0L ? -1f : Global.getSector().getClock().getElapsedDaysSince(unpaidNoteAt);
+			if (since < 0f || since >= 30f) {
+				ThreatNotice.titled("Navy Unpaid").bad().icon(player)
+						.line("%s fleet points struck off the navy", ThreatNotice.hl(Misc.getWithDGS(Math.round(unpaidNote[0]))))
+						.line("%s supplies unpaid; %s fleet points built remain",
+								ThreatNotice.hl(Misc.getWithDGS(Math.round(unpaidNote[1]))),
+								ThreatNotice.hl(Misc.getWithDGS(Math.round(built(factionId)))))
+						.send();
+				unpaidNote[0] = 0f;
+				unpaidNote[1] = 0f;
+				unpaidNoteAt = Global.getSector().getClock().getTimestamp();
+			}
 		}
 		return fp;
 	}

@@ -499,4 +499,37 @@ To test expeditions without waiting for stock, mark the save: in its `campaign.x
 (`ThreatFactionView.stagingColony`) 50,000 marines, 50,000 heavy armaments, 300,000 fuel, 300,000
 supplies, 60,000 fleet points of hulls and the player 20,000,000 credits, logs `Debug stock at`, and
 rewrites the marker so it fires once. The save in `tools/test-harness/saves/save_CaseySnowbank_...dl1`
-carries the marker (`hive-supply-lines-test.md`). Not run in game.
+carries the marker (`hive-supply-lines-test.md`). Run in game 2026-12-12 and 2026-12-13; to stock again, set the
+marker's value back to `pending` in the save (it reads `done ...` once fired).
+
+## An Attack without the board (2026-12-12)
+
+With debug logging on, `ThreatDebugAttack.poll` (every `IncursionManager` poll) reads and deletes
+`saves/common/threatinc_debug_attack.data`. Its one line is
+`system|fleet tier|days tier|marines|arms|fuel|supplies`: the system's name or the start of it, the
+ledger's Fleet and Days tiers by index (days 0 = 60 d) and the four levers as 0 None, 1 Med, 2 Max.
+It plans and launches from the staging colony as the board's Attack button does (`attackBlockFacts`,
+`attackPlan`, `launchAttack`) and logs `Debug attack on <system> from <base>: planned ...; sailed with
+...`, or `blocked: <the board's reason>`, or `REFUSED at the launch`. Run in game 2026-12-13:
+`Harkad|1|0|2|1|0|1` (30,283 FP, 51,440 marines), `Gargeneiron|1|0|1|1|0|1`, `Delta Bentzon|0|0|1|1|0|2`
+(2,400 FP, 12,515 marines - fleet tier 1 was blocked for supplies).
+
+## Behind a locked screen (2026-12-13)
+
+With the laptop locked (the user away on Remote Control) `ui.ps1`'s clicks and screenshots reach the
+lock screen, not the game. Never unlock it. `tools/test-harness/bg.ps1` posts window messages to the
+game's window instead: `-Action rect|click|key|keydown|keyup|shot`, `-X -Y` in client pixels, `-Vk` a
+virtual-key code (Space 0x20 pause, F5 0x74 quicksave, E 0x45, Esc 0x1B).
+
+- Clicks and keys work. `shot` returns a stale frame once the campaign is up, so nothing can be read
+  off the screen: order through `ThreatDebugAttack`, verify from `starsector.log` and the save.
+- Launch: a one-shot scheduled task running `tools/test-harness/launch-min.cmd` (`schtasks /create
+  /tn X /tr <cmd> /sc once /st 23:58 /f`, `/run`, `/delete`); click Play at 298,254 on the 597x373
+  launcher until `rect` reads 1600x900; wait for `Reading save data from` in the log and 12 s more;
+  click Continue at 1232,282; wait for `Swarm density settled at load`. A Continue click sent too
+  early is lost - send it again.
+- The game runs at 15-30 s a game day behind the lock (holding Shift does not speed it up): a
+  60-day expedition is about half an hour.
+- The log is appended across launches: note its line count before Continue and read from there.
+- A quicksave is confirmed by `campaign.xml`'s write time.
+- Perl is on Git Bash's path, not PowerShell's: edit the save from Bash.

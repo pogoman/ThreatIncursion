@@ -1561,6 +1561,26 @@ public class ThreatColonyManager {
 		}
 	}
 
+	/**
+	 * AT LOAD (2026-12-12): the density counts each neighbour by its shipping (densityByShipping), and the first
+	 * sweep of a save from an older build swaps every hive's accessibility stat (refuseDistanceLine), so the
+	 * second read the shipping before the worlds had recomputed - the reference went 659,829, 78,350, then
+	 * 469,750 nine days later. Here the worlds recompute and the sweep repeats until the reference holds
+	 * within 5%, six times at most.
+	 */
+	public static void settleHiveAccessibility() {
+		applyHiveAccessibility();
+		StringBuilder said = new StringBuilder("" + (int) floatingDensityRef);
+		for (int i = 0; i < 6; i++) {
+			float before = floatingDensityRef;
+			for (MarketAPI market : ThreatIncData.getAllLiveColonyMarkets()) market.reapplyIndustries();
+			applyHiveAccessibility();
+			said.append(" -> ").append((int) floatingDensityRef);
+			if (before > 0f && Math.abs(floatingDensityRef - before) <= 0.05f * before) break;
+		}
+		ThreatIncConfig.log("Swarm density settled at load: reference " + said);
+	}
+
 	/** The floating density reference of the last sweep (not saved); 0 until one has run. */
 	protected static float floatingDensityRef = 0f;
 

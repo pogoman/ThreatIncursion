@@ -161,6 +161,17 @@ public class ThreatNotice extends BaseIntelPlugin {
 		return this;
 	}
 
+	/**
+	 * What happens on another faction's colony between the Threat's landing and its lift-off - a district
+	 * taken or retaken, the world occupied, a swarm risen, the landing destroyed: logged only (the user,
+	 * 2026-12-12: "we only care when the threat first land or when they lift off. Everything else in
+	 * between is just noise"), unless the world or the front on it is the player's.
+	 */
+	public ThreatNotice between(MarketAPI market, boolean playersFront) {
+		quiet = !(playersFront || (market != null && market.isPlayerOwned()));
+		return this;
+	}
+
 	/** The Threat faction's colour. */
 	public static Color threatColor() {
 		return Global.getSector().getFaction(Factions.THREAT).getBaseUIColor();

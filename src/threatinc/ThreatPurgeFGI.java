@@ -708,26 +708,6 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		supplies += hold * keep;
 		hold = 0f;
 		holdFull = 0f;
-		// what the ground raids took rides in the holds that came home (groundRaid): fuel to the reserve,
-		// metals sold at the base's price (the user, 2026-12-12) - to the player when the commission is theirs
-		float fuelLoot = lootFuel * poolsHome;
-		float metalsLoot = lootMetals * poolsHome;
-		lootFuel = 0f;
-		lootMetals = 0f;
-		fuel += fuelLoot;
-		if (metalsLoot >= 1f && base != null) {
-			float credits = base.getDemandPrice(Commodities.METALS, metalsLoot, true);
-			if (playerCommissioned && credits > 0f) {
-				Global.getSector().getPlayerFleet().getCargo().getCredits().add(credits);
-				ThreatNotice.titled("Raid Loot Sold").icon(getFaction()).fleetOp(opActor(), base)
-						.line("%s metals sold at %s.", ThreatNotice.hl(Misc.getWithDGS((int) metalsLoot)), ThreatNotice.market(base))
-						.line("Credits: %s.", ThreatNotice.hl(Misc.getDGSCredits(credits)))
-						.send();
-			}
-			ThreatIncConfig.log("Ground raid loot home at " + base.getName() + ": " + (int) fuelLoot + " fuel to the reserve, "
-					+ (int) metalsLoot + " metals sold for " + (int) credits + " credits"
-					+ (playerCommissioned ? " to the player" : " (the faction keeps no credit ledger)"));
-		}
 		if (base != null) {
 			ThreatReserves.deposit(base.getId(), Commodities.MARINES, marines);
 			ThreatReserves.deposit(base.getId(), Commodities.HAND_WEAPONS, armaments);
@@ -2915,92 +2895,128 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 
 	/** Hives this expedition has ground-raided (market ids). */
 	protected java.util.Set<String> groundRaided;
-	/** Fuel and metals its ground raids took: aboard until the fleets are home (refundOnReturn). */
+	/** Unused since 2026-12-12 (a raid is for disruption only, the user): kept so older saves load. */
 	protected float lootFuel;
 	protected float lootMetals;
 
 	/**
-	 * THE GROUND RAID (the user, 2026-12-12: "have fleets carry out actual raids rather than sieges if
-	 * they don't have enough marines to effectively siege a world"): at the landing gate - orbit has done
-	 * what it can, the pass would land - marines that could not hold the landing as the world stands
-	 * (ThreatGroundFronts.readyToLand with orbit still to give) raid the surface instead. True when the
-	 * pass is spent that way: the raid ran, or this faction raided the world in vanilla's last 30 days.
-	 * Never a grand fleet, never onto a front.
+	 * BOMB, THEN RAID, THEN SIEGE (the user, 2026-12-12: "sat bomb every planet, if not enough fuel then
+	 * raid everything that isn't disrupted across every planet in the system ... if every planet in the
+	 * system is disrupted and still the fleet has the resources they should siege"). At the landing gate -
+	 * orbit has done what it can, the pass would land - marines that could not hold the landing as the
+	 * world stands (ThreatGroundFronts.readyToLand with orbit still to give) raid what still works on the
+	 * surface ({@link #groundRaid}, vanilla's 25% gate). Once nothing in the system is left for a raid
+	 * ({@link #systemDepressed}) the marines that can dig in land after all ({@link #landsDepressed}).
+	 * True when the pass is spent here; false sends it on to the landing. Never onto a front. Grand
+	 * fleets included.
 	 */
 	protected boolean groundRaidInstead(CampaignFleetAPI fleet, MarketAPI market) {
 		if (!ThreatIncConfig.groundRaidsEnabled() || !ThreatIncConfig.frontsEnabled()) return false;
-		if (market == null || !carriesCargo || grandFleet || !ThreatGroundFronts.strataTarget(market)) return false;
+		if (market == null || !carriesCargo || !ThreatGroundFronts.strataTarget(market)) return false;
 		if (ThreatGroundFronts.getFront(market.getId()) != null) return false;
 		String ourId = ourFactionId();
 		if (ourId == null) return false;
-		float troops = fleet != null ? combinedRaidStr(market, MarketCMD.getRaidStr(fleet)) : abstractTroops(market);
+		float troops = raidTroops(fleet, market);
 		if (troops < ThreatIncConfig.frontMinMarines()) return false;
 		if (ThreatGroundFronts.readyToLand(market, troops, ourId, false)) return false;
-		if ((groundRaided != null && groundRaided.contains(market.getId()))
-				|| Misc.flagHasReason(market.getMemoryWithoutUpdate(), MemFlags.RECENTLY_RAIDED, ourId)) {
-			ThreatIncConfig.log("Ground raid on " + market.getName() + " skipped: raided in the last 30 days");
-			return true;
+		boolean raided = (groundRaided != null && groundRaided.contains(market.getId()))
+				|| Misc.flagHasReason(market.getMemoryWithoutUpdate(), MemFlags.RECENTLY_RAIDED, ourId);
+		if (!raided && !raidTargets(market).isEmpty()) {
+			groundRaid(market, troops);
+			troops = raidTroops(fleet, market);
 		}
-		groundRaid(market, troops);
+		if (landsDepressed(market, troops, ourId)) {
+			ThreatIncConfig.log("Siege of " + market.getName() + ": the system is depressed, " + (int) troops
+					+ " marines land (need " + (int) ThreatGroundFronts.grindRequirement(market) + " to dig in)");
+			return false;
+		}
+		if (systemDepressed(market)) {
+			ThreatIncConfig.logQuiet("depressed:" + market.getId(), "Siege of " + market.getName() + ": the system is depressed, but "
+					+ (int) troops + " marines cannot dig in (need " + (int) ThreatGroundFronts.grindRequirement(market) + ") - no landing");
+		}
+		return true;
+	}
+
+	/** The marines the expedition has for this world: aboard its live fleets there, else its allotment. */
+	protected float raidTroops(CampaignFleetAPI fleet, MarketAPI market) {
+		return fleet != null ? combinedRaidStr(market, MarketCMD.getRaidStr(fleet)) : abstractTroops(market);
+	}
+
+	/** What a ground raid can still put down on the hive: the sat bomb's targets (ThreatSatBomb.targets) that work and can be disrupted, the port first. */
+	protected static List<Industry> raidTargets(MarketAPI market) {
+		List<Industry> list = new ArrayList<Industry>();
+		if (market == null) return list;
+		Industry port = ThreatColonyManager.getPort(market);
+		for (Industry ind : ThreatSatBomb.targets(market)) {
+			if (!ind.canBeDisrupted() || ind.getDisruptedDays() > 0f) continue;
+			if (ind == port) list.add(0, ind);
+			else list.add(ind);
+		}
+		return list;
+	}
+
+	/** Whether every hive world of the system has nothing left for a raid: its industries are down, or this expedition has raided it. */
+	protected boolean systemDepressed(MarketAPI at) {
+		if (at == null || at.getContainingLocation() == null) return false;
+		for (MarketAPI m : Misc.getMarketsInLocation(at.getContainingLocation())) {
+			if (m == null || !m.isInEconomy() || !ThreatGroundFronts.strataTarget(m)) continue;
+			if (groundRaided != null && groundRaided.contains(m.getId())) continue;
+			if (!raidTargets(m).isEmpty()) return false;
+		}
 		return true;
 	}
 
 	/**
-	 * The raid, by vanilla's rules (MarketCMD, impl.campaign.graid): effectiveness = marines / (marines +
-	 * the world's ground defence), a marine token per 10% of it, dealt one at a time over the objectives
-	 * in order - the port, the world's Refining or Fuel Production (both need 25%), then metals and fuel
-	 * for valuables (5%). A disruption is vanilla's days (DisruptIndustryRaidObjectivePluginImpl); the
-	 * valuables are vanilla's quantity and its 120-day "Recent raid" shortage
-	 * (CommodityGroundRaidObjectivePluginImpl.performRaid). Marines are lost by vanilla's danger, hazard
-	 * and effectiveness terms and the hive's multiplier (IncursionManager.modifyMarineLossesStatPreRaid).
+	 * THE SYSTEM IS DEPRESSED (the user, 2026-12-12): with every world's industry down, marines that
+	 * could not take the world as it stood land on it - if they are enough to dig in
+	 * (ThreatGroundFronts.grindRequirement, the landing's own bar in doCustomRaidAction) and, for an NPC,
+	 * to outlast the first counter-attack (beachheadSurvives).
+	 */
+	protected boolean landsDepressed(MarketAPI market, float troops, String ourId) {
+		if (troops < ThreatIncConfig.frontMinMarines() || troops < ThreatGroundFronts.grindRequirement(market)) return false;
+		if (!systemDepressed(market)) return false;
+		return com.fs.starfarer.api.impl.campaign.ids.Factions.PLAYER.equals(ourId)
+				|| ThreatGroundFronts.beachheadSurvives(market, troops);
+	}
+
+	/**
+	 * The raid, for disruption only (the user, 2026-12-12: "let's not worry about raid resources"), by
+	 * vanilla's rules (MarketCMD, impl.campaign.graid): effectiveness = marines / (marines + the world's
+	 * ground defence, which on a hive is its strata standing), and under vanilla's 25% for a disruption
+	 * (MarketCMD.DISRUPTION_THRESHOLD, the gate the player faces) there is no raid and no marine is
+	 * spent. A marine token per 10%, dealt one at a time over the industries still working
+	 * ({@link #raidTargets}), each put down vanilla's days for its danger
+	 * (DisruptIndustryRaidObjectivePluginImpl: 60 to 10 a token). Marines are lost by vanilla's danger,
+	 * hazard and effectiveness terms and the hive's multiplier (IncursionManager.modifyMarineLossesStatPreRaid).
 	 */
 	protected void groundRaid(MarketAPI market, float troops) {
 		String ourId = ourFactionId();
-		if (groundRaided == null) groundRaided = new java.util.HashSet<String>();
-		groundRaided.add(market.getId());
 		float re = Math.round(MarketCMD.getRaidEffectiveness(market, troops) * 100f) / 100f;
-		if (re < MarketCMD.VALUABLES_THRESHOLD) {
-			ThreatIncConfig.log("Ground raid on " + market.getName() + ": " + (int) troops + " marines are "
-					+ Math.round(re * 100f) + "% effective, nothing can be taken");
+		if (re < MarketCMD.DISRUPTION_THRESHOLD) {
+			ThreatIncConfig.logQuiet("raidgate:" + market.getId(), "Ground raid on " + market.getName() + ": "
+					+ (int) troops + " marines are " + Math.round(re * 100f) + "% effective, under the "
+					+ Math.round(MarketCMD.DISRUPTION_THRESHOLD * 100f) + "% a raid needs - no raid");
 			return;
 		}
+		List<Industry> targets = raidTargets(market);
+		if (targets.isEmpty()) return;
+		if (groundRaided == null) groundRaided = new java.util.HashSet<String>();
+		groundRaided.add(market.getId());
 		int tokens = Math.max(MarketCMD.MIN_MARINE_TOKENS, Math.min(MarketCMD.MAX_MARINE_TOKENS,
 				Math.round(re / MarketCMD.RE_PER_MARINE_TOKEN)));
 		List<com.fs.starfarer.api.impl.campaign.graid.GroundRaidObjectivePlugin> objectives =
 				new ArrayList<com.fs.starfarer.api.impl.campaign.graid.GroundRaidObjectivePlugin>();
-		if (re >= MarketCMD.DISRUPTION_THRESHOLD) {
-			Industry port = ThreatColonyManager.getPort(market);
-			if (port != null && port.canBeDisrupted()) {
-				objectives.add(new com.fs.starfarer.api.impl.campaign.graid.DisruptIndustryRaidObjectivePluginImpl(market, port));
-			}
-			for (String id : new String[] { Industries.REFINING, Industries.FUELPROD }) {
-				Industry ind = market.getIndustry(id);
-				if (ind != null && ind.canBeDisrupted() && !(ind.isBuilding() && !ind.isUpgrading())) {
-					objectives.add(new com.fs.starfarer.api.impl.campaign.graid.DisruptIndustryRaidObjectivePluginImpl(market, ind));
-					break;
-				}
-			}
-		}
-		for (String id : new String[] { Commodities.METALS, Commodities.FUEL }) {
-			CommodityOnMarketAPI com = market.getCommodityData(id);
-			if (com != null && com.getAvailable() > 0) {
-				objectives.add(new com.fs.starfarer.api.impl.campaign.graid.CommodityGroundRaidObjectivePluginImpl(market, id));
-			}
-		}
-		if (objectives.isEmpty()) {
-			ThreatIncConfig.log("Ground raid on " + market.getName() + ": nothing to raid");
-			return;
+		for (Industry ind : targets) {
+			objectives.add(new com.fs.starfarer.api.impl.campaign.graid.DisruptIndustryRaidObjectivePluginImpl(market, ind));
 		}
 		for (int i = 0; i < tokens; i++) {
 			com.fs.starfarer.api.impl.campaign.graid.GroundRaidObjectivePlugin o = objectives.get(i % objectives.size());
 			o.setMarinesAssigned(o.getMarinesAssigned() + 1);
 		}
-		// vanilla's loot multiplier: the effectiveness left over past the last whole token (MarketCMD.performRaid)
-		float leftover = re < MarketCMD.RE_PER_MARINE_TOKEN ? 0f
-				: ((Math.round(re * 100f) % Math.round(MarketCMD.RE_PER_MARINE_TOKEN * 100f)) / 100f);
-		float lootMult = 1f + leftover / Math.max(MarketCMD.RE_PER_MARINE_TOKEN, re);
+		// vanilla's multiplier: the effectiveness left over past the last whole token (MarketCMD.performRaid)
+		float leftover = (Math.round(re * 100f) % Math.round(MarketCMD.RE_PER_MARINE_TOKEN * 100f)) / 100f;
+		float durMult = 1f + leftover / Math.max(MarketCMD.RE_PER_MARINE_TOKEN, re);
 		java.util.Random random = new java.util.Random();
-		com.fs.starfarer.api.campaign.CargoAPI loot = Global.getFactory().createCargo(true);
 		StringBuilder disrupted = new StringBuilder();
 		float danger = 0f, assigned = 0f;
 		List<com.fs.starfarer.api.impl.campaign.graid.GroundRaidObjectivePlugin> used =
@@ -3011,24 +3027,16 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 			used.add(o);
 			danger += o.getDangerLevel().marineLossesMult * n;
 			assigned += n;
-			if (o instanceof com.fs.starfarer.api.impl.campaign.graid.DisruptIndustryRaidObjectivePluginImpl) {
-				// its performRaid writes to the raid dialog; the days are its own rule
-				com.fs.starfarer.api.impl.campaign.graid.DisruptIndustryRaidObjectivePluginImpl d =
-						(com.fs.starfarer.api.impl.campaign.graid.DisruptIndustryRaidObjectivePluginImpl) o;
-				Industry ind = d.getSource();
-				float dur = d.getBaseDisruptDuration(n) * lootMult * StarSystemGenerator.getNormalRandom(random, 1f, 1.1f);
-				if (dur < 2f) dur = 2f;
-				ind.setDisrupted(ind.getDisruptedDays() + dur);
-				if (disrupted.length() > 0) disrupted.append(", ");
-				disrupted.append(ind.getCurrentName()).append(" ").append(Math.round(dur)).append(" d");
-			} else {
-				o.performRaid(loot, random, lootMult, null);
-			}
+			// its performRaid writes to the raid dialog; the days are its own rule
+			com.fs.starfarer.api.impl.campaign.graid.DisruptIndustryRaidObjectivePluginImpl d =
+					(com.fs.starfarer.api.impl.campaign.graid.DisruptIndustryRaidObjectivePluginImpl) o;
+			Industry ind = d.getSource();
+			float dur = d.getBaseDisruptDuration(n) * durMult * StarSystemGenerator.getNormalRandom(random, 1f, 1.1f);
+			if (dur < 2f) dur = 2f;
+			ind.setDisrupted(ind.getDisruptedDays() + dur);
+			if (disrupted.length() > 0) disrupted.append(", ");
+			disrupted.append(ind.getCurrentName()).append(" ").append(Math.round(dur)).append(" d");
 		}
-		float metals = loot.getCommodityQuantity(Commodities.METALS);
-		float fuel = loot.getCommodityQuantity(Commodities.FUEL);
-		lootMetals += metals;
-		lootFuel += fuel;
 		// the marines it cost: vanilla's terms (MarketCMD.getMarineLossesStat) and the hive's own
 		com.fs.starfarer.api.combat.MutableStat loss = new com.fs.starfarer.api.combat.MutableStat(1f);
 		loss.modifyMultAlways("danger", danger / Math.max(1f, assigned), "Danger level of objectives");
@@ -3037,9 +3045,6 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 			float extra = (re - MarketCMD.MIN_RE_TO_REDUCE_MARINE_LOSSES) / (1f - MarketCMD.MIN_RE_TO_REDUCE_MARINE_LOSSES);
 			loss.modifyMultAlways("reMult", MarketCMD.MAX_MARINE_LOSS_REDUCTION_MULT
 					+ (1f - MarketCMD.MAX_MARINE_LOSS_REDUCTION_MULT) * (1f - extra), "High raid effectiveness");
-		} else if (re < MarketCMD.RE_PER_MARINE_TOKEN) {
-			loss.modifyMultAlways("reMult", 1f + (MarketCMD.RE_PER_MARINE_TOKEN - re) / MarketCMD.RE_PER_MARINE_TOKEN,
-					"Low raid effectiveness");
 		}
 		com.fs.starfarer.api.campaign.listeners.ListenerUtil.modifyMarineLossesStatPreRaid(market, used, loss);
 		float lossShare = Math.max(0f, Math.min(MarketCMD.MAX_MARINE_LOSSES, loss.getModifiedValue()));
@@ -3056,23 +3061,17 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		rec.sizeBefore = market.getSize();
 		rec.timestamp = Global.getSector().getClock().getTimestamp();
 		rec.action = "Ground raid";
-		rec.targets = (disrupted.length() > 0 ? disrupted + " disrupted" : "nothing disrupted")
-				+ (metals + fuel > 0f ? "; " + (int) metals + " metals, " + (int) fuel + " fuel taken" : "");
+		rec.targets = disrupted + " disrupted";
 		rec.success = true;
 		siegeActions.add(rec);
-		ThreatNotice notice = ThreatNotice.titled("Ground Raid").icon(getFaction()).fleetOp(opActor(), market)
-				.line("%s marines raid %s.", ThreatNotice.faction(getFaction()), ThreatNotice.market(market));
-		if (disrupted.length() > 0) notice.line("Disrupted: %s.", ThreatNotice.hl(disrupted.toString()));
-		if (metals + fuel > 0f) {
-			notice.line("Taken: %s metals, %s fuel.", ThreatNotice.hl(Misc.getWithDGS((int) metals)),
-					ThreatNotice.hl(Misc.getWithDGS((int) fuel)));
-		}
-		notice.line("Marines lost: %s.", ThreatNotice.hl(Misc.getWithDGS(lost)));
-		notice.send();
+		ThreatNotice.titled("Ground Raid").icon(getFaction()).fleetOp(opActor(), market)
+				.line("%s marines raid %s.", ThreatNotice.faction(getFaction()), ThreatNotice.market(market))
+				.line("Disrupted: %s.", ThreatNotice.hl(disrupted.toString()))
+				.line("Marines lost: %s.", ThreatNotice.hl(Misc.getWithDGS(lost)))
+				.send();
 		ThreatIncConfig.log("Ground raid on " + market.getName() + " (" + ourId + "): " + (int) troops + " marines, "
-				+ Math.round(re * 100f) + "% effective, " + tokens + " tokens; "
-				+ (disrupted.length() > 0 ? "disrupted " + disrupted : "nothing disrupted") + "; took " + (int) metals
-				+ " metals, " + (int) fuel + " fuel; lost " + lost + " marines (" + Math.round(lossShare * 100f) + "%)");
+				+ Math.round(re * 100f) + "% effective, " + tokens + " tokens; disrupted " + disrupted
+				+ "; lost " + lost + " marines (" + Math.round(lossShare * 100f) + "%)");
 	}
 
 	/** Takes a share of the marines the expedition has at the world: out of its live fleets' holds there, else off its allotment. Returns the number lost. */

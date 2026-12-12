@@ -130,7 +130,7 @@ public class ThreatIncModPlugin extends BaseModPlugin {
 		// before the first economy step of the session: every hive world's stat refuses vanilla's distance
 		// line (HiveAccessStat) and carries the density's total. A save from an older build has plain stats
 		if (ThreatIncData.isStarted()) ThreatColonyManager.forgetLanded();
-		if (ThreatIncData.isStarted()) ThreatColonyManager.applyHiveAccessibility();
+		if (ThreatIncData.isStarted()) ThreatColonyManager.settleHiveAccessibility();
 		// a test save that asks for it has the player's staging colony stocked, once (ThreatDebugStock)
 		if (ThreatIncData.isStarted()) ThreatDebugStock.onLoad();
 
