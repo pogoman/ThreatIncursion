@@ -471,6 +471,26 @@ Not solved. Until it is, an in-game check on this machine needs the user to star
 that logs its own verdict (`ThreatColonyManager.checkDistanceLine`) is then read from `starsector.log`.
 A crashed launch leaves a small dialog titled with the game version: kill `java.exe` before the next try.
 
+**Laptop, 2026-12-12: a scheduled task gets past the display list.** On the 2880x1920 laptop (200% scaling)
+`launch.ps1` run through a one-shot scheduled task (above) brought up an RC10 launcher that listed every mode
+up to 2880x1920 and threw nothing - untried on the desktop. It stopped at the licence screen instead: the game
+was never activated on this laptop (no `HKCU\Software\JavaSoft\Prefs\com\fs\starfarer` key at all, so no
+licence, no `continue`). The user activates it once by hand; the harness never enters a key. This laptop also
+has no Python (only the Windows Store stub) and lacks Radio Any Planet, which the dl1 save lists (it loads
+without it).
+
+**Driving the board on the laptop (1600x900 pref, 2026-12-12).** Once activated, the same scheduled-task
+launch reached the menu; `launch.ps1 -ContinueX 1232 -ContinueY 282` loads (the first menu of a fresh
+install shows a key-bindings notice, OK at (960,521)). On the board: faction tabs The Threat (443,168), Your
+faction (573,168); the ledger's Colony / Fleet / Days buttons at (502,419) / (660,419) / (783,419), Harkad's
+Attack at (1508,469); the Attack prompt's Confirm near (840,590-600). The colonies table's levers sit at
+y 467 or 603 depending on how many aid requests show above - re-read before clicking: a click on a colony row
+opens its colony screen. The Fleet ladder cycles Max -> Min -> Med, Days 60 -> 120 -> 240 -> 60 (60 is the
+shortest), the levers None -> Med -> Max. F5 quicksaves (not while a dialog is open). Space toggles pause and
+a day takes several seconds at 1x on the 256-hive save, so wait 20 s before judging that the clock stalled -
+a second space re-pauses it. A Hegemony AI investigation stopped the clock on day 28: turn on Fleets Ignore
+You (`threatinc_debugPlayerIgnored`) before a long watch.
+
 ## A stocked staging colony (2026-12-12)
 
 To test expeditions without waiting for stock, mark the save: in its `campaign.xml`, just before the
