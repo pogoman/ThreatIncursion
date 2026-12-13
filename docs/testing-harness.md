@@ -532,7 +532,8 @@ virtual-key code (Space 0x20 pause, F5 0x74 quicksave, E 0x45, Esc 0x1B).
   60-day expedition is about half an hour.
 - The log is appended across launches: note its line count before Continue and read from there.
 - A quicksave is confirmed by `campaign.xml`'s write time - wait for it BEFORE closing the game. On
-  2026-12-13 an F5 did not register in 180 s with 22 live fleets and the run was lost.
+  2026-12-13 a Space and an F5 went to another window (below) and the game was closed unsaved; the game
+  log's `Saving to` line is the proof a save began.
 - `bg.ps1` drives only a window whose title starts "Starsector 0.": a looser match once found another
   window and clicked it.
 - `notes|<system>` in the debug Attack file logs the ledger row's hover (`Debug notes for`).
