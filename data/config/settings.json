@@ -637,6 +637,25 @@
 	"threatinc_splitFallback": 0.75,
 	"threatinc_splitMarineReserve": 1.25,
 	"threatinc_splitLandReserve": 1.5,
+	# a task group over its world sat bombs it from the expedition's fuel (a bomb of BombFP points' weight) when
+	# the fuel covers it past the bombs of the groups formed before it, and raids where it does not; the body's
+	# bombardment of the landing world burns only what the bombs leave
+	"threatinc_splitSatBomb": true,
+	"threatinc_splitBombFP": 1000,
+	# THE EXPEDITION GOES ON (ThreatOnward): a front that eradicates its hive lifts off into the fleets over it
+	# and they fly to the system's weakest hive the survivors can land on - while every other hive is suppressed
+	# and the fleets outweigh the swarms over it by OrbitMargin; OnwardDays to take its orbit, else home
+	"threatinc_expeditionGoesOn": true,
+	"threatinc_onwardOrbitMargin": 1.25,
+	"threatinc_onwardDays": 45,
+	"threatinc_onwardCoverDays": 3,
+	# NPC NAVIES FLY THE SAME DOCTRINE (ThreatGrandFleets.musterDoctrine, replacing the grand fleet): the muster
+	# launches the highest mission whose needs it meets against the nearest system its fleet covers - siege, raid
+	# (the marines for every port), bombing (the fuel for a sat bomb on every world, no marines). With WaitShare
+	# of the marines a higher mission takes it waits for that one, WaitDays at most
+	"threatinc_npcNavyDoctrine": true,
+	"threatinc_npcMissionWaitShare": 0.6,
+	"threatinc_npcMissionWaitDays": 90,
 	# THE MISSION (ThreatSuppression): an attack with marines is a siege when its fleet covers GroupMargin x the
 	# swarms standing and SealDays of the system's budding, its marines every raid party and the landing, and
 	# its term suppressDays; short of any, a raid; with no marines, a bombing

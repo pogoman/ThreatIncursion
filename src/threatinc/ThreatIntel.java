@@ -84,6 +84,10 @@ public final class ThreatIntel {
 		 * down from the report's day (ThreatObjectives.addStructures).
 		 */
 		public Map<String, String> structures = new LinkedHashMap<String, String>();
+		/** The system's place in the hive network when seen: ThreatNetwork.level + 1 (1 Low .. 4 Critical); 0 in a report from before 2026-12-13. */
+		public int priority;
+		/** The share of its strata on suppressed worlds when seen (ThreatNetwork.suppressed), 0 to 1. */
+		public float suppressed;
 		/** Threat fleet points within the contest radius of any hive world, each fleet once. */
 		public float nearFP;
 		public int nearFleets;
@@ -250,6 +254,15 @@ public final class ThreatIntel {
 		for (Map<String, Report> mine : store().values()) {
 			for (Report r : mine.values()) {
 				if (r == null || r.worlds == null) continue;
+				// a report from before 2026-12-13 has no place in the network: the system's as it stands, once, so
+				// the board's Priority column is not blank until every system is scouted again
+				if (r.priority <= 0 && r.systemId != null) {
+					StarSystemAPI s = ThreatScoutRoute.systemById(r.systemId);
+					if (s != null && !ThreatIncData.getLiveColonyMarkets(r.systemId).isEmpty()) {
+						r.priority = ThreatNetwork.level(s) + 1;
+						r.suppressed = ThreatNetwork.suppressed(s);
+					}
+				}
 				if (r.made == null) r.made = new LinkedHashMap<String, String>();
 				for (Map.Entry<String, float[]> w : r.worlds.entrySet()) {
 					float[] old = w.getValue();
@@ -274,6 +287,9 @@ public final class ThreatIntel {
 		r.source = source;
 		r.day = today();
 		List<MarketAPI> hives = ThreatIncData.getLiveColonyMarkets(system.getId());
+		// its weight in the network and how far it is suppressed, as the scout reads the traffic (the user, 2026-12-13)
+		r.priority = ThreatNetwork.level(system) + 1;
+		r.suppressed = ThreatNetwork.suppressed(system);
 		// the world as seen, for the board (never the live figure): worldFigures and madeOf
 		for (MarketAPI hive : hives) {
 			r.worlds.put(hive.getId(), worldFigures(hive));

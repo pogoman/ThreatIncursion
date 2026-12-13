@@ -45,6 +45,10 @@ public class ThreatSuppression {
 		public float digIn;
 		/** The world the marines land on: the weakest. */
 		public boolean landing;
+		/** The fuel past the passage covers its task group's sat bomb (ThreatPurgeFGI.satBombGroup): no raid party. */
+		public boolean bombed;
+		/** What that bomb costs. */
+		public float bombPrice;
 		/** Nothing left to raid: its port already down (ThreatPurgeFGI.raidTargets). */
 		public boolean down;
 		/** The marines aboard cover its raid party, the cheapest raids first. */
@@ -62,12 +66,21 @@ public class ThreatSuppression {
 		public float standing, budPerDay, budBeforeSealed;
 		/** What a siege takes. */
 		public float fleetNeed, marinesNeed, daysNeed;
+		/** The fuel past the passage, what the sat bombs take of it, and how many worlds they cover. */
+		public float ordnance, bombFuel;
+		public int bombs;
+		/** What a raid takes - every port's party, the weakest world's too - and a bombing: a sat bomb on every world. */
+		public float raidMarines, bombingNeed;
 		/** Worlds to raid (every world but the landing world with a port still up) and how many the marines cover. */
 		public int raids, covered;
 
 		public boolean fleetShort()   { return fleet < fleetNeed; }
 		public boolean marinesShort() { return marines < marinesNeed; }
 		public boolean daysShort()    { return days < daysNeed; }
+		/** The fleet, the term and the marines for every port: a raid's effective suppression. */
+		public boolean raidMet()      { return !fleetShort() && !daysShort() && raidMarines > 0f && marines >= Math.max(raidMarines, ThreatIncConfig.frontMinMarines()); }
+		/** The fleet and the fuel for a sat bomb on every world: a bombing's. */
+		public boolean bombingMet()   { return !fleetShort() && bombingNeed > 0f && ordnance >= bombingNeed; }
 	}
 
 	/** The smallest party that passes vanilla's raid gate at the world: a third of its defence and a little over (MarketCMD.DISRUPTION_THRESHOLD 25%). */
@@ -103,7 +116,13 @@ public class ThreatSuppression {
 	 * suppressDays. Siege when all three are met, raid with marines aboard, else bombing.
 	 */
 	public static Plan assess(StarSystemAPI system, List<MarketAPI> targets, float fleet, float marines, float days) {
+		return assess(system, targets, fleet, marines, days, 0f);
+	}
+
+	/** As above with {@code ordnance} fuel past the passage: the worlds its sat bombs cover, the heaviest budders first, need no raid party. */
+	public static Plan assess(StarSystemAPI system, List<MarketAPI> targets, float fleet, float marines, float days, float ordnance) {
 		Plan p = new Plan();
+		p.ordnance = Math.max(0f, ordnance);
 		p.fleet = fleet;
 		p.marines = marines;
 		p.days = days;
@@ -136,7 +155,32 @@ public class ThreatSuppression {
 		for (World w : p.worlds) {
 			if (w.landing || w.down || ThreatGroundFronts.getFront(w.market.getId()) != null) continue;
 			raids.add(w);
-			p.marinesNeed += w.party;
+		}
+		// the sat bombs first, in the order the task groups are formed (the heaviest budders first)
+		if (p.ordnance > 0f && ThreatIncConfig.splitSatBomb() && ThreatSatBomb.enabled()) {
+			List<World> order = new ArrayList<World>(raids);
+			Collections.sort(order, new Comparator<World>() {
+				public int compare(World a, World b) {
+					return Float.compare(b.budPerDay, a.budPerDay);
+				}
+			});
+			float fuel = p.ordnance;
+			for (World w : order) {
+				if (ThreatSatBomb.targets(w.market).isEmpty()) continue;
+				w.bombPrice = ThreatSatBomb.price(w.market, ThreatIncConfig.splitBombFP());
+				if (w.bombPrice <= 0f || w.bombPrice > fuel) continue;
+				fuel -= w.bombPrice;
+				w.bombed = true;
+				p.bombs++;
+				p.bombFuel += w.bombPrice;
+				raids.remove(w);
+			}
+		}
+		for (World w : raids) p.marinesNeed += w.party;
+		for (World w : p.worlds) {
+			if (w.down || ThreatGroundFronts.getFront(w.market.getId()) != null) continue;
+			if (!w.bombed) p.raidMarines += w.party;
+			if (!ThreatSatBomb.targets(w.market).isEmpty()) p.bombingNeed += ThreatSatBomb.price(w.market, ThreatIncConfig.splitBombFP());
 		}
 		p.marinesNeed = (float) Math.ceil(p.marinesNeed);
 		p.raids = raids.size();
@@ -177,10 +221,12 @@ public class ThreatSuppression {
 				.append((int) p.budBeforeSealed).append(" before sealed), marines ").append((int) p.marines).append(" of ")
 				.append((int) p.marinesNeed).append(", days ").append((int) p.days).append(" of ").append((int) p.daysNeed)
 				.append("; landing ").append(p.landing != null ? p.landing.market.getName() + " (" + (int) p.landing.digIn + " to dig in)" : "none")
-				.append("; raids ").append(p.covered).append(" of ").append(p.raids).append(" covered:");
+				.append("; sat bombs ").append(p.bombs).append(" for ").append((int) p.bombFuel).append(" of ").append((int) p.ordnance)
+				.append(" fuel; raids ").append(p.covered).append(" of ").append(p.raids).append(" covered:");
 		for (World w : p.worlds) {
 			if (w.landing && SIEGE.equals(p.type)) continue;
-			b.append(' ').append(w.market.getName()).append(' ').append(w.down ? "port down" : (int) w.party + (w.covered ? "" : " (short)"))
+			b.append(' ').append(w.market.getName()).append(' ').append(w.down ? "port down" : w.bombed ? "sat bomb " + (int) w.bombPrice
+					: (int) w.party + (w.covered ? "" : " (short)"))
 					.append(',');
 		}
 		return b.toString();

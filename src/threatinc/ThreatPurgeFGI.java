@@ -136,13 +136,33 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		grandLeg = leg;
 	}
 
+	/**
+	 * AN NPC NAVY'S EXPEDITION UNDER THE SUPPRESSION DOCTRINE (the user, 2026-12-13: "the whole grand fleet thing
+	 * should be replaced with this new logic"; ThreatGrandFleets.musterDoctrine): typed like the player's Attack
+	 * (ThreatSuppression) and flown like it - it divides, bombs, raids, lands - and nothing of a grand fleet's.
+	 */
+	protected boolean navy = false;
+
+	public void setNavy() {
+		navy = true;
+	}
+
+	public boolean isNavy() {
+		return navy;
+	}
+
+	/** Flown by the doctrine: the player's commission or an NPC navy's expedition. */
+	protected boolean doctrinal() {
+		return playerCommissioned || navy;
+	}
+
 	public boolean isGrandFleet() {
 		return grandFleet;
 	}
 
 	/** Bombards this hive with or without marines while its ordnance lasts: a grand fleet, or the player's commissioned expedition (the user, 2026-12-11: "it left with zero marines cause its meant to be a bombard fleet"). */
 	public boolean bombardsDry(MarketAPI market) {
-		return (grandFleet || playerCommissioned) && market != null && ThreatGroundFronts.strataTarget(market);
+		return (grandFleet || doctrinal()) && market != null && ThreatGroundFronts.strataTarget(market);
 	}
 
 	// ------------------------------------------------------------------
@@ -159,7 +179,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 
 	/** A commission sent without marines (or with none left aboard): a bombing raid. */
 	public boolean dryRaid() {
-		return playerCommissioned && carriesCargo && marinesAboard() < ThreatIncConfig.frontMinMarines();
+		return doctrinal() && carriesCargo && marinesAboard() < ThreatIncConfig.frontMinMarines();
 	}
 
 	/** The marines the expedition carries: aboard its live fleets, else its allotment less route damage. */
@@ -557,7 +577,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 
 	/** The tactical ordnance left for the siege slices; without limit for an expedition that drew none. */
 	public float ordnanceLeft() {
-		return paysOrdnance ? ordnance : Float.MAX_VALUE;
+		return paysOrdnance ? Math.max(0f, ordnance - bombsOwed(null)) : Float.MAX_VALUE;
 	}
 
 	/** The fuel left for the razing passes; without limit for an expedition that drew none. */
@@ -573,7 +593,8 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 	protected float burnOrdnance(MarketAPI market, float fp, float days) {
 		float want = ThreatGroundFronts.bombardFuelPerDay(market, fp) * days;
 		if (!paysOrdnance || want <= 0f) return days;
-		float paid = Math.min(want, ordnance);
+		// the task groups' sat bombs come first: the slices burn what the pool holds past them
+		float paid = Math.min(want, Math.max(0f, ordnance - bombsOwed(null)));
 		ordnance -= paid;
 		return days * paid / want;
 	}
@@ -1156,7 +1177,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		setFailedButNotDefeated(true);
 		abort();
 		// a grand fleet outweighed here: its system waits grandFleetRetryDays before it is picked again
-		if (grandFleet) ThreatGrandFleets.calledOff(this, at);
+		if (grandFleet || navy) ThreatGrandFleets.calledOff(this, at);
 		ThreatNotice.titled(grandFleet ? "Grand Fleet Turns Home" : "Siege Called Off").icon(faction).fleetOp(opActor(), at)
 				.line(grandFleet ? "%s grand fleet over %s turns home." : "%s siege of %s turns home.",
 						ThreatNotice.faction(faction), ThreatNotice.market(at))
@@ -1549,6 +1570,9 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		// spawn only once this returns
 		List<CampaignFleetAPI> spawned = new ArrayList<CampaignFleetAPI>(getFleets());
 		spawned.removeAll(before);
+		// vanilla's go-slow trap (ThreatFleetComposer.beltGuard): an expedition's fleets had no guard, and 21 of 22
+		// stood still for six weeks between Dyrim and Big Ping (run 2026-12-13)
+		for (CampaignFleetAPI f : spawned) ThreatFleetComposer.beltGuard(f);
 		if (midSiege) {
 			pruneToAllotment(spawned);
 			// vanilla stamps the spawned FP from these survivors: the abort line and
@@ -2495,7 +2519,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 			float vanilla = super.getSuccessFraction();
 			if (!(intel instanceof ThreatPurgeFGI)) return vanilla;
 			ThreatPurgeFGI purge = (ThreatPurgeFGI) intel;
-			if (!purge.playerCommissioned || !purge.carriesCargo || !purge.bombedAny()) return vanilla;
+			if (!purge.doctrinal() || !purge.carriesCargo || !purge.bombedAny()) return vanilla;
 			int bombed = purge.lastBombed != null ? purge.lastBombed.size() : 0;
 			if (purge.satBombed != null) {
 				for (String id : purge.satBombed) {
@@ -2994,6 +3018,8 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		if (ThreatSatBomb.targets(market).isEmpty() || ThreatSatBomb.strata(market, fp) >= ThreatStrata.of(market)) return false;
 		float rest = Math.max(0f, ThreatStrata.of(market) - ThreatSatBomb.strata(market, fp))
 				* ThreatGroundFronts.fuelPerStratum();
+		// an expedition that has divided suppresses, it does not raze: the bomb for its price (satBombGroup's rule)
+		if (splitDone) rest = 0f;
 		if (paysOrdnance && ordnance < price + rest) {
 			ThreatIncConfig.logQuiet("satbomb:" + id, "Sat bomb vs " + market.getName() + " held: " + (int) ordnance
 					+ " ordnance against " + (int) price + " + " + (int) rest + " to raze the rest");
@@ -3088,6 +3114,17 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		String enemy = enemyText(fleet, battle, param instanceof CampaignFleetAPI ? (CampaignFleetAPI) param : null);
 		int n = Math.round(journalSum("lost|" + where + "|" + enemy, 1f));
 		journalTotal((n == 1 ? "Fleet lost " : n + " fleets lost ") + where + (enemy.isEmpty() ? "" : enemy.replace(" against ", " to ")));
+	}
+
+	/** A line for the log of the expedition this fleet came with, whatever order it flies under now (ThreatOnward); false when it carries none. */
+	public static boolean journalFor(CampaignFleetAPI fleet, String text) {
+		if (fleet == null || fleet.getEventListeners() == null) return false;
+		for (com.fs.starfarer.api.campaign.listeners.FleetEventListener l : fleet.getEventListeners()) {
+			if (!(l instanceof ExpeditionLog) || ((ExpeditionLog) l).fgi == null) continue;
+			((ExpeditionLog) l).fgi.journal(text);
+			return true;
+		}
+		return false;
 	}
 
 	/** One of the expedition's fleets home and settled (ThreatReturns): the log's last word on it, and its listener off. */
@@ -3498,7 +3535,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 	 * stands (ThreatGroundFronts.readyToLand) or they are enough to dig in (grindRequirement, the landing's
 	 * own bar in doCustomRaidAction) and, for an NPC, to outlast the first counter-attack (beachheadSurvives).
 	 */
-	protected boolean canLand(MarketAPI market, float troops, String ourId) {
+	protected static boolean canLand(MarketAPI market, float troops, String ourId) {
 		if (troops < ThreatIncConfig.frontMinMarines()) return false;
 		if (ThreatGroundFronts.readyToLand(market, troops, ourId, false)) return true;
 		if (troops < ThreatGroundFronts.grindRequirement(market)) return false;
@@ -3693,6 +3730,23 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		return moved;
 	}
 
+	/** Moves every heavy armament off the first set of fleets onto the second, in equal shares. Returns the number moved. */
+	protected static float moveArms(List<CampaignFleetAPI> from, List<CampaignFleetAPI> to) {
+		if (from == null || to == null || to.isEmpty()) return 0f;
+		float moved = 0f;
+		for (CampaignFleetAPI f : from) {
+			if (f == null || !f.isAlive() || f.isExpired()) continue;
+			float a = f.getCargo().getCommodityQuantity(Commodities.HAND_WEAPONS);
+			if (a <= 0f) continue;
+			f.getCargo().removeCommodity(Commodities.HAND_WEAPONS, a);
+			moved += a;
+		}
+		if (moved > 0f) {
+			for (CampaignFleetAPI f : to) f.getCargo().addCommodity(Commodities.HAND_WEAPONS, moved / to.size());
+		}
+		return moved;
+	}
+
 	/** The expedition's own live fleets in the location; every one of them with null. */
 	protected List<CampaignFleetAPI> bodyIn(com.fs.starfarer.api.campaign.LocationAPI where) {
 		List<CampaignFleetAPI> out = new ArrayList<CampaignFleetAPI>();
@@ -3826,8 +3880,22 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 				return Float.compare(ThreatSuppression.party(a), ThreatSuppression.party(b));
 			}
 		});
+		// a world the pool will sat bomb takes no party (run 2026-12-13: seven groups carried 46,721 marines to
+		// worlds they then bombed, and 15,867 were left for the landing)
+		java.util.Set<String> bombs = new java.util.HashSet<String>();
+		if (ThreatIncConfig.splitSatBomb() && ThreatSatBomb.enabled()) {
+			float owed = bombsOwed(null);
+			for (MarketAPI m : worlds) {
+				if (ThreatSatBomb.targets(m).isEmpty()) continue;
+				float price = ThreatSatBomb.price(m, Math.min(pointsOf(made.get(m.getId())), ThreatIncConfig.splitBombFP()));
+				if (price <= 0f || (paysOrdnance && ordnance < owed + price)) continue;
+				owed += price;
+				bombs.add(m.getId());
+			}
+		}
 		Map<String, Float> give = new java.util.HashMap<String, Float>();
 		for (MarketAPI m : byParty) {
+			if (bombs.contains(m.getId())) continue;
 			float want = (float) Math.ceil(ThreatSuppression.party(m) * ThreatIncConfig.splitMarineReserve());
 			if (want > budget) continue;
 			give.put(m.getId(), want);
@@ -3835,6 +3903,9 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		}
 		// the groups' own marines go to the body first, then each takes its party from it
 		for (List<CampaignFleetAPI> g : made.values()) moveMarines(g, free, marinesOf(g));
+		// and their armaments, which only the landing uses (run 2026-12-13: all 34,484 left with the groups'
+		// ten fleets and 62,588 marines landed on Rathon with none)
+		for (List<CampaignFleetAPI> g : made.values()) moveArms(g, free);
 		if (groups == null) groups = new LinkedHashMap<String, List<CampaignFleetAPI>>();
 		StringBuilder said = new StringBuilder();
 		int held = 0;
@@ -3847,7 +3918,8 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 			if (out.isEmpty()) continue;
 			groups.put(m.getId(), out);
 			action.passesSpent(m);
-			if (aboard <= 0) {
+			boolean bomb = bombs.contains(m.getId());
+			if (aboard <= 0 && !bomb) {
 				// no party for it: a standing blockade
 				if (raidTried == null) raidTried = new java.util.HashSet<String>();
 				raidTried.add(m.getId());
@@ -3857,8 +3929,8 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 			said.append(m.getName());
 			ThreatIncConfig.log("Split: " + out.size() + " fleets, " + (int) fp + " FP to " + m.getName() + " (" + (int) groupNeed(m) + " needed, "
 					+ (int) ThreatGroundFronts.friendlyPointsNear(com.fs.starfarer.api.impl.campaign.ids.Factions.THREAT, m) + " FP of swarms over it), "
-					+ aboard + " marines aboard" + (aboard <= 0 ? " - a blockade, its party " + (int) ThreatSuppression.party(m) : " for a party of "
-					+ (int) ThreatSuppression.party(m)));
+					+ aboard + " marines aboard" + (bomb ? " - a sat bomb" : aboard <= 0 ? " - a blockade, its party "
+					+ (int) ThreatSuppression.party(m) : " for a party of " + (int) ThreatSuppression.party(m)));
 		}
 		if (groups.isEmpty()) return;
 		if (land != null) {
@@ -3946,9 +4018,24 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 				release(action, g, id, base, ourId);
 				continue;
 			}
+			boolean ready = nearFP >= fp * 0.6f && (swarm <= 0f || nearFP >= 1.25f * swarm);
+			// THE SAT BOMB FIRST (the user, 2026-12-13: "task groups should sat bomb when fuel covers it"): a
+			// group over its world drops it from the expedition's one pool, and the raid is for where that
+			// runs short - a held world with no party included
+			if (ready && satBombGroup(w, Math.min(nearFP, ThreatIncConfig.splitBombFP()))) {
+				working = true;
+				continue;
+			}
 			// held for want of a party: the party, once the marines the other groups bring back reach it (run
 			// 2026-12-13: Thalos held by one fleet with none aboard while 52,686 landed on Rathon)
-			if (raidTried != null && raidTried.contains(id)) {
+			// not while its bomb is paid for and only waits for the group to gather (Thalos took 32,633 marines the
+			// day before its bomb fell); a group sent to bomb whose bomb is no longer covered holds like any other
+			boolean bombDue = bombCovers(w, Math.min(fp, ThreatIncConfig.splitBombFP()));
+			if (!bombDue && marinesOf(g) < 1f) {
+				if (raidTried == null) raidTried = new java.util.HashSet<String>();
+				raidTried.add(id);
+			}
+			if (!bombDue && raidTried != null && raidTried.contains(id)) {
 				List<CampaignFleetAPI> body = bodyIn(w.getContainingLocation());
 				MarketAPI land = landAt != null ? Global.getSector().getEconomy().getMarket(landAt) : null;
 				float back = land != null ? ThreatGroundFronts.grindRequirement(land) * ThreatIncConfig.splitLandReserve() : 0f;
@@ -3962,7 +4049,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 			}
 			working = true;
 			// the raid, once most of the group is over the world and outweighs the swarm there
-			if (nearFP < fp * 0.6f || (swarm > 0f && nearFP < 1.25f * swarm)) continue;
+			if (!ready || bombDue) continue;
 			raidFrom = near;
 			try {
 				groundRaid(w, marinesOf(near));
@@ -3977,6 +4064,65 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 			ThreatIncConfig.log("Split: no group for " + m.getName() + " (" + (int) groupNeed(m) + " FP needed) - the world is given up");
 			journal("No fleets to spare for " + m.getName() + ".");
 		}
+	}
+
+	/**
+	 * The fuel the task groups' sat bombs still wait for (satBombGroup): each group's world not yet bombed that
+	 * has something to disrupt, at splitBombFP's price, in the order the groups were formed - up to and not
+	 * including {@code beforeId}, or all of them with null. The body's slices leave it in the pool.
+	 */
+	protected float bombsOwed(String beforeId) {
+		if (!paysOrdnance || groups == null || groups.isEmpty() || !ThreatIncConfig.splitSatBomb() || !ThreatSatBomb.enabled()) return 0f;
+		float owed = 0f;
+		for (Map.Entry<String, List<CampaignFleetAPI>> e : groups.entrySet()) {
+			if (beforeId != null && beforeId.equals(e.getKey())) break;
+			if (satBombed != null && satBombed.contains(e.getKey())) continue;
+			MarketAPI w = Global.getSector().getEconomy().getMarket(e.getKey());
+			if (w == null || !w.isInEconomy() || !ThreatGroundFronts.strataTarget(w) || raidTargets(w).isEmpty()) continue;
+			owed += ThreatSatBomb.price(w, Math.min(pointsOf(e.getValue()), ThreatIncConfig.splitBombFP()));
+		}
+		return owed;
+	}
+
+	/** Whether the group over the world still has its sat bomb to drop and the pool covers it past the groups formed before it (satBombGroup's own test). */
+	protected boolean bombCovers(MarketAPI w, float fp) {
+		if (!ThreatIncConfig.splitSatBomb() || !ThreatSatBomb.enabled() || w == null || fp <= 0f) return false;
+		if ((satBombed != null && satBombed.contains(w.getId())) || ThreatSatBomb.targets(w).isEmpty()) return false;
+		float price = ThreatSatBomb.price(w, fp);
+		return price > 0f && (!paysOrdnance || ordnance >= price + bombsOwed(w.getId()));
+	}
+
+	/**
+	 * A TASK GROUP'S SAT BOMB (the user, 2026-12-13): once a world, a bomb of {@code fp} points' weight paid from
+	 * the expedition's pool when the pool covers it past the bombs of the groups formed before this one - a
+	 * year off every industry the hive has, its port among them, and no marine spent. True when dropped;
+	 * false sends the group to its raid.
+	 */
+	protected boolean satBombGroup(MarketAPI w, float fp) {
+		if (!ThreatIncConfig.splitSatBomb() || !ThreatSatBomb.enabled() || w == null || fp <= 0f) return false;
+		String id = w.getId();
+		if (satBombed == null) satBombed = new java.util.HashSet<String>();
+		if (satBombed.contains(id) || ThreatSatBomb.targets(w).isEmpty()) return false;
+		float price = ThreatSatBomb.price(w, fp);
+		if (price <= 0f) return false;
+		float ahead = bombsOwed(id);
+		if (paysOrdnance && ordnance < price + ahead) {
+			ThreatIncConfig.logQuiet("groupbomb:" + id, "Split: no sat bomb for " + w.getName() + " - " + (int) ordnance
+					+ " ordnance against " + (int) price + (ahead > 0f ? " and " + (int) ahead + " for the groups before it" : ""));
+			return false;
+		}
+		satBombed.add(id);
+		recordRazing(id, w.getName(), w.getSize(), false);
+		float[] sat = ThreatSatBomb.drop(w, fp, ourFactionId(), razeReason());
+		if (paysOrdnance) ordnance = Math.max(0f, ordnance - price);
+		boolean gone = sat[2] > 0f;
+		if (gone) recordRazing(id, w.getName(), w.getSize(), true);
+		journal("Saturation bombardment of " + w.getName() + ": " + (int) sat[1] + " industries disrupted, "
+				+ Misc.getWithDGS((int) sat[0]) + " strata razed" + (gone ? ", the hive destroyed" : "") + ".");
+		ThreatIncConfig.log("Split: sat bomb vs " + w.getName() + " - " + (int) fp + " FP paid " + (int) price
+				+ " ordnance, razed " + (int) sat[0] + " strata, disrupted " + (int) sat[1] + " industries"
+				+ (gone ? ", destroyed" : "") + (paysOrdnance ? "; " + (int) ordnance + " ordnance left" : ""));
+		return true;
 	}
 
 	/**
@@ -5238,7 +5384,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		// a bombing raid done is a bombing raid going home (the user, 2026-12-11, its fleets still chasing Defense
 		// Swarms after the fuel was spent: "they were there to bomb and leave"): vanilla's trip home takes the
 		// blinkers off every fleet in a system where one is fighting, so they go home blind to other fleets
-		if (action != null && action == raidAction && playerCommissioned && carriesCargo
+		if (action != null && action == raidAction && doctrinal() && carriesCargo
 				&& marinesAboard() < ThreatIncConfig.frontMinMarines()) {
 			for (CampaignFleetAPI fleet : getFleets()) {
 				if (fleet == null || !fleet.isAlive()) continue;
@@ -5267,7 +5413,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		float keep = survivingFraction();
 		settleUnplaced();
 		refundOnReturn();
-		if (grandFleet) ThreatGrandFleets.ended(this, keep);
+		if (grandFleet || navy) ThreatGrandFleets.ended(this, keep);
 	}
 
 	/** Posts the after-action sitrep once, however the expedition ended. */

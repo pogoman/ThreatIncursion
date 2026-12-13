@@ -80,7 +80,7 @@ public class ThreatDebugAttack {
 				+ (int) a.marines + " marines, " + (int) a.fuel + " fuel (" + (int) a.razeFuel + " past the passage), "
 				+ (int) a.supplies + " supplies, " + (int) a.term + " days";
 		log.info("[ThreatInc] Debug attack on " + system.getName() + " would be a "
-				+ ThreatSuppression.text(ThreatSuppression.assess(system, a.targets, a.points, a.marines, a.term)));
+				+ ThreatSuppression.text(ThreatSuppression.assess(system, a.targets, a.points, a.marines, a.term, a.razeFuel)));
 		if (blocked != null) {
 			log.info("[ThreatInc] Debug attack on " + system.getName() + " from " + base.getName() + " blocked: " + blocked
 					+ " (plan " + plan + ")");

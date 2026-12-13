@@ -2091,9 +2091,13 @@ public class ThreatWarBoard {
 			// DISTANCE FIRST (the user, 2026-10-30): the first column is light-years to the core, the ledger
 			// sorted nearest first; the priority score and the Swarm fleet column are gone (0 width), the
 			// Notes column (15:30, in the old Core (ly) slot) says what to hit
+			// PRIORITY AND SUPPRESSED (the user, 2026-12-13: "a priority column on threat board and % suppression
+			// column"), in the old Threat and Worlds slots: the system's weight in the hive network and the share
+			// of it suppressed, as the scouts last saw them (ThreatNetwork, ThreatIntel.Report); their points came
+			// off Notes, Activity and Supply
 			float[] frac = narrow
-					? new float[] {.07f, .11f, 0f, 0f, 0f, 0f, 0f, 0f, .06f, .12f, .12f, .35f, 0f, .17f}
-					: new float[] {.07f, .12f, 0f, 0f, 0f, 0f, 0f, 0f, .06f, .12f, .12f, .36f, 0f, .15f};
+					? new float[] {.07f, .11f, .07f, .08f, 0f, 0f, 0f, 0f, .06f, .11f, .11f, .22f, 0f, .17f}
+					: new float[] {.07f, .12f, .07f, .08f, 0f, 0f, 0f, 0f, .06f, .11f, .11f, .23f, 0f, .15f};
 			float cursor = 0f;
 			for (int i = 0; i < COLS; i++) {
 				w[i] = (float) Math.floor(width * frac[i]);
@@ -2165,7 +2169,7 @@ public class ThreatWarBoard {
 		final Cols c = new Cols(width - 24f);
 		// the Core column (2026-10-25) is the Fabrication Cores' state; reach the world struck first
 		final boolean billed = ThreatReach.enabled();
-		String[] names = {"Distance", "System", "Threat", "Worlds", "Mass", "Core", "Swarm fleet",
+		String[] names = {"Distance", "System", "Priority", "Suppressed", "Mass", "Core", "Swarm fleet",
 				"Reach", "Strikes", "Activity", "Supply", "Notes", "Age", "Actions"};
 		List<Object> columns = new ArrayList<Object>();
 		for (int i = 0; i < COLS; i++) {
@@ -2178,7 +2182,8 @@ public class ThreatWarBoard {
 		main.addTableHeaderTooltip(c.visibleIndex(RANK), fromSystem != null
 				? "Light-years from " + from.getName() + ", the colony chosen above."
 				: "Light-years to the nearest major inhabited world.");
-		if (c.has(WORLDS)) main.addTableHeaderTooltip(c.visibleIndex(WORLDS), "Hive worlds in the system.");
+		if (c.has(THREAT)) main.addTableHeaderTooltip(c.visibleIndex(THREAT), "How much the rest of the hive network leans on this system, as last seen.");
+		if (c.has(WORLDS)) main.addTableHeaderTooltip(c.visibleIndex(WORLDS), "Share of its strata on suppressed worlds, as last seen.");
 		if (c.has(MASS)) main.addTableHeaderTooltip(c.visibleIndex(MASS), "Combined size of the hive colonies - "
 				+ "the swarm's fabrication mass.");
 		if (c.has(VIT)) main.addTableHeaderTooltip(c.visibleIndex(VIT), "The Fabrication Cores' state: growing, holding or starving.");
@@ -2218,12 +2223,17 @@ public class ThreatWarBoard {
 			cell(cells, Alignment.MID, text, e.sourceLY >= 0f ? (int) Math.ceil(e.sourceLY) + " ly" : "-");
 			cell(cells, Alignment.LMID, isSelected ? Misc.getBasePlayerColor() : bright,
 					main.shortenString(e.displayName(), c.w[SYSTEM] - 2f * CELL_PAD));
-			if (c.has(THREAT)) cell(cells, Alignment.LMID, e.reasonColor, e.chip);
+			// the network's weight on it and the share suppressed, from the report; "-" never seen or not yet a colony
+			int priority = e.isColony() && e.seen != null ? e.seen.priority - 1 : -1;
+			if (c.has(THREAT)) cell(cells, Alignment.MID, priority >= ThreatNetwork.HIGH ? h : priority == ThreatNetwork.MEDIUM ? text : gray,
+					priority >= 0 ? ThreatNetwork.levelName(priority) : "-");
+			if (c.has(WORLDS)) {
+				int pct = priority >= 0 ? Math.round(e.seen.suppressed * 100f) : -1;
+				cell(cells, Alignment.MID, pct >= 100 ? pos : pct > 0 ? text : gray, pct >= 0 ? pct + "%" : "-");
+			}
 
 			if (!e.isColony()) {
 				// the Worlds column went 2026-10-30 16:30 (the user): the count opens the Notes cell
-				if (c.has(WORLDS)) cell(cells, Alignment.MID, gray,
-						ThreatIncData.STAGE_COLONIZING.equals(e.stage) ? "colonizing" : "seeded");
 				if (c.has(MASS)) cell(cells, Alignment.MID, gray, "-");
 				String eta = e.inbound.isEmpty() ? "-" : e.inbound.get(0).eta.equals("-")
 						? e.inbound.get(0).status : "planetfall " + e.inbound.get(0).eta;
@@ -2232,7 +2242,6 @@ public class ThreatWarBoard {
 				if (c.has(SWARMS)) cell(cells, Alignment.MID, gray, c.has(VIT) ? "-" : eta);
 			} else {
 				// a count (the user, 2026-10-30: "worlds should just show total count")
-				if (c.has(WORLDS)) cell(cells, Alignment.MID, h, "" + e.markets.size());
 				if (c.has(MASS)) cell(cells, Alignment.MID, h, "" + e.mass);
 				// the Cores' state over the system's worlds: starving before growing before holding
 				if (c.has(VIT)) cell(cells, Alignment.MID, stateColor(e.core), fedStateName(e.core));

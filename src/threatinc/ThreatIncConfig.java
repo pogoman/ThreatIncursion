@@ -488,6 +488,24 @@ public class ThreatIncConfig {
 	public static float splitBodyShare()      { return fd("threatinc_splitBodyShare", 0.25f); }
 	/** A task group falls back when its fleet points are under this share of the swarm over its world. */
 	public static float splitFallback()       { return fd("threatinc_splitFallback", 0.75f); }
+	/** A front that eradicates a hive goes on to the system's next world with the fleets over it (ThreatOnward). */
+	public static boolean expeditionGoesOn()  { return b("threatinc_expeditionGoesOn", true); }
+	/** Going on, the fleets must outweigh the swarms over the next world by this. */
+	public static float onwardOrbitMargin()   { return fd("threatinc_onwardOrbitMargin", 1.25f); }
+	/** Going on, the days the fleets have to take the next world's orbit before the survivors go home. */
+	public static float onwardDays()          { return fd("threatinc_onwardDays", 45f); }
+	/** Off screen, the days a landing force takes between two worlds of a system (ThreatOnward, an expedition that never spawned). */
+	public static float onwardCoverDays()     { return fd("threatinc_onwardCoverDays", 3f); }
+	/** An NPC navy's offence is a typed expedition (siege, raid, bombing - ThreatSuppression) in place of the grand fleet. */
+	public static boolean npcNavyDoctrine()   { return b("threatinc_npcNavyDoctrine", true); }
+	/** A navy that has this share of the marines a higher mission takes waits for it instead of launching a lower one. */
+	public static float npcMissionWaitShare() { return fd("threatinc_npcMissionWaitShare", 0.6f); }
+	/** ... for at most this many days of muster against the same system. */
+	public static float npcMissionWaitDays()  { return fd("threatinc_npcMissionWaitDays", 90f); }
+	/** A task group sat bombs its world from the expedition's fuel when that covers it, and raids where it does not. */
+	public static boolean splitSatBomb()      { return b("threatinc_splitSatBomb", true); }
+	/** The weight of a task group's sat bomb in fleet points (its price and its strata), never more than the group has over the world. */
+	public static float splitBombFP()         { return fd("threatinc_splitBombFP", 1000f); }
 	/** A task group carries its world's raid party times this. */
 	public static float splitMarineReserve()  { return fd("threatinc_splitMarineReserve", 1.25f); }
 	/** The body keeps the landing world's dig-in times this in marines when the parties are dealt. */

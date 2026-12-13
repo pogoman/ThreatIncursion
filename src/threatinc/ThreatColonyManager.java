@@ -1805,11 +1805,15 @@ public class ThreatColonyManager {
 			// neighbours - half with the port down, 0.4 blockaded, nothing with both. Until that day the share was
 			// the neighbour's whole shipping / 10, which comes from its own density figure, so a region under the
 			// median counted its neighbours at half and read lower again (Alpha Rotanna, 205,000 strata, at 1%).
-			float share = ThreatIncConfig.densityByShipping()
-					? Math.min(1f, Math.max(0f, 1f - (portDown(other) ? portAccess() : 0f) - hiveBlockadePenalty(other))) : 1f;
-			density += ThreatStrata.of(other) * share / (1f + d * d);
+			density += ThreatStrata.of(other) * densityShare(other) / (1f + d * d);
 		}
 		return density;
+	}
+
+	/** The share of its strata a hive world gives its neighbours' density: all of it, half with its port down, 0.4 blockaded, nothing with both (strataDensity, ThreatNetwork). */
+	public static float densityShare(MarketAPI other) {
+		if (!ThreatIncConfig.densityByShipping()) return 1f;
+		return Math.min(1f, Math.max(0f, 1f - (portDown(other) ? portAccess() : 0f) - hiveBlockadePenalty(other)));
 	}
 
 	/** "+23%" / "-15%" / "0%". */

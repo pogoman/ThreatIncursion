@@ -2657,7 +2657,9 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 			outpost = ThreatOutposts.outpostAt(world.getId());
 			if (outpost != null && !outpost.alive()) outpost = null;
 		}
-		evacuate(front, outpost, hyperLoc);
+		// ... unless the fleets that landed them still hold the orbit and another hive of the system can be
+		// taken: then they lift off into those fleets and go on (ThreatOnward, the user 2026-12-13)
+		if (outpost != null || !ThreatOnward.goOn(front, market, where, hyperLoc)) evacuate(front, outpost, hyperLoc);
 		// the swarm answers (docs/design-theory.md 8.1): grudge, and a strike
 		// at the winner from the nearest hive that can muster one
 		ThreatAlarm.add(winner, ThreatIncConfig.alarmPerEradication(),

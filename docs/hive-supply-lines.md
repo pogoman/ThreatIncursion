@@ -466,6 +466,27 @@ is down, holds a world too strong to raid, and falls back when outweighed. The b
 landing world, sealing it, until nothing is left to suppress. Without live fleets, or with
 `splitEnabled` off, the order below runs world by world.
 
+**The fuel** (`ThreatPurgeFGI.satBombGroup`, `bombsOwed`). Siege fuel past the passage is one pool on the
+expedition. A task group that holds its world's orbit drops a sat bomb from it before it would raid - a year off
+every industry, no marines - when the pool covers the bomb past those of the groups formed before it; where it
+does not, the group raids. The body's bombardment of the landing world burns what the bombs leave.
+`ThreatSuppression.assess` counts the same bombs, the heaviest budders first, and asks no raid party for a world
+its bomb covers. Nor does the split: a world the pool will bomb sends its group with no marines (`tickSplit`'s
+`bombs`), a held group takes no party while its bomb only waits for it to gather (`bombCovers`), and the groups'
+heavy armaments stay with the body for the landing (`moveArms`). Run 2026-12-13 13:36: seven worlds bombed in
+eleven days for 210,000 fuel, then the system taken world by world (`facts.md`, "THE SAT-BOMB SIEGE").
+
+**Going on** (`ThreatOnward`). A front that eradicates its hive does not send everyone home while another world
+can be taken. `ThreatGroundFronts.hiveGroundVictory` asks `ThreatOnward.goOn` before it evacuates: with fleets of
+the front's faction still on Defend over the dead world, `pick` chooses the system's weakest hive the survivors
+can land on (`ThreatPurgeFGI.canLand`) whose swarms those fleets outweigh by `onwardOrbitMargin`, and only while
+every other hive is suppressed. The survivors are carried in a `Leg` (the old front object, off the map), the
+fleets' orders are moved to the new world (`retarget`), and `ThreatOnward.poll` (each `ThreatFleetOrders.poll`)
+lands them through `landOrReinforce` once the fleets over it are `onwardOrbitMargin` x its swarms and the orbit is not contested (60% of the fleet was asked for until a run where most of it stood still short of the world),
+with the veterancy they left with. A world that can no longer be landed on is replaced by another pick; with none,
+or after `onwardDays`, the survivors go home by `evacuate` and the orders end at the next poll. The expedition's
+log takes its lines through `ThreatPurgeFGI.journalFor` (the `ExpeditionLog` listener each fleet still carries).
+
 **The mission** (`ThreatSuppression.assess`). An attack is a bombing with no marines, a siege when
 its fleet, marines and term cover what suppressing the system takes, else a raid: ports raided,
 nothing landed. The Attack prompt shows the type and the three needs.

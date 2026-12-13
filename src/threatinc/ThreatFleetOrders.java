@@ -295,6 +295,7 @@ public class ThreatFleetOrders {
 	 * sorties also report it and their term served, for the standing they earn.
 	 */
 	public static void poll() {
+		ThreatOnward.poll();
 		if (all().isEmpty()) return;
 		for (Order o : new ArrayList<Order>(all())) {
 			if (o.fleet == null || !o.fleet.isAlive() || o.fleet.isExpired()) {
@@ -339,7 +340,8 @@ public class ThreatFleetOrders {
 			// (defendCommitted: the swarm feeding its front its own hulls; a
 			// navy over its own front until worn AND outweighed, 2026-09-28)
 			boolean frontGone = KIND_DEFEND.equals(o.kind) && o.indefinite()
-					&& (o.blockade ? blockadeOver(o) : (ThreatGroundFronts.getFront(o.targetId) == null
+					&& (o.blockade ? blockadeOver(o) : ((ThreatGroundFronts.getFront(o.targetId) == null
+					&& !ThreatOnward.pending(o.factionId, o.targetId))
 					|| (ThreatReturns.orderHealth(o.fleet) < ThreatIncConfig.defendMinStrength()
 					&& !ThreatGroundFronts.defendCommitted(o.fleet, o.factionId, o.targetId))));
 			// an NPC Support sortie outweighed over its own front goes home intact
@@ -3029,6 +3031,8 @@ public class ThreatFleetOrders {
 		MarketAPI world = o.targetId != null ? Global.getSector().getEconomy().getMarket(o.targetId) : null;
 		if (world == null || !world.isInEconomy() || !ThreatGroundFronts.isHiveTarget(world) || world.getStarSystem() == null) return true;
 		if (ThreatReturns.orderHealth(o.fleet) < ThreatIncConfig.defendMinStrength()) return true;
+		// its landing force between two worlds of the system (ThreatOnward)
+		if (ThreatOnward.pendingIn(o.factionId, world.getStarSystem().getId())) return false;
 		for (Object curr : IncursionManager.getPurgeList()) {
 			if (!(curr instanceof ThreatPurgeFGI)) continue;
 			ThreatPurgeFGI p = (ThreatPurgeFGI) curr;
@@ -3132,6 +3136,8 @@ public class ThreatFleetOrders {
 	public static void leash(CampaignFleetAPI fleet, MarketAPI world, float orbitDays, String orbitText,
 			SectorEntityToken home, String label) {
 		if (fleet == null || world == null || world.getPrimaryEntity() == null) return;
+		// a fleet an order took over from an expedition (stayOnDefend) or a saved one from before the guard
+		ThreatFleetComposer.beltGuard(fleet);
 		SectorEntityToken planet = world.getPrimaryEntity();
 		com.fs.starfarer.api.campaign.rules.MemoryAPI mem = fleet.getMemoryWithoutUpdate();
 		// Hold station - unless the orbit itself is contested. A fleet that

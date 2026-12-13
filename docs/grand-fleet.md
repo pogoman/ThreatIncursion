@@ -1,5 +1,7 @@
 # The grand fleet - NPC attack doctrine (BUILT 2026-10-26 evening; runs gf1-gf5 that night and the next morning; the 2026-10-27 07:37 jar holds every fix and run gf5 confirmed them - section 10; the held chain of section 10 is in the 08:58 jar, untested)
 
+**Superseded 2026-12-13 while `threatinc_npcNavyDoctrine` is on (the default): `docs/navy-doctrine.md`. What follows describes the knob-off path.**
+
 The user's choices (2026-10-26, the dialog): REPLACE the council's sieges; military score = the
 board's Navy figure (hulls free + at sea, `ThreatGrandFleets.navy`); stay at a world until its
 strata hit 0. Built as sections 1-3 and 5 below describe, in `ThreatGrandFleets` (new) and

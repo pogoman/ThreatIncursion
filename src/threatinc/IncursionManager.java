@@ -4973,7 +4973,7 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 			for (ThreatFleetOrders.Order o : staged) ThreatFleetOrders.fold(o, a.base);
 		} else {
 			// what it is, from what it flies with (ThreatSuppression)
-			ThreatSuppression.Plan mission = ThreatSuppression.assess(a.system, a.targets, a.points, a.marines, a.term);
+			ThreatSuppression.Plan mission = ThreatSuppression.assess(a.system, a.targets, a.points, a.marines, a.term, a.razeFuel);
 			purge.setMission(mission.type);
 			ThreatIncConfig.log("Attack on the " + a.system.getName() + " is a " + ThreatSuppression.text(mission));
 		}
