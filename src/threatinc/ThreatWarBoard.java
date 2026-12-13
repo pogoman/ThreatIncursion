@@ -938,10 +938,11 @@ public class ThreatWarBoard {
 		FactionAPI player = Global.getSector().getPlayerFaction();
 		boolean mayOrder = ThreatFleetOrders.canPlayerOrder(player);
 		String blocked = ThreatFleetOrders.orderBlockReason(player);
-		// the Attack: built at the Colony toggle's colony at the ledger's Fleet and Days levers, loaded at the
-		// colony levers (ThreatFactionView.attackSource, ThreatIncursionIntel.ledgerLevers, 2026-10-31 evening)
+		// the Attack: built at the Colony toggle's colony at the ledger's Fleet and Days levers, loaded at its
+		// Marines and Fuel levers (ThreatFactionView.attackSource, ThreatIncursionIntel.ledgerLevers / attackLevers;
+		// the colonies table's levers until 2026-12-13)
 		int[] tiers = intel.ledgerLevers();
-		int[] levers = intel.colonyLevers();
+		int[] levers = intel.attackLevers();
 		MarketAPI base = ThreatFactionView.attackSource(intel);
 		int n = ledger.rows.size();
 		for (int i = 0; i < n; i++) {
@@ -956,9 +957,8 @@ public class ThreatWarBoard {
 			boolean ok = mayOrder && e.isColony() && why == null;
 			ThreatFactionView.disableWith(main, attack, ok, blocked != null ? blocked
 					: why != null ? why : "Nothing there to attack yet.",
-					"A fleet built at " + (base != null ? base.getName() : "the colony chosen") + " at the Fleet lever, loaded at the"
-					+ " colony levers, stays up to " + (int) ThreatIncConfig.attackTermDays(tiers[1])
-					+ " days, razes the strata with the fuel aboard past the passage and lands its marines.");
+					"A fleet built at " + (base != null ? base.getName() : "the colony chosen") + " at the levers above stays up to "
+					+ (int) ThreatIncConfig.attackTermDays(tiers[1]) + " days.");
 			com.fs.starfarer.api.ui.ButtonAPI map = intel.addGenericButton(main, MAP_BUTTON_W, "Map",
 					BUTTON_MAP + e.systemId);
 			map.getPosition().belowRight(ledger.table, -up)

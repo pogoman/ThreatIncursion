@@ -945,6 +945,22 @@ public class ThreatFactionView {
 		addTierSelector(intel, main, anchor, "Days", LEVER_LABEL_W,
 				BUTTON_LEVER + ThreatIncursionIntel.LEVER_LEDGER_DAYS + ":",
 				intel.lever(ThreatIncursionIntel.LEVER_LEDGER_DAYS), dayTips, x0 + LEVER_PITCH, dayLabels, LEVER_BUTTON_W);
+		// MARINES AND FUEL (the user, 2026-12-13: the Attack's own, "rather than falling back on the ones on the
+		// player board"); the armaments follow Marines and the supplies Days (ThreatIncursionIntel.attackLevers)
+		String[] marineTips = {
+				"Attack: no marines or armaments.",
+				"Attack: half the marines and armaments the colony can spare.",
+				"Attack: every marine and armament the colony can spare." };
+		addTierSelector(intel, main, anchor, "Marines", LEVER_LABEL_W,
+				BUTTON_LEVER + ThreatIncursionIntel.LEVER_LEDGER_MARINES + ":",
+				intel.lever(ThreatIncursionIntel.LEVER_LEDGER_MARINES), marineTips, x0 + 2f * LEVER_PITCH, LEVER_LABELS, LEVER_BUTTON_W);
+		String[] fuelTips = {
+				"Attack: fuel for the passage alone.",
+				"Attack: half the fuel the colony can spare.",
+				"Attack: all the fuel the colony can spare." };
+		addTierSelector(intel, main, anchor, "Fuel", LEVER_LABEL_W,
+				BUTTON_LEVER + ThreatIncursionIntel.LEVER_LEDGER_FUEL + ":",
+				intel.lever(ThreatIncursionIntel.LEVER_LEDGER_FUEL), fuelTips, x0 + 3f * LEVER_PITCH, LEVER_LABELS, LEVER_BUTTON_W);
 	}
 
 	/**
@@ -2654,6 +2670,8 @@ public class ThreatFactionView {
 			// built at the ledger's Colony toggle's colony, at its Fleet and Days levers and the colony levers' load
 			MarketAPI base = attackSource(intel);
 			int[] ledger = intel != null ? intel.ledgerLevers() : new int[] {2, 1};
+			// loaded at the ledger's own Marines and Fuel levers, not the colonies table's (2026-12-13)
+			if (intel != null) levers = intel.attackLevers();
 			String why = IncursionManager.attackBlockReason(base, faction, system, ledger[0], ledger[1], levers);
 			if (why != null) {
 				prompt.addPara(why, 0f);
@@ -3254,6 +3272,7 @@ public class ThreatFactionView {
 			MarketAPI base = attackSource(intel);
 			// the button's gate again (the board may have been open a while), at the ledger's levers
 			int[] ledger = intel != null ? intel.ledgerLevers() : new int[] {2, 1};
+			if (intel != null) levers = intel.attackLevers();
 			ThreatNotice.Reason why = IncursionManager.attackBlockFacts(base, faction, system, ledger[0], ledger[1], levers);
 			if (why != null) {
 				ThreatNotice.titled("Attack Refused").bad().icon(faction).lines(why).send();

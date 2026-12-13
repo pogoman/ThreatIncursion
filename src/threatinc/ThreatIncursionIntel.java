@@ -95,10 +95,10 @@ public class ThreatIncursionIntel extends BaseIntelPlugin {
 	public static final int LEVER_FRONT_MARINES = 0, LEVER_FRONT_ARMS = 1, LEVER_COLONY_MARINES = 2,
 			LEVER_COLONY_ARMS = 3, LEVER_COLONY_FUEL = 4, LEVER_COLONY_SUPPLIES = 5, LEVER_COLONY_HULLS = 6,
 			LEVER_FRONT_FLEET = 7, LEVER_DOMAIN_FLEET = 8, LEVER_AID_SEND = 9, LEVER_FRONT_DAYS = 10,
-			LEVER_LEDGER_FLEET = 11, LEVER_LEDGER_DAYS = 12;
-	protected static final int LEVER_COUNT = 13;
+			LEVER_LEDGER_FLEET = 11, LEVER_LEDGER_DAYS = 12, LEVER_LEDGER_MARINES = 13, LEVER_LEDGER_FUEL = 14;
+	protected static final int LEVER_COUNT = 15;
 	/** The fronts' Max, the colonies' Med, the fronts' Fleet (2026-10-29, a Request's task force) Max, the Domain's Fleet (2026-10-31: Transfer deploys a fleet with it set) None, the Send Med, the fronts' Days (2026-10-31) guardDays, the ledger's Fleet (2026-10-31 evening, the Attack's outcome tier) Max and its Days siegeOrbitDays. */
-	protected static final int[] LEVER_DEFAULTS = { 2, 2, 1, 1, 1, 1, 1, 2, 0, 1, 1, 2, 1 };
+	protected static final int[] LEVER_DEFAULTS = { 2, 2, 1, 1, 1, 1, 1, 2, 0, 1, 1, 2, 1, 2, 1 };
 
 	public int lever(int which) {
 		if (levers == null || levers.length < LEVER_COUNT) {
@@ -144,6 +144,20 @@ public class ThreatIncursionIntel extends BaseIntelPlugin {
 	 */
 	public int[] ledgerLevers() {
 		return new int[] { lever(LEVER_LEDGER_FLEET), lever(LEVER_LEDGER_DAYS) };
+	}
+
+	/**
+	 * THE ATTACK'S LOAD, FROM THE LEDGER'S OWN LEVERS (the user, 2026-12-13: "on threat board attack modifers can
+	 * we have the extra amount toggle options for marines and fuel (supplies and arms can be autocalced). rather
+	 * than falling back on the ones on the player board. arms can be tied to number of marines and supplies to
+	 * duration"), in the colonies table's order for IncursionManager.attackPlan: marines at the ledger's Marines
+	 * lever (default Max), the armaments at the same lever, fuel at its Fuel lever (default Med; None is the
+	 * passage alone, which attackPlan never goes under), supplies None - the plan loads what the Days lever's
+	 * term takes whatever that says.
+	 */
+	public int[] attackLevers() {
+		int marines = lever(LEVER_LEDGER_MARINES);
+		return new int[] { marines, marines, lever(LEVER_LEDGER_FUEL), 0, 0, 0 };
 	}
 
 	public int getSiegeTier() {
