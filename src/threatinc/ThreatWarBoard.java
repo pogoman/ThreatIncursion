@@ -2095,9 +2095,12 @@ public class ThreatWarBoard {
 			// column"), in the old Threat and Worlds slots: the system's weight in the hive network and the share
 			// of it suppressed, as the scouts last saw them (ThreatNetwork, ThreatIntel.Report); their points came
 			// off Notes, Activity and Supply
+			// THE NOTES COLUMN IS GONE (the user, 2026-12-13, once the two columns left it truncated on most rows:
+			// "given we show notes on hover we dont need to have dedicated column for them"), 0 width: the note
+			// opens the row's hover (ThreatObjectives.cellText) and its points went to System, Activity and Supply
 			float[] frac = narrow
-					? new float[] {.07f, .11f, .07f, .08f, 0f, 0f, 0f, 0f, .06f, .11f, .11f, .22f, 0f, .17f}
-					: new float[] {.07f, .12f, .07f, .08f, 0f, 0f, 0f, 0f, .06f, .11f, .11f, .23f, 0f, .15f};
+					? new float[] {.07f, .19f, .09f, .09f, 0f, 0f, 0f, 0f, .07f, .16f, .16f, 0f, 0f, .17f}
+					: new float[] {.07f, .20f, .09f, .09f, 0f, 0f, 0f, 0f, .07f, .17f, .16f, 0f, 0f, .15f};
 			float cursor = 0f;
 			for (int i = 0; i < COLS; i++) {
 				w[i] = (float) Math.floor(width * frac[i]);
@@ -2289,13 +2292,16 @@ public class ThreatWarBoard {
 			// the hover is back as the scouts' log alone (the user, 2026-12-13: "we need more notes when the mouse
 			// hovers over ... just a row for each planet"): each world's structures as last seen, the days a
 			// disrupted one has left counted down, "???" for a world no report covers (ThreatObjectives.addStructures)
-			if (e.isColony() && !e.markets.isEmpty()) {
+			// the note the Notes column held opens it, on every row (a seeded system's is its stage alone)
+			{
 				final Entry hovered = e;
+				final Color noteColor = ThreatObjectives.noteColor(e, bright, h, gray, neg);
 				main.addTooltipToAddedRow(new TooltipCreator() {
 					public boolean isTooltipExpandable(Object tooltipParam) { return false; }
 					public float getTooltipWidth(Object tooltipParam) { return 520f; }
 					public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam) {
-						ThreatObjectives.addStructures(tooltip, hovered, 0f);
+						tooltip.addPara(ThreatObjectives.cellText(hovered).replace("%", "%%"), noteColor, 0f);
+						if (hovered.isColony() && !hovered.markets.isEmpty()) ThreatObjectives.addStructures(tooltip, hovered, 6f);
 					}
 				}, TooltipLocation.BELOW, false);
 			}

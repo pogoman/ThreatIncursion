@@ -5625,7 +5625,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatUpkeep.charge(CampaignFleetAPI f, long now, Map<String, float[]> tally)` :243
 - `ThreatUpkeep.restockFleet(CampaignFleetAPI f, String factionId)` :316 - Fills a fleet's hold back to its launch load from its faction's bases in its system;
 
-## ThreatWarBoard (2991 lines)
+## ThreatWarBoard (2997 lines)
 - `ThreatWarBoard.isRelevant(String commodityId)` :103
 - `ThreatWarBoard.production(String id)` :121
 - `ThreatWarBoard.demand(String id)` :126
@@ -5701,57 +5701,57 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatWarBoard.addStrip(TooltipMakerAPI main, float width, List<Entry> entries)` :2024 - Returns the strip panel so the faction selector can anchor below it (a sibling).
 - `ThreatWarBoard.positionChanged(PositionAPI position)` :2049
 - `ThreatWarBoard.render(float alphaMult)` :2050
-- `ThreatWarBoard.addLedger(final ThreatIncursionIntel intel, final IntelUIAPI ui, TooltipMakerAPI main, float width, float opad, List<Entry> entries, Entry selected)` :2129
-- `ThreatWarBoard.compare(Entry a, Entry b)` :2158
-- `ThreatWarBoard.isTooltipExpandable(Object tooltipParam)` :2203
-- `ThreatWarBoard.getTooltipWidth(Object tooltipParam)` :2204
-- `ThreatWarBoard.createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam)` :2205
-- `ThreatWarBoard.isTooltipExpandable(Object tooltipParam)` :2295
-- `ThreatWarBoard.getTooltipWidth(Object tooltipParam)` :2296
-- `ThreatWarBoard.createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam)` :2297
-- `ThreatWarBoard.cell(List<Object> cells, Alignment align, Color color, String text)` :2323
-- `ThreatWarBoard.sizeDigits(Entry e, Cols c)` :2330 - "5 4 4 4 4 4", largest first, capped to what the column fits;
-- `ThreatWarBoard.rewardShort(int reward)` :2347
-- `ThreatWarBoard.missionCode(ThreatMissionIntel b)` :2356 - S/I for the board, then the offer's priority on it - or once the player holds it.
-- `ThreatWarBoard.render(float alphaMult)` :2382
-- `ThreatWarBoard.addDetailHeading(TooltipMakerAPI main, float opad, Entry e)` :2449 - The selected system's heading line;
-- `ThreatWarBoard.addDetailBody(TooltipMakerAPI main, float width, float opad, Entry e, List<Object[]> cardsOut)` :2468 - The selected system's colony cards (or the seeding note), after its fronts.
-- `ThreatWarBoard.addNonColonyBlock(TooltipMakerAPI info, float opad, Entry e)` :2478
-- `ThreatWarBoard.addCards(TooltipMakerAPI main, float width, final Entry e, List<Object[]> cardsOut)` :2495 - Cards three across on a wide panel, two on a narrow one;
-- `ThreatWarBoard.organsOf(MarketAPI market)` :2519 - The organ icons a card shows, in a fixed order;
-- `ThreatWarBoard.commodityIcon(String commodityId)` :2536
-- `ThreatWarBoard.iconRow(TooltipMakerAPI tm, List<String> ids, List<Integer> nums, List<IconRenderMode> modes)` :2549 - A vanilla icon group:
-- `ThreatWarBoard.buildCard(TooltipMakerAPI main, final MarketAPI market, float cardW, Entry e)` :2563 - Measured name widths from the last card build, so the Map button can sit right of the name.
-- `ThreatWarBoard.positionChanged(PositionAPI position)` :2577
-- `ThreatWarBoard.render(float alphaMult)` :2578
-- `ThreatWarBoard.industryTooltip(final MarketAPI market, final Industry ind)` :2678 - What vanilla's colony screen says about an industry tile:
-- `ThreatWarBoard.isTooltipExpandable(Object tooltipParam)` :2680
-- `ThreatWarBoard.getTooltipWidth(Object tooltipParam)` :2681
-- `ThreatWarBoard.createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam)` :2682
-- `ThreatWarBoard.forecastParts(MarketAPI market, float health)` :2756 - The size line, right-aligned on the card:
-- `ThreatWarBoard.forecastShort(MarketAPI market, float health)` :2790 - Plain-text form of the size line for tooltips.
-- `ThreatWarBoard.roleLabel(MarketAPI market)` :2795
-- `ThreatWarBoard.commodityName(String commodityId)` :2812
+- `ThreatWarBoard.addLedger(final ThreatIncursionIntel intel, final IntelUIAPI ui, TooltipMakerAPI main, float width, float opad, List<Entry> entries, Entry selected)` :2132
+- `ThreatWarBoard.compare(Entry a, Entry b)` :2161
+- `ThreatWarBoard.isTooltipExpandable(Object tooltipParam)` :2206
+- `ThreatWarBoard.getTooltipWidth(Object tooltipParam)` :2207
+- `ThreatWarBoard.createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam)` :2208
+- `ThreatWarBoard.isTooltipExpandable(Object tooltipParam)` :2300
+- `ThreatWarBoard.getTooltipWidth(Object tooltipParam)` :2301
+- `ThreatWarBoard.createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam)` :2302
+- `ThreatWarBoard.cell(List<Object> cells, Alignment align, Color color, String text)` :2329
+- `ThreatWarBoard.sizeDigits(Entry e, Cols c)` :2336 - "5 4 4 4 4 4", largest first, capped to what the column fits;
+- `ThreatWarBoard.rewardShort(int reward)` :2353
+- `ThreatWarBoard.missionCode(ThreatMissionIntel b)` :2362 - S/I for the board, then the offer's priority on it - or once the player holds it.
+- `ThreatWarBoard.render(float alphaMult)` :2388
+- `ThreatWarBoard.addDetailHeading(TooltipMakerAPI main, float opad, Entry e)` :2455 - The selected system's heading line;
+- `ThreatWarBoard.addDetailBody(TooltipMakerAPI main, float width, float opad, Entry e, List<Object[]> cardsOut)` :2474 - The selected system's colony cards (or the seeding note), after its fronts.
+- `ThreatWarBoard.addNonColonyBlock(TooltipMakerAPI info, float opad, Entry e)` :2484
+- `ThreatWarBoard.addCards(TooltipMakerAPI main, float width, final Entry e, List<Object[]> cardsOut)` :2501 - Cards three across on a wide panel, two on a narrow one;
+- `ThreatWarBoard.organsOf(MarketAPI market)` :2525 - The organ icons a card shows, in a fixed order;
+- `ThreatWarBoard.commodityIcon(String commodityId)` :2542
+- `ThreatWarBoard.iconRow(TooltipMakerAPI tm, List<String> ids, List<Integer> nums, List<IconRenderMode> modes)` :2555 - A vanilla icon group:
+- `ThreatWarBoard.buildCard(TooltipMakerAPI main, final MarketAPI market, float cardW, Entry e)` :2569 - Measured name widths from the last card build, so the Map button can sit right of the name.
+- `ThreatWarBoard.positionChanged(PositionAPI position)` :2583
+- `ThreatWarBoard.render(float alphaMult)` :2584
+- `ThreatWarBoard.industryTooltip(final MarketAPI market, final Industry ind)` :2684 - What vanilla's colony screen says about an industry tile:
+- `ThreatWarBoard.isTooltipExpandable(Object tooltipParam)` :2686
+- `ThreatWarBoard.getTooltipWidth(Object tooltipParam)` :2687
+- `ThreatWarBoard.createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam)` :2688
+- `ThreatWarBoard.forecastParts(MarketAPI market, float health)` :2762 - The size line, right-aligned on the card:
+- `ThreatWarBoard.forecastShort(MarketAPI market, float health)` :2796 - Plain-text form of the size line for tooltips.
+- `ThreatWarBoard.roleLabel(MarketAPI market)` :2801
+- `ThreatWarBoard.commodityName(String commodityId)` :2818
 ### helpers
-- `ThreatWarBoard.needLine(ThreatGroundFronts.GroundFront f, MarketAPI m, boolean forLanding, float s, float band, float overrun, boolean pushing, boolean worldPushes, String unit)` :2832 - " Needs 520 troops to push." - the count that side needs for the next tier its way (losing:
-- `ThreatWarBoard.n(float v)` :2860 - A figure with digit grouping, rounded.
-- `ThreatWarBoard.f2(float v)` :2862 - Two decimals.
-- `ThreatWarBoard.f1(float v)` :2864 - One decimal.
-- `ThreatWarBoard.join(List<String> parts)` :2866
-- `ThreatWarBoard.healthColor(float health)` :2876
-- `ThreatWarBoard.fedState(MarketAPI market)` :2892 - A hive world's Fabrication Core state (2026-10-25), on the engine's own clocks:
-- `ThreatWarBoard.fedStateName(int state)` :2898
-- `ThreatWarBoard.stateColor(int state)` :2903 - A Core state in the reserve key's colours:
-- `ThreatWarBoard.fedColor(float fed)` :2914 - A share of the supplies upkeep paid in the reserve key's colours:
-- `ThreatWarBoard.pct(float share)` :2923 - A share as a whole percentage, rounded.
-- `ThreatWarBoard.seenOver(ThreatIntel.Report r, MarketAPI world)` :2932 - A report's view of one world (ThreatIntel):
-- `ThreatWarBoard.grounded(MarketAPI market)` :2937 - Billed reach:
-- `ThreatWarBoard.swarmSource(List<MarketAPI> markets, MarketAPI staging)` :2947 - The world a system's swarm is judged by for billed reach:
-- `ThreatWarBoard.reachText(boolean grounded, String facedFaction, float facedLY)` :2958 - Billed reach's figure:
-- `ThreatWarBoard.reachColor(boolean grounded, String facedFaction)` :2965 - Its colour:
-- `ThreatWarBoard.factionColor(String factionId)` :2971 - A faction's own colour;
-- `ThreatWarBoard.getSystem(String systemId)` :2976
-- `ThreatWarBoard.findMarker(String systemId)` :2984
+- `ThreatWarBoard.needLine(ThreatGroundFronts.GroundFront f, MarketAPI m, boolean forLanding, float s, float band, float overrun, boolean pushing, boolean worldPushes, String unit)` :2838 - " Needs 520 troops to push." - the count that side needs for the next tier its way (losing:
+- `ThreatWarBoard.n(float v)` :2866 - A figure with digit grouping, rounded.
+- `ThreatWarBoard.f2(float v)` :2868 - Two decimals.
+- `ThreatWarBoard.f1(float v)` :2870 - One decimal.
+- `ThreatWarBoard.join(List<String> parts)` :2872
+- `ThreatWarBoard.healthColor(float health)` :2882
+- `ThreatWarBoard.fedState(MarketAPI market)` :2898 - A hive world's Fabrication Core state (2026-10-25), on the engine's own clocks:
+- `ThreatWarBoard.fedStateName(int state)` :2904
+- `ThreatWarBoard.stateColor(int state)` :2909 - A Core state in the reserve key's colours:
+- `ThreatWarBoard.fedColor(float fed)` :2920 - A share of the supplies upkeep paid in the reserve key's colours:
+- `ThreatWarBoard.pct(float share)` :2929 - A share as a whole percentage, rounded.
+- `ThreatWarBoard.seenOver(ThreatIntel.Report r, MarketAPI world)` :2938 - A report's view of one world (ThreatIntel):
+- `ThreatWarBoard.grounded(MarketAPI market)` :2943 - Billed reach:
+- `ThreatWarBoard.swarmSource(List<MarketAPI> markets, MarketAPI staging)` :2953 - The world a system's swarm is judged by for billed reach:
+- `ThreatWarBoard.reachText(boolean grounded, String facedFaction, float facedLY)` :2964 - Billed reach's figure:
+- `ThreatWarBoard.reachColor(boolean grounded, String facedFaction)` :2971 - Its colour:
+- `ThreatWarBoard.factionColor(String factionId)` :2977 - A faction's own colour;
+- `ThreatWarBoard.getSystem(String systemId)` :2982
+- `ThreatWarBoard.findMarker(String systemId)` :2990
 
 ## ThreatWarCouncil (636 lines)
 - `ThreatWarCouncil.inReach()` :96

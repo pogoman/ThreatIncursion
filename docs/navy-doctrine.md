@@ -72,7 +72,8 @@ they age with it.
 **The board.** The Known infested systems table has two columns after System (`ThreatWarBoard.addLedger`,
 the old Threat and Worlds slots): **Priority** - Critical and High in the highlight colour, Medium
 white, Low grey - and **Suppressed**, a percentage, grey at 0%, the player's blue at 100%. "-" for a
-system never seen or not yet a colony.
+system never seen or not yet a colony. The Notes column went the same day (its text opens the row's hover).
+
 
 **NPC targeting** reads the live `impact` (section 1, step 3), not a report.
 
