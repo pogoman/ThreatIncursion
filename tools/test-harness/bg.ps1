@@ -1,4 +1,6 @@
-# Drive the Starsector window by window messages (works while the desktop is locked): shot / click / key / keydown / keyup / rect
+# Drive the Starsector window by window messages (works while the desktop is locked): shot / click / key / keydown / keyup / rect.
+# Only a window whose title STARTS with "Starsector 0." (the launcher and the game) is ever driven: on 2026-12-13 a looser match
+# found some other 2256x1774 window with Starsector in its title and the clicks went there.
 param([string]$Action = "rect", [string]$Out = "", [double]$Scale = 1.0, [int]$X = 0, [int]$Y = 0, [int]$Vk = 0, [int]$Ms = 60)
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing
@@ -19,12 +21,12 @@ public class Bg {
     IntPtr found = IntPtr.Zero;
     EnumWindows((h, l) => { if (!IsWindowVisible(h)) return true;
       var sb = new System.Text.StringBuilder(256); GetWindowText(h, sb, 256);
-      if (sb.ToString().IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0) { found = h; return false; } return true; }, IntPtr.Zero);
+      if (sb.ToString().StartsWith(needle, StringComparison.OrdinalIgnoreCase)) { found = h; return false; } return true; }, IntPtr.Zero);
     return found; }
 }
 "@ -ErrorAction SilentlyContinue
 [Bg]::SetProcessDPIAware() | Out-Null
-$h = [Bg]::Find("Starsector")
+$h = [Bg]::Find("Starsector 0.")
 if ($h -eq [IntPtr]::Zero) { "NOWINDOW"; exit 0 }
 $cr = New-Object Bg+RECT; [Bg]::GetClientRect($h, [ref]$cr) | Out-Null
 $cw = $cr.Right; $ch = $cr.Bottom

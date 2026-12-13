@@ -129,6 +129,64 @@ public class ThreatObjectives {
 		}
 	}
 
+	/**
+	 * THE ROW'S HOVER (the user, 2026-12-13: "we need more notes when the mouse hovers over ... status of all
+	 * structures on each planet that a fleet has come in proximity/interacted with. So that means disruption
+	 * days. These can update daily as we can extrapolate remaining disruption days from the initial disruption
+	 * event ... just a row for each planet and if planet not visited can just be ???"). One line a world from
+	 * the player's report (ThreatIntel.Report.structures), never the live world: its structures as seen, a
+	 * disrupted one followed by the days it has left, counted down from the report's day; "???" for a world no
+	 * report covers.
+	 */
+	public static void addStructures(TooltipMakerAPI tooltip, ThreatWarBoard.Entry e, float pad) {
+		float first = pad;
+		for (MarketAPI m : e.markets) {
+			java.util.List<String> days = new java.util.ArrayList<String>();
+			String line = structureLine(ThreatWarBoard.seenOver(e.seen, m), m, days);
+			if (line == null) tooltip.addPara(m.getName().replace("%", "%%") + ": %s", first, Misc.getGrayColor(), "???");
+			else tooltip.addPara(line, first, Misc.getHighlightColor(), days.toArray(new String[0]));
+			first = 3f;
+		}
+	}
+
+	/**
+	 * One world's line for {@link #addStructures}: "Rathon: Spaceport %s, Mining %s, Fuel Production", a "%s" for
+	 * each disrupted structure and its days left ("46d") added to days; null when the report does not cover
+	 * the world or predates the record.
+	 */
+	public static String structureLine(ThreatIntel.Report s, MarketAPI m, java.util.List<String> days) {
+		String seen = s != null && s.structures != null ? s.structures.get(m.getId()) : null;
+		if (seen == null) return null;
+		int age = (int) s.age();
+		StringBuilder b = new StringBuilder(m.getName().replace("%", "%%") + ": ");
+		int listed = 0;
+		for (String part : seen.split(",")) {
+			int colon = part.lastIndexOf(':');
+			if (colon <= 0) continue;
+			String id = part.substring(0, colon);
+			int left = 0;
+			try {
+				left = Integer.parseInt(part.substring(colon + 1)) - age;
+			} catch (NumberFormatException ex) {
+				left = 0;
+			}
+			com.fs.starfarer.api.loading.IndustrySpecAPI spec = null;
+			try {
+				spec = com.fs.starfarer.api.Global.getSettings().getIndustrySpec(id);
+			} catch (RuntimeException ex) {
+				spec = null;
+			}
+			if (listed++ > 0) b.append(", ");
+			b.append((spec != null ? spec.getName() : id).replace("%", "%%"));
+			if (left > 0) {
+				b.append(" %s");
+				days.add(left + "d");
+			}
+		}
+		if (listed == 0) b.append("none");
+		return b.toString();
+	}
+
 	/** Strata over the system's worlds as the report saw them, -1 when none recorded. */
 	protected static float massSeen(ThreatWarBoard.Entry e) {
 		float mass = 0f;

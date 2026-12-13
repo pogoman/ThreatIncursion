@@ -41,6 +41,8 @@ public class ThreatSiegeReportIntel extends BaseIntelPlugin {
 	/** "completed", "destroyed", or "aborted". */
 	protected String outcome;
 	protected float daysActive = 0f;
+	/** The expedition's log (ThreatPurgeFGI.journal, the same list); null on a sitrep from before 2026-12-13. */
+	public List<String> journal;
 
 	public ThreatSiegeReportIntel(String factionId, String systemName,
 			List<SiegeActionRecord> records, String outcome) {
@@ -145,6 +147,7 @@ public class ThreatSiegeReportIntel extends BaseIntelPlugin {
 		if (records.isEmpty()) {
 			info.addPara("No ground actions were carried out - the expedition was stopped "
 					+ "before reaching the surface.", opad, gray);
+			ThreatPurgeFGI.addJournal(info, journal, opad);
 			return;
 		}
 
@@ -242,5 +245,6 @@ public class ThreatSiegeReportIntel extends BaseIntelPlugin {
 					+ "Ground-action figures are expedition estimates, not confirmed counts.",
 					opad, neg, "" + totalLosses);
 		}
+		ThreatPurgeFGI.addJournal(info, journal, opad);
 	}
 }

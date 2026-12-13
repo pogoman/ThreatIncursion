@@ -720,6 +720,8 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		suppliesDrawn = 0f;
 		ordnance = 0f;
 		razeFuel = 0f;
+		journal("Turned for " + (base != null ? base.getName() : "home") + ": " + homebound + " fleets, "
+				+ Misc.getWithDGS((int) marines) + " marines aboard.");
 		ThreatIncConfig.log("Expedition return to " + (base != null ? base.getName() : "nowhere")
 				+ ": " + homebound + " fleets on tracked legs home, " + (int) marines
 				+ " marines, " + (int) armaments + " armaments, " + (int) fuel + " fuel (with "
@@ -988,6 +990,9 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 			}
 			ThreatAidCapacity.splitGroup(this);
 			// calibrates the orbit gate's estimate (IncursionManager.siegeOrbitNeeded)
+			journal("Launched" + (params != null && params.source != null ? " from " + params.source.getName() : "") + ": "
+					+ Misc.getWithDGS((int) getTotalFPSpawned()) + " fleet points in " + getFleets().size() + " fleets"
+					+ (carriesCargo ? ", " + Misc.getWithDGS((int) marinesAllotted) + " marines aboard" : "") + ".");
 			ThreatIncConfig.log("Siege fleets real: " + getFleets().size() + " fleets, "
 					+ (int) getTotalFPSpawned() + " FP spawned against ~"
 					+ (int) ThreatAidCapacity.expeditionPoints(getParams().fleetSizes) + " estimated");
@@ -1211,6 +1216,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 	protected void turnsHomeForSupplies(String title, String figureLine, float figure, String logTail) {
 		com.fs.starfarer.api.campaign.FactionAPI faction = getFaction();
 		com.fs.starfarer.api.campaign.StarSystemAPI system = targetSystem();
+		journal(title + ": the expedition turns home.");
 		setFailedButNotDefeated(true);
 		abort();
 		ThreatNotice.titled(title).icon(faction).fleetOp(opActor())
@@ -1907,6 +1913,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		advanceDaily();
 		resolveOnArrival(this);
 		noteSpawnFP();
+		ensureLog();
 		if (!carriesCargo || !anyFleetLive()) return;
 		float marines = 0f;
 		float armaments = 0f;
@@ -2174,7 +2181,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 					if (purge.waitsInOrbit(market)) return;
 				}
 				// too few marines to hold a landing: a ground raid in its place, and on to the next world
-				if (purge.groundRaidInstead(fleet, market)) {
+				if (purge.groundRaidInstead(this, fleet, market)) {
 					passesSpent(market);
 					return;
 				}
@@ -2216,6 +2223,43 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 			if (purge != null) {
 				ThreatAbstractBattle.fought(purge.getFaction(), getParams().where, str, def,
 						before - purge.fightingFP(), "siege", defenders);
+				purge.journal("Battle in the " + getParams().where.getNameWithLowercaseType() + ": "
+						+ Misc.getWithDGS((int) Math.max(0f, before - purge.fightingFP())) + " fleet points lost.");
+			}
+		}
+
+		/**
+		 * A world the stage was done with is opened again (ThreatPurgeFGI.reopen, the landing once the system is
+		 * suppressed): its passes back, and vanilla's stage told - off its finished list, among its markets, its
+		 * response script issued anew. Without that the fleets sat over the world with no assignment and no
+		 * pass (run 2026-12-13, Rathon, the player within spawn range so vanilla's raid AI gave the passes).
+		 */
+		protected void reopenWorld(MarketAPI world) {
+			getRaidCount().remove(world);
+			SectorEntityToken entity = world.getPrimaryEntity();
+			if (entity == null || stages == null || stages.isEmpty()) return;
+			com.fs.starfarer.api.impl.campaign.intel.group.FGRaidAction.RaidSubstage stage = stages.get(0);
+			if (stage.finishedRaiding != null) stage.finishedRaiding.remove(entity);
+			if (!stage.markets.contains(entity)) stage.markets.add(entity);
+			List<SectorEntityToken> again = new ArrayList<SectorEntityToken>();
+			again.add(entity);
+			orderFleetMovements(again);
+		}
+
+		/** The world opened for the landing stays open to vanilla's stage: a save made before reopenWorld told the stage, or a stage that closed it again. */
+		protected void healReopened() {
+			if (!(intel instanceof ThreatPurgeFGI) || isActionFinished() || stages == null || stages.isEmpty() || getParams() == null) return;
+			String id = ((ThreatPurgeFGI) intel).landAt;
+			if (id == null) return;
+			MarketAPI world = Global.getSector().getEconomy().getMarket(id);
+			if (world == null || world.getPrimaryEntity() == null || !ThreatGroundFronts.isHiveTarget(world)) return;
+			if (ThreatGroundFronts.getFront(id) != null || getRaidCount().getCount(world) >= getParams().raidsPerColony) return;
+			com.fs.starfarer.api.impl.campaign.intel.group.FGRaidAction.RaidSubstage stage = stages.get(0);
+			boolean closed = (stage.finishedRaiding != null && stage.finishedRaiding.contains(world.getPrimaryEntity()))
+					|| !stage.markets.contains(world.getPrimaryEntity());
+			if (closed) {
+				reopenWorld(world);
+				ThreatIncConfig.log("Siege of " + world.getName() + ": opened again for the landing");
 			}
 		}
 
@@ -2342,6 +2386,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		@Override
 		public void directFleets(float amount) {
 			passDeadWorlds();
+			healReopened();
 			super.directFleets(amount);
 			if (isActionFinished() || intel == null) return;
 			// fleets still mustering at the source are not strays (vanilla's own guard)
@@ -2704,6 +2749,8 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 				float[] landed = unloadForLanding(market);
 				troops = Math.round(landed[0]);
 				supply = landed[1];
+				journal("Landed on " + market.getName() + ": " + Misc.getWithDGS(troops) + " marines, "
+						+ Misc.getWithDGS((int) supply) + " heavy armaments.");
 				ThreatIncConfig.log("Landing from cargo at " + market.getName() + ": "
 						+ troops + " marines, " + (int) supply + " armaments");
 			}
@@ -2885,10 +2932,234 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		if (paysOrdnance) ordnance = Math.max(0f, ordnance - price);
 		boolean gone = sat[2] > 0f;
 		if (gone) recordRazing(id, market.getName(), market.getSize(), true);
+		journal("Saturation bombardment of " + market.getName() + ": " + (int) sat[1] + " industries disrupted, "
+				+ Misc.getWithDGS((int) sat[0]) + " strata razed" + (gone ? ", the hive destroyed" : "") + ".");
 		ThreatIncConfig.log("Sat bomb vs " + market.getName() + ": " + (int) fp + " FP paid " + (int) price
 				+ " ordnance, razed " + (int) sat[0] + " strata, disrupted " + (int) sat[1] + " industries"
 				+ (gone ? ", destroyed" : "") + (paysOrdnance ? "; " + (int) ordnance + " ordnance left" : ""));
 		return true;
+	}
+
+	// ---- the expedition's log ----
+
+	/**
+	 * THE EXPEDITION'S LOG (the user, 2026-12-13: "As much as possible should be logged against the Intel marker
+	 * for the expedition. Including battles fought, and where the fleet was lost if it were lost"): dated lines,
+	 * oldest first, under the expedition's intel and its after-action sitrep (the same list, so what happens to
+	 * its fleets on the way home still reaches the sitrep). Written by {@link #journal}; a fleet's battles and
+	 * loss by its {@link ExpeditionLog}.
+	 */
+	protected List<String> journal;
+	public static final int JOURNAL_MAX = 120;
+	/** The running event the last line totals ({@link #journalSum}): its key, the line, the total, the date it began. */
+	protected String mergeKey;
+	protected String mergeLine;
+	protected float mergeSum;
+	protected String mergeSince;
+
+	/** A line for the expedition's log, dated today; a repeat of the last line is not added. Copied to the game log. */
+	public void journal(String text) {
+		if (text == null || text.isEmpty()) return;
+		if (journal == null) journal = new ArrayList<String>();
+		String line = Global.getSector().getClock().getDateString() + ": " + text;
+		if (!journal.isEmpty() && journal.get(journal.size() - 1).equals(line)) return;
+		journal.add(line);
+		// the launch stays; the oldest after it goes
+		while (journal.size() > JOURNAL_MAX) journal.remove(1);
+		com.fs.starfarer.api.campaign.StarSystemAPI system = targetSystem();
+		ThreatIncConfig.log("Expedition log (" + ourFactionId() + ", " + (system != null ? system.getName() : "?") + "): " + line);
+	}
+
+	/**
+	 * A running total for one kind of event (battles in one place against one enemy, fleets home): while
+	 * the last line of the log is that event's, it is replaced and the total grows; otherwise a new total
+	 * starts. The caller writes the line with the total and {@link #mergeSince}.
+	 */
+	protected float journalSum(String key, float add) {
+		if (journal == null) journal = new ArrayList<String>();
+		boolean same = key.equals(mergeKey) && !journal.isEmpty() && journal.get(journal.size() - 1).equals(mergeLine);
+		if (same) {
+			journal.remove(journal.size() - 1);
+			mergeSum += add;
+		} else {
+			mergeKey = key;
+			mergeSum = add;
+			mergeSince = Global.getSector().getClock().getDateString();
+		}
+		return mergeSum;
+	}
+
+	/** Ends {@link #journalSum}: the line with its total, "since" the day the event began when that was not today. */
+	protected void journalTotal(String text) {
+		String today = Global.getSector().getClock().getDateString();
+		journal(text + (mergeSince != null && !mergeSince.equals(today) ? " (since " + mergeSince + ")" : "") + ".");
+		mergeLine = journal.get(journal.size() - 1);
+	}
+
+	/** A battle one of the expedition's fleets fought: one line a place and enemy, the fleet points it cost totalled. */
+	protected void journalBattle(CampaignFleetAPI fleet, com.fs.starfarer.api.campaign.BattleAPI battle,
+			CampaignFleetAPI winner, float lost) {
+		String where = whereText(fleet);
+		String enemy = enemyText(fleet, battle, winner);
+		float total = journalSum("battle|" + where + "|" + enemy, lost);
+		journalTotal("Battle " + where + enemy + ": "
+				+ (total >= 1f ? Misc.getWithDGS(Math.round(total)) + " fleet points lost" : "no losses"));
+	}
+
+	/** One of the expedition's fleets destroyed: where, and by whom. */
+	protected void journalLost(CampaignFleetAPI fleet, Object param) {
+		String where = whereText(fleet);
+		com.fs.starfarer.api.campaign.BattleAPI battle = param instanceof com.fs.starfarer.api.campaign.BattleAPI
+				? (com.fs.starfarer.api.campaign.BattleAPI) param : fleet.getBattle();
+		String enemy = enemyText(fleet, battle, param instanceof CampaignFleetAPI ? (CampaignFleetAPI) param : null);
+		int n = Math.round(journalSum("lost|" + where + "|" + enemy, 1f));
+		journalTotal((n == 1 ? "Fleet lost " : n + " fleets lost ") + where + (enemy.isEmpty() ? "" : enemy.replace(" against ", " to ")));
+	}
+
+	/** One of the expedition's fleets home and settled (ThreatReturns): the log's last word on it, and its listener off. */
+	public static void fleetHome(CampaignFleetAPI fleet, String homeName, float health) {
+		if (fleet == null || fleet.getEventListeners() == null) return;
+		for (com.fs.starfarer.api.campaign.listeners.FleetEventListener l
+				: new ArrayList<com.fs.starfarer.api.campaign.listeners.FleetEventListener>(fleet.getEventListeners())) {
+			if (!(l instanceof ExpeditionLog)) continue;
+			fleet.removeEventListener(l);
+			ThreatPurgeFGI fgi = ((ExpeditionLog) l).fgi;
+			if (fgi == null) continue;
+			int n = Math.round(fgi.journalSum("home|" + homeName, 1f));
+			fgi.journalTotal((n == 1 ? "Fleet home at " : n + " fleets home at ") + homeName
+					+ (n == 1 ? ", strength " + Math.round(health * 100f) + "%" : ""));
+		}
+	}
+
+	/** "over Rathon", "in the Harkad star system", "in hyperspace near the Harkad star system". */
+	protected static String whereText(CampaignFleetAPI fleet) {
+		com.fs.starfarer.api.campaign.LocationAPI loc = fleet.getContainingLocation();
+		if (loc == null) return "in flight";
+		if (loc.isHyperspace()) {
+			com.fs.starfarer.api.campaign.StarSystemAPI near = Misc.getNearestStarSystem(fleet);
+			return near != null ? "in hyperspace near the " + near.getNameWithLowercaseType() : "in hyperspace";
+		}
+		MarketAPI over = null;
+		float best = 3000f;
+		for (MarketAPI m : Misc.getMarketsInLocation(loc)) {
+			if (m == null || m.getPrimaryEntity() == null) continue;
+			float d = Misc.getDistance(fleet, m.getPrimaryEntity());
+			if (d < best) {
+				best = d;
+				over = m;
+			}
+		}
+		if (over != null) return "over " + over.getName();
+		return loc instanceof com.fs.starfarer.api.campaign.StarSystemAPI
+				? "in the " + ((com.fs.starfarer.api.campaign.StarSystemAPI) loc).getNameWithLowercaseType() : "in " + loc.getName();
+	}
+
+	/** " against the Threat", " against Hegemony": the other side of the fleet's battle; "" when it cannot be told. */
+	protected static String enemyText(CampaignFleetAPI fleet, com.fs.starfarer.api.campaign.BattleAPI battle, CampaignFleetAPI winner) {
+		com.fs.starfarer.api.campaign.FactionAPI enemy = null;
+		try {
+			List<CampaignFleetAPI> others = battle != null ? battle.getOtherSideFor(fleet) : null;
+			if (others == null || others.isEmpty()) others = battle != null ? battle.getSnapshotBothSides() : null;
+			if (others != null) {
+				for (CampaignFleetAPI o : others) {
+					if (o == null || o == fleet || o.getFaction() == null) continue;
+					if (!o.getFaction().isHostileTo(fleet.getFaction())) continue;
+					enemy = o.getFaction();
+					break;
+				}
+			}
+		} catch (RuntimeException ex) {
+			enemy = null;
+		}
+		if (enemy == null && winner != null && winner != fleet && winner.getFaction() != null
+				&& winner.getFaction().isHostileTo(fleet.getFaction())) enemy = winner.getFaction();
+		if (enemy == null) return "";
+		return " against " + (com.fs.starfarer.api.impl.campaign.ids.Factions.THREAT.equals(enemy.getId())
+				? "the Threat" : ThreatWarState.displayName(enemy.getId()));
+	}
+
+	/** Day the fleets' listeners were last checked ({@link #ensureLog}). */
+	protected transient int logCheckedDay = -1;
+
+	/** Every live fleet of the expedition carries its {@link ExpeditionLog}, and no earlier expedition's. Once a day. */
+	protected void ensureLog() {
+		int day = Global.getSector().getClock().getDay();
+		if (day == logCheckedDay) return;
+		logCheckedDay = day;
+		for (CampaignFleetAPI fleet : getFleets()) {
+			if (fleet == null || !fleet.isAlive() || fleet.isExpired() || fleet.getEventListeners() == null) continue;
+			boolean mine = false;
+			for (com.fs.starfarer.api.campaign.listeners.FleetEventListener l
+					: new ArrayList<com.fs.starfarer.api.campaign.listeners.FleetEventListener>(fleet.getEventListeners())) {
+				if (!(l instanceof ExpeditionLog)) continue;
+				if (((ExpeditionLog) l).fgi == this) mine = true;
+				else fleet.removeEventListener(l);
+			}
+			if (mine) continue;
+			ExpeditionLog log = new ExpeditionLog();
+			log.fgi = this;
+			log.fp = fleet.getFleetPoints();
+			fleet.addEventListener(log);
+		}
+	}
+
+	/**
+	 * On each of an expedition's fleets: its battles and its loss go into the expedition's log. It stays on the
+	 * fleet until the fleet is home and settled ({@link #fleetHome}) or a later expedition takes the fleet
+	 * ({@link #ensureLog}), so a fleet lost on the way home is still logged.
+	 */
+	public static class ExpeditionLog implements com.fs.starfarer.api.campaign.listeners.FleetEventListener {
+		public ThreatPurgeFGI fgi;
+		/** The fleet's points when last counted: a battle's cost is the fall from this. */
+		public float fp;
+
+		public void reportBattleOccurred(CampaignFleetAPI fleet, CampaignFleetAPI primaryWinner,
+				com.fs.starfarer.api.campaign.BattleAPI battle) {
+			if (fgi == null || fleet == null) return;
+			try {
+				float now = fleet.isAlive() ? fleet.getFleetPoints() : 0f;
+				float lost = Math.max(0f, fp - now);
+				fp = now;
+				fgi.journalBattle(fleet, battle, primaryWinner, lost);
+			} catch (RuntimeException ex) {
+				// a log line never breaks a battle
+				ThreatIncConfig.log("Expedition log: battle line failed: " + ex);
+			}
+		}
+
+		public void reportFleetDespawnedToListener(CampaignFleetAPI fleet,
+				com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason reason, Object param) {
+			if (fgi == null || fleet == null) return;
+			if (reason != com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason.DESTROYED_BY_BATTLE
+					&& reason != com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason.NO_MEMBERS) return;
+			try {
+				fgi.journalLost(fleet, param);
+			} catch (RuntimeException ex) {
+				ThreatIncConfig.log("Expedition log: loss line failed: " + ex);
+			}
+		}
+	}
+
+	/** The log under the expedition's intel: a heading and a line an event, oldest first. */
+	public static void addJournal(com.fs.starfarer.api.ui.TooltipMakerAPI info, List<String> journal, float opad) {
+		if (journal == null || journal.isEmpty()) return;
+		info.addSectionHeading("Log", com.fs.starfarer.api.ui.Alignment.MID, opad);
+		float pad = opad;
+		for (String line : new ArrayList<String>(journal)) {
+			int colon = line.indexOf(": ");
+			if (colon > 0) {
+				info.addPara("%s " + line.substring(colon + 2).replace("%", "%%"), pad, Misc.getGrayColor(), line.substring(0, colon));
+			} else {
+				info.addPara(line.replace("%", "%%"), pad);
+			}
+			pad = 3f;
+		}
+	}
+
+	@Override
+	public void createSmallDescription(com.fs.starfarer.api.ui.TooltipMakerAPI info, float width, float height) {
+		super.createSmallDescription(info, width, height);
+		addJournal(info, journal, 10f);
 	}
 
 	// ---- the ground raid (docs/hive-supply-lines.md 5) ----
@@ -2900,17 +3171,19 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 	protected float lootMetals;
 
 	/**
-	 * BOMB, THEN RAID, THEN SIEGE (the user, 2026-12-12: "sat bomb every planet, if not enough fuel then
-	 * raid everything that isn't disrupted across every planet in the system ... if every planet in the
-	 * system is disrupted and still the fleet has the resources they should siege"). At the landing gate -
-	 * orbit has done what it can, the pass would land - marines that could not hold the landing as the
-	 * world stands (ThreatGroundFronts.readyToLand with orbit still to give) raid what still works on the
-	 * surface ({@link #groundRaid}, vanilla's 25% gate). Once nothing in the system is left for a raid
-	 * ({@link #systemDepressed}) the marines that can dig in land after all ({@link #landsDepressed}).
-	 * True when the pass is spent here; false sends it on to the landing. Never onto a front. Grand
-	 * fleets included.
+	 * BOMB, THEN RAID, THEN SIEGE - THE WHOLE SYSTEM SUPPRESSED BEFORE ANY LANDING (the user, 2026-12-12: "sat
+	 * bomb every planet, if not enough fuel then raid everything that isn't disrupted across every planet in
+	 * the system ... if every planet in the system is disrupted and still the fleet has the resources they
+	 * should siege"; 2026-12-13, on a force that raided one world and landed on the next: "Yes the whole system
+	 * should be suppressed"). At the landing gate - orbit has done what it can, the pass would land - the
+	 * marines raid what still works on this world ({@link #groundRaid}, vanilla's 25% gate) and the pass is
+	 * spent: no landing while another world of the expedition is still to be bombed or raided
+	 * ({@link #unsuppressed}). With the system suppressed as far as this expedition can, the marines land on
+	 * this world if they can take it ({@link #canLand}); if not, the weakest world they can take is opened
+	 * again for the landing ({@link #reopen}), once. True when the pass is spent here; false sends it on to
+	 * the landing. Never onto a front. Grand fleets included.
 	 */
-	protected boolean groundRaidInstead(CampaignFleetAPI fleet, MarketAPI market) {
+	protected boolean groundRaidInstead(SiegeRaidAction action, CampaignFleetAPI fleet, MarketAPI market) {
 		if (!ThreatIncConfig.groundRaidsEnabled() || !ThreatIncConfig.frontsEnabled()) return false;
 		if (market == null || !carriesCargo || !ThreatGroundFronts.strataTarget(market)) return false;
 		if (ThreatGroundFronts.getFront(market.getId()) != null) return false;
@@ -2918,24 +3191,51 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		if (ourId == null) return false;
 		float troops = raidTroops(fleet, market);
 		if (troops < ThreatIncConfig.frontMinMarines()) return false;
-		if (ThreatGroundFronts.readyToLand(market, troops, ourId, false)) return false;
-		boolean raided = (groundRaided != null && groundRaided.contains(market.getId()))
-				|| Misc.flagHasReason(market.getMemoryWithoutUpdate(), MemFlags.RECENTLY_RAIDED, ourId);
-		if (!raided && !raidTargets(market).isEmpty()) {
+		if (!suppressedHere(market, ourId)) {
 			groundRaid(market, troops);
 			troops = raidTroops(fleet, market);
 		}
-		if (landsDepressed(market, troops, ourId)) {
-			ThreatIncConfig.log("Siege of " + market.getName() + ": the system is depressed, " + (int) troops
+		MarketAPI open = unsuppressed(action, market, ourId);
+		if (open != null) {
+			ThreatIncConfig.logQuiet("suppress:" + market.getId() + ":" + open.getId(), "Siege of " + market.getName()
+					+ ": no landing yet, " + open.getName() + " is still to be suppressed");
+			return true;
+		}
+		if (!suppressedSaid) {
+			suppressedSaid = true;
+			journal("System suppressed: nothing left to bomb or raid.");
+		}
+		// a world opened again for the landing takes it; the others are done with
+		MarketAPI chosen = landAt != null ? Global.getSector().getEconomy().getMarket(landAt) : null;
+		if (chosen != null && chosen != market && chosen.isInEconomy() && ThreatGroundFronts.strataTarget(chosen)
+				&& ThreatGroundFronts.getFront(chosen.getId()) == null) return true;
+		if (canLand(market, troops, ourId)) {
+			ThreatIncConfig.log("Siege of " + market.getName() + ": the system is suppressed, " + (int) troops
 					+ " marines land (need " + (int) ThreatGroundFronts.grindRequirement(market) + " to dig in)");
 			return false;
 		}
-		if (systemDepressed(market)) {
-			ThreatIncConfig.logQuiet("depressed:" + market.getId(), "Siege of " + market.getName() + ": the system is depressed, but "
-					+ (int) troops + " marines cannot dig in (need " + (int) ThreatGroundFronts.grindRequirement(market) + ") - no landing");
+		MarketAPI land = landAt == null ? landingWorld(action, market, troops, ourId) : null;
+		if (land != null) {
+			landAt = land.getId();
+			reopen(action, land);
+			ThreatIncConfig.log("Siege of " + market.getName() + ": the system is suppressed, " + (int) troops
+					+ " marines cannot take it (need " + (int) ThreatGroundFronts.grindRequirement(market)
+					+ ") - the landing goes to " + land.getName());
+			journal("The landing goes to " + land.getName() + ".");
+		} else {
+			ThreatIncConfig.logQuiet("suppressed:" + market.getId(), "Siege of " + market.getName()
+					+ ": the system is suppressed, but " + (int) troops + " marines cannot dig in (need "
+					+ (int) ThreatGroundFronts.grindRequirement(market) + ") - no landing");
 		}
 		return true;
 	}
+
+	/** Hives this expedition could not raid, its marines under vanilla's 25% when it tried (market ids). */
+	protected java.util.Set<String> raidTried;
+	/** The world opened again for the landing once the system was suppressed (market id); one an expedition. */
+	protected String landAt;
+	/** The log has said the system is suppressed. */
+	protected boolean suppressedSaid;
 
 	/** The marines the expedition has for this world: aboard its live fleets there, else its allotment. */
 	protected float raidTroops(CampaignFleetAPI fleet, MarketAPI market) {
@@ -2955,28 +3255,77 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		return list;
 	}
 
-	/** Whether every hive world of the system has nothing left for a raid: its industries are down, or this expedition has raided it. */
-	protected boolean systemDepressed(MarketAPI at) {
-		if (at == null || at.getContainingLocation() == null) return false;
-		for (MarketAPI m : Misc.getMarketsInLocation(at.getContainingLocation())) {
-			if (m == null || !m.isInEconomy() || !ThreatGroundFronts.strataTarget(m)) continue;
-			if (groundRaided != null && groundRaided.contains(m.getId())) continue;
-			if (!raidTargets(m).isEmpty()) return false;
+	/** Whether this expedition has nothing more to do to the world's surface: its industries are down, it raided the world, or its marines were too few to. */
+	protected boolean suppressedHere(MarketAPI m, String ourId) {
+		if (groundRaided != null && groundRaided.contains(m.getId())) return true;
+		if (raidTried != null && raidTried.contains(m.getId())) return true;
+		if (Misc.flagHasReason(m.getMemoryWithoutUpdate(), MemFlags.RECENTLY_RAIDED, ourId)) return true;
+		return raidTargets(m).isEmpty();
+	}
+
+	/** The expedition's hive worlds: its action's targets, else every hive world where the world is. */
+	protected List<MarketAPI> suppressWorlds(SiegeRaidAction action, MarketAPI at) {
+		List<MarketAPI> out = new ArrayList<MarketAPI>();
+		List<MarketAPI> from = action != null && action.getParams() != null && action.getParams().allowedTargets != null
+				&& !action.getParams().allowedTargets.isEmpty() ? action.getParams().allowedTargets
+				: at.getContainingLocation() != null ? Misc.getMarketsInLocation(at.getContainingLocation()) : null;
+		if (from == null) return out;
+		for (MarketAPI m : from) {
+			if (m != null && m.isInEconomy() && ThreatGroundFronts.strataTarget(m)) out.add(m);
 		}
-		return true;
+		return out;
 	}
 
 	/**
-	 * THE SYSTEM IS DEPRESSED (the user, 2026-12-12): with every world's industry down, marines that
-	 * could not take the world as it stood land on it - if they are enough to dig in
-	 * (ThreatGroundFronts.grindRequirement, the landing's own bar in doCustomRaidAction) and, for an NPC,
-	 * to outlast the first counter-attack (beachheadSurvives).
+	 * A world of the expedition, other than this one, that is still to be bombed or raided; null when the
+	 * system is suppressed as far as this expedition can. A world it is done with - its passes spent, its
+	 * daily siege resolved, razed by task, a front standing on it - holds nothing up.
 	 */
-	protected boolean landsDepressed(MarketAPI market, float troops, String ourId) {
-		if (troops < ThreatIncConfig.frontMinMarines() || troops < ThreatGroundFronts.grindRequirement(market)) return false;
-		if (!systemDepressed(market)) return false;
+	protected MarketAPI unsuppressed(SiegeRaidAction action, MarketAPI at, String ourId) {
+		for (MarketAPI m : suppressWorlds(action, at)) {
+			if (m == at || suppressedHere(m, ourId) || razes(m)) continue;
+			if (ThreatGroundFronts.getFront(m.getId()) != null) continue;
+			if (siegeResolved != null && siegeResolved.contains(m.getId())) continue;
+			if (action != null && action.getParams() != null
+					&& action.getRaidCount().getCount(m) >= action.getParams().raidsPerColony) continue;
+			return m;
+		}
+		return null;
+	}
+
+	/**
+	 * Whether the marines land on the world: enough for a front, and either the world can be taken as it
+	 * stands (ThreatGroundFronts.readyToLand) or they are enough to dig in (grindRequirement, the landing's
+	 * own bar in doCustomRaidAction) and, for an NPC, to outlast the first counter-attack (beachheadSurvives).
+	 */
+	protected boolean canLand(MarketAPI market, float troops, String ourId) {
+		if (troops < ThreatIncConfig.frontMinMarines()) return false;
+		if (ThreatGroundFronts.readyToLand(market, troops, ourId, false)) return true;
+		if (troops < ThreatGroundFronts.grindRequirement(market)) return false;
 		return com.fs.starfarer.api.impl.campaign.ids.Factions.PLAYER.equals(ourId)
 				|| ThreatGroundFronts.beachheadSurvives(market, troops);
+	}
+
+	/** The world the landing goes to when it cannot be this one: the expedition's weakest hive the marines can land on, null with none. */
+	protected MarketAPI landingWorld(SiegeRaidAction action, MarketAPI at, float troops, String ourId) {
+		MarketAPI best = null;
+		float bestNeed = Float.MAX_VALUE;
+		for (MarketAPI m : suppressWorlds(action, at)) {
+			if (m == at || razes(m) || ThreatGroundFronts.getFront(m.getId()) != null) continue;
+			if (!canLand(m, troops, ourId)) continue;
+			float need = ThreatGroundFronts.grindRequirement(m);
+			if (need < bestNeed) {
+				bestNeed = need;
+				best = m;
+			}
+		}
+		return best;
+	}
+
+	/** Opens a world the expedition was done with again, for the landing: its passes back (live), its daily siege unresolved (off screen). */
+	protected void reopen(SiegeRaidAction action, MarketAPI world) {
+		if (action != null) action.reopenWorld(world);
+		if (siegeResolved != null) siegeResolved.remove(world.getId());
 	}
 
 	/**
@@ -2996,6 +3345,11 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 			ThreatIncConfig.logQuiet("raidgate:" + market.getId(), "Ground raid on " + market.getName() + ": "
 					+ (int) troops + " marines are " + Math.round(re * 100f) + "% effective, under the "
 					+ Math.round(MarketCMD.DISRUPTION_THRESHOLD * 100f) + "% a raid needs - no raid");
+			if (raidTried == null) raidTried = new java.util.HashSet<String>();
+			if (raidTried.add(market.getId())) {
+				journal("No raid on " + market.getName() + ": " + Misc.getWithDGS((int) troops) + " marines are "
+						+ Math.round(re * 100f) + "% effective, " + Math.round(MarketCMD.DISRUPTION_THRESHOLD * 100f) + "% needed.");
+			}
 			return;
 		}
 		List<Industry> targets = raidTargets(market);
@@ -3069,9 +3423,15 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 				.line("Disrupted: %s.", ThreatNotice.hl(disrupted.toString()))
 				.line("Marines lost: %s.", ThreatNotice.hl(Misc.getWithDGS(lost)))
 				.send();
+		journal("Raided " + market.getName() + ": " + disrupted + " disrupted; " + Misc.getWithDGS(lost) + " marines lost.");
 		ThreatIncConfig.log("Ground raid on " + market.getName() + " (" + ourId + "): " + (int) troops + " marines, "
 				+ Math.round(re * 100f) + "% effective, " + tokens + " tokens; disrupted " + disrupted
-				+ "; lost " + lost + " marines (" + Math.round(lossShare * 100f) + "%)");
+				+ "; lost " + lost + " marines (" + Math.round(lossShare * 100f) + "%)"
+				// the terms of the loss, for the breakdown the user asked for (2026-12-13): share = danger x hazard x effectiveness term x hive
+				+ " [defence " + (int) MarketCMD.getDefenderStr(market) + ", danger " + Math.round(1000f * danger / Math.max(1f, assigned)) / 10f
+				+ "%, hazard " + Math.round(market.getHazardValue() * 100f) + "%, effectiveness term "
+				+ Math.round(100f * loss.getModifiedValue() / Math.max(0.0001f, (danger / Math.max(1f, assigned)) * market.getHazardValue()
+						* ThreatIncConfig.hiveMarineLossMult())) / 100f + ", hive x" + ThreatIncConfig.hiveMarineLossMult() + "]");
 	}
 
 	/** Takes a share of the marines the expedition has at the world: out of its live fleets' holds there, else off its allotment. Returns the number lost. */
@@ -3291,6 +3651,8 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 				if (paysOrdnance) razeFuel = Math.max(0f, razeFuel - price);
 				boolean gone = sat[2] > 0f;
 				if (gone) recordRazing(id, name, size, true);
+				journal("Saturation bombardment of " + name + ": " + (int) sat[1] + " industries disrupted, "
+						+ Misc.getWithDGS((int) sat[0]) + " strata razed" + (gone ? ", the hive destroyed" : "") + ".");
 				ThreatIncConfig.log("Sat bomb vs " + name + ": " + (int) fp + " FP paid " + (int) price + " fuel, razed "
 						+ (int) sat[0] + " strata, disrupted " + (int) sat[1] + " industries" + (gone ? ", destroyed" : "")
 						+ (paysOrdnance ? "; " + (int) razeFuel + " razing fuel left" : ""));
@@ -3946,6 +4308,8 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 
 	/** The one line a world's daily siege ends with. */
 	protected void dailySummary(String name, int days, String outcome) {
+		journal("Siege of " + name + ": " + days + " days, " + Misc.getWithDGS((int) abstractWorldFP) + " to "
+				+ Misc.getWithDGS((int) abstractAllotment()) + " fleet points, " + abstractWorldFights + " days of fighting, " + outcome + ".");
 		ThreatIncConfig.log("Daily siege of " + name + ": " + days + " d, " + (int) abstractWorldFP + " -> "
 				+ (int) abstractAllotment() + " FP, " + abstractWorldFights + " fight days, " + outcome);
 	}
@@ -4229,9 +4593,13 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 				&& params.raidParams.where != null
 				? params.raidParams.where.getNameWithLowercaseType() : "an infested system";
 
+		journal("destroyed".equals(outcome) ? "Destroyed in the " + systemName + "."
+				: "aborted".equals(outcome) ? "Stood down." : "Operations complete.");
 		ThreatSiegeReportIntel report = new ThreatSiegeReportIntel(
 				getFaction() != null ? getFaction().getId() : null, systemName,
 				new ArrayList<SiegeActionRecord>(siegeActions), outcome);
+		// the same list: what its fleets meet on the way home still reaches the sitrep
+		report.journal = journal;
 		// an AI siege's sitrep is listed, not announced (ThreatNotice.fleetOp)
 		Global.getSector().getIntelManager().addIntel(report, !opActor().isPlayerFaction());
 		ThreatIncConfig.log("Siege expedition " + outcome + " (" + siegeActions.size()

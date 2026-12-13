@@ -205,8 +205,9 @@ Only the steepest slope makes a bombed port thin the worlds around it. A new gam
 
 **Since 2026-12-12 night a raid is for disruption only** (the user: "let's not worry about raid
 resources"): no valuables, no loot home, and under vanilla's 25% no raid at all. Grand fleets raid
-too. Once no hive world of the system has a working target left, marines that can dig in land
-(`systemDepressed`, `landsDepressed`). What this section says of valuables and loot is the first
+too. No landing comes before the whole system is suppressed (the user, 2026-12-13): every world of
+the expedition bombed, raided, tried or done with; then the marines land on the world they are over
+if they can take it, else on the weakest they can (`unsuppressed`, `canLand`, `landingWorld`). What this section says of valuables and loot is the first
 build's, kept for the vanilla rules it records. `facts.md`, top entry and the Decisions list.
 
 ### How vanilla does it (`MarketCMD`, `impl.campaign.graid`, read 2026-12-12)
@@ -271,6 +272,37 @@ The hits add up on one world. A saturated refinery world of size 7, its port and
 disrupted, must import 7 metals through 5 units: two short, it starves. Disrupting the refinery alone
 changes nothing while another producer's broadcast covers it. How many units a raid of a given size
 takes is vanilla's formula and is not worked out here (section 11).
+
+### What a raid costs (run 2026-12-13)
+
+Marines lost = every marine aboard x danger x hazard x effectiveness term x hive (vanilla's
+`MarketCMD.getMarineLossesStat`, run by `ThreatPurgeFGI.groundRaid`; the log line carries the terms).
+
+| Term | Value |
+|---|---|
+| Danger | The tokens' average: Spaceport and Fuel Production 16%, Mining 8% (`RaidDangerLevel`) |
+| Hazard | The world's hazard rating, 150-225% on Harkad's worlds |
+| Effectiveness term | 1.0 up to 50% effective, then a line down to 0.05 at 100% |
+| Hive | `threatinc_hiveMarineLossMult`, 1.5 |
+
+Effectiveness = marines / (marines + strata standing). A token per 10%, at most 10; each token is
+20 days on a Spaceport or Fuel Production, 30 on Mining.
+
+| World | Aboard | Defence | Effective | Tokens | Lost | Share |
+|---|---|---|---|---|---|---|
+| New Caldwell | 62,589 | 28,100 | 69% | 7 | 13,199 | 21% |
+| Big Ping | 49,390 | 8,700 | 85% | 9 | 4,633 | 9% |
+| Komana | 44,757 | 19,200 | 70% | 7 | 11,773 | 26% |
+| Ultima Astrid | 32,984 | 8,800 | 79% | 8 | 4,665 | 14% |
+| Rathon | 28,319 | 290 | 99% | 10 | 616 | 2% |
+| Dyrim | 27,703 | 6,100 | 82% | 8 | 4,235 | 15% |
+| Al Nagang | 23,468 | 20,800 | 53% | 5 | 7,435 | 32% |
+| Thalos | 16,033 | 73,000 | 18% | - | no raid | - |
+| Total | | | | | 46,556 | 74% |
+
+The whole force takes the loss each time. A party of a third of the defence (the 25% gate, 3
+tokens) losing only its own share would have cost about 11,300 over the same seven worlds.
+Proposed to the user 2026-12-13, not built.
 
 ## 6. The Core answers vanilla's shortages
 

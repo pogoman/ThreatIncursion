@@ -38,6 +38,23 @@ public class ThreatDebugAttack {
 	}
 
 	protected static void run(String order, org.apache.log4j.Logger log) {
+		// "notes|<system>": the ledger row's hover as the board would draw it (ThreatObjectives.structureLine), to the log
+		if (order.startsWith("notes|")) {
+			String want = order.substring(6).trim().toLowerCase();
+			for (StarSystemAPI sys : Global.getSector().getStarSystems()) {
+				if (!sys.getBaseName().toLowerCase().startsWith(want) && !sys.getName().toLowerCase().startsWith(want)) continue;
+				ThreatIntel.Report seen = ThreatIntel.report(com.fs.starfarer.api.impl.campaign.ids.Factions.PLAYER, sys.getId());
+				for (MarketAPI m : ThreatIncData.getLiveColonyMarkets(sys.getId())) {
+					java.util.List<String> days = new java.util.ArrayList<String>();
+					String line = ThreatObjectives.structureLine(ThreatWarBoard.seenOver(seen, m), m, days);
+					log.info("[ThreatInc] Debug notes for " + sys.getName() + " (report " + ThreatIntel.when(seen) + "): "
+							+ (line == null ? m.getName() + ": ???" : String.format(line, days.toArray())));
+				}
+				return;
+			}
+			log.info("[ThreatInc] Debug notes: no system named " + want);
+			return;
+		}
 		String[] p = order.split("\\|");
 		if (p.length < 7) {
 			log.warn("[ThreatInc] Debug attack: '" + order + "' is not system|fleet|days|marines|arms|fuel|supplies");

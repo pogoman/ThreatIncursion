@@ -2277,6 +2277,19 @@ public class ThreatWarBoard {
 			// expeditions out and in, its first target, its days in stage, the objectives): the row's cells are the
 			// scouts' report, and clicking it opens the drill-down
 			Object row = isSelected ? main.addRowWithGlow(cells.toArray()) : main.addRow(cells.toArray());
+			// the hover is back as the scouts' log alone (the user, 2026-12-13: "we need more notes when the mouse
+			// hovers over ... just a row for each planet"): each world's structures as last seen, the days a
+			// disrupted one has left counted down, "???" for a world no report covers (ThreatObjectives.addStructures)
+			if (e.isColony() && !e.markets.isEmpty()) {
+				final Entry hovered = e;
+				main.addTooltipToAddedRow(new TooltipCreator() {
+					public boolean isTooltipExpandable(Object tooltipParam) { return false; }
+					public float getTooltipWidth(Object tooltipParam) { return 520f; }
+					public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam) {
+						ThreatObjectives.addStructures(tooltip, hovered, 0f);
+					}
+				}, TooltipLocation.BELOW, false);
+			}
 			main.setIdForAddedRow(e.systemId);
 			rowObjects.add(row);
 			rowEntries.add(e);

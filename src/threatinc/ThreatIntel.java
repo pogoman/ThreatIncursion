@@ -78,6 +78,12 @@ public final class ThreatIntel {
 		public Map<String, float[]> worlds = new LinkedHashMap<String, float[]>();
 		/** Hive market id -> its producer industries when seen (PRODUCERS, comma-joined); null in a report from before 2026-10-30. */
 		public Map<String, String> made = new LinkedHashMap<String, String>();
+		/**
+		 * Hive market id -> its structures when seen, "industry id:days disrupted" comma-joined, 0 for one that
+		 * works (structuresOf); null in a report from before 2026-12-13. The board's row tooltip counts the days
+		 * down from the report's day (ThreatObjectives.addStructures).
+		 */
+		public Map<String, String> structures = new LinkedHashMap<String, String>();
 		/** Threat fleet points within the contest radius of any hive world, each fleet once. */
 		public float nearFP;
 		public int nearFleets;
@@ -223,6 +229,17 @@ public final class ThreatIntel {
 		return b.toString();
 	}
 
+	/** The world's structures as an observer sees them, for Report.structures: every visible industry but the population, "id:days disrupted" comma-joined. */
+	protected static String structuresOf(MarketAPI hive) {
+		StringBuilder b = new StringBuilder();
+		for (com.fs.starfarer.api.campaign.econ.Industry ind : hive.getIndustries()) {
+			if (ind == null || ind.isHidden() || com.fs.starfarer.api.impl.campaign.ids.Industries.POPULATION.equals(ind.getId())) continue;
+			if (b.length() > 0) b.append(',');
+			b.append(ind.getId()).append(':').append((int) Math.ceil(Math.max(0f, ind.getDisruptedDays())));
+		}
+		return b.toString();
+	}
+
 	/**
 	 * Reports from before 2026-10-30 carry no strata, size, massing, producers or Core state (the "Top fuel plant, Top
 	 * mine" cells of 16:10): filled from the world as it stands, once, on load - the one time the board reads a live
@@ -261,6 +278,7 @@ public final class ThreatIntel {
 		for (MarketAPI hive : hives) {
 			r.worlds.put(hive.getId(), worldFigures(hive));
 			r.made.put(hive.getId(), madeOf(hive));
+			r.structures.put(hive.getId(), structuresOf(hive));
 		}
 		for (CampaignFleetAPI fleet : system.getFleets()) {
 			if (!swarmFleet(fleet)) continue;

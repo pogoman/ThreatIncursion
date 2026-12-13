@@ -2320,7 +2320,7 @@ public class ThreatGroundFronts {
 		if (getFront(front.marketId) == null) return; // the swarm lifted off a gutted world (consumption, 2026-10-28)
 		if (groundDown(front)) {
 			if (threatFront) {
-				ThreatNotice.titled("Threat Landing Destroyed").good().between(market, false)
+				ThreatNotice.titled("Threat Landing Destroyed").good()
 						.line("The Threat landing on %s has been ground down to nothing.",
 								ThreatNotice.market(market))
 						.line("The surface is clear.")
@@ -2950,7 +2950,7 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 	/** A Threat army bombarded below frontMinMarines is destroyed: the notice, the log (by), the front gone. Returns whether it was. */
 	protected static boolean landingBombardedOut(GroundFront front, MarketAPI market, String by) {
 		if (!groundDown(front)) return false;
-		ThreatNotice.titled("Threat Landing Destroyed").good().between(market, false)
+		ThreatNotice.titled("Threat Landing Destroyed").good()
 				.line("The Threat landing on %s has been bombarded to nothing from orbit.",
 						ThreatNotice.market(market))
 				.line("The surface is clear.")

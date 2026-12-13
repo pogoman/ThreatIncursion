@@ -582,6 +582,7 @@ public class ThreatReturns {
 		ThreatBases.deposit(home, Commodities.FUEL, fuel + drawFuel);
 		ThreatBases.deposit(home, Commodities.SUPPLIES, supplies + drawSupplies);
 		cargo.clear();
+		ThreatPurgeFGI.fleetHome(fleet, home.name(), health(fleet));
 		ThreatIncConfig.log("Return settled at " + home.name() + ": " + (int) marines
 				+ " marines, " + (int) armaments + " armaments, " + (int) (fuel + drawFuel)
 				+ " fuel, " + (int) (supplies + drawSupplies) + " supplies (strength "
