@@ -3264,6 +3264,13 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		String ourId = ourFactionId();
 		if (ourId == null) return false;
 		float troops = raidTroops(fleet, market);
+		// its marines out with the task groups, the body waits (run 2026-12-13: a raid expedition whose last
+		// marines had gone to a group took vanilla's pass over Thalos and ended six days after it divided,
+		// the groups sent home with five ports unraided)
+		if (troops < ThreatIncConfig.frontMinMarines() && splitDone && groups != null && !groups.isEmpty()) {
+			holdsPass = true;
+			return true;
+		}
 		if (troops < ThreatIncConfig.frontMinMarines()) return false;
 		// THE LANDING WORLD IS CHOSEN ON ARRIVAL AND NEVER RAIDED (the user, 2026-12-13: "the target colony for the
 		// final siege doesn't need raiding or bombing as the blockade effectively handles that"): the fleets over it
@@ -3939,8 +3946,20 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 				release(action, g, id, base, ourId);
 				continue;
 			}
-			// too strong to raid: it holds
-			if (raidTried != null && raidTried.contains(id)) continue;
+			// held for want of a party: the party, once the marines the other groups bring back reach it (run
+			// 2026-12-13: Thalos held by one fleet with none aboard while 52,686 landed on Rathon)
+			if (raidTried != null && raidTried.contains(id)) {
+				List<CampaignFleetAPI> body = bodyIn(w.getContainingLocation());
+				MarketAPI land = landAt != null ? Global.getSector().getEconomy().getMarket(landAt) : null;
+				float back = land != null ? ThreatGroundFronts.grindRequirement(land) * ThreatIncConfig.splitLandReserve() : 0f;
+				float want = (float) Math.ceil(ThreatSuppression.party(w) * ThreatIncConfig.splitMarineReserve()) - marinesOf(g);
+				if (want < 1f || marinesOf(body) - back < want) continue;
+				int aboard = moveMarines(body, g, want);
+				if (aboard <= 0) continue;
+				raidTried.remove(id);
+				ThreatIncConfig.log("Split: the group over " + w.getName() + " takes a party - " + aboard + " marines, " + (int) marinesOf(g) + " aboard");
+				journal("Raid party for " + w.getName() + ": " + Misc.getWithDGS(aboard) + " marines.");
+			}
 			working = true;
 			// the raid, once most of the group is over the world and outweighs the swarm there
 			if (nearFP < fp * 0.6f || (swarm > 0f && nearFP < 1.25f * swarm)) continue;

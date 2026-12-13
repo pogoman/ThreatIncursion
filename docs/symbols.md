@@ -4382,7 +4382,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatProximity.Listener()` :204 - A battle with a strike's fleet counts as well:
 - `ThreatProximity.reportBattleOccurred(CampaignFleetAPI primaryWinner, BattleAPI battle)` :209
 
-## ThreatPurgeFGI (5295 lines)
+## ThreatPurgeFGI (5314 lines)
 - `ThreatPurgeFGI.ThreatPurgeFGI(GenericRaidParams params, boolean playerCommissioned)` :116
 ### THE GRAND FLEET (ThreatGrandFleets, the user 2026-10-26)
 - `ThreatPurgeFGI.setGrandFleet(int leg)` :134 - The entity the next constructed expedition sails FROM in place of its source - a grand fleet's hop, the system it just fought in.
@@ -4546,80 +4546,80 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatPurgeFGI.addJournal(com.fs.starfarer.api.ui.TooltipMakerAPI info, List<String> journal, float opad)` :3218 - The log under the expedition's intel:
 - `ThreatPurgeFGI.createSmallDescription(com.fs.starfarer.api.ui.TooltipMakerAPI info, float width, float height)` :3234
 - `ThreatPurgeFGI.groundRaidInstead(SiegeRaidAction action, CampaignFleetAPI fleet, MarketAPI market)` :3260 - BOMB, THEN RAID, THEN SIEGE - THE WHOLE SYSTEM SUPPRESSED BEFORE ANY LANDING (the user, 2026-12-12:
-- `ThreatPurgeFGI.chooseLanding(SiegeRaidAction action, MarketAPI at, float troops, String ourId)` :3325 - The world the marines will land on:
-- `ThreatPurgeFGI.doneWith(SiegeRaidAction action, MarketAPI m)` :3355 - Whether the stage is done with the world:
-- `ThreatPurgeFGI.raidTroops(CampaignFleetAPI fleet, MarketAPI market)` :3373 - The marines the expedition has for this world:
-- `ThreatPurgeFGI.raidTargets(MarketAPI market)` :3386 - THE PORT FIRST, AND NO MORE THAN STARVES THE CORE (the user, 2026-12-13:
-- `ThreatPurgeFGI.made(Industry ind, String commodityId)` :3421 - Units of the commodity the industry supplies now.
-- `ThreatPurgeFGI.starvesAlone(MarketAPI market, java.util.Collection<Industry> down)` :3432 - Whether the Core starves on what the world makes itself - nothing imported, its port down - with the down industries out as well:
-- `ThreatPurgeFGI.suppressedHere(MarketAPI m, String ourId)` :3453 - Whether this expedition has nothing more to do to the world's surface:
-- `ThreatPurgeFGI.suppressWorlds(SiegeRaidAction action, MarketAPI at)` :3460 - The expedition's hive worlds:
-- `ThreatPurgeFGI.unsuppressed(SiegeRaidAction action, MarketAPI at, String ourId)` :3477 - A world of the expedition, other than this one, that is still to be bombed or raided;
-- `ThreatPurgeFGI.canLand(MarketAPI market, float troops, String ourId)` :3494 - Whether the marines land on the world:
-- `ThreatPurgeFGI.reopen(SiegeRaidAction action, MarketAPI world)` :3503 - Opens a world the expedition was done with again, for the landing:
-- `ThreatPurgeFGI.groundRaid(MarketAPI market, float troops)` :3518 - The raid, for disruption only (the user, 2026-12-12:
+- `ThreatPurgeFGI.chooseLanding(SiegeRaidAction action, MarketAPI at, float troops, String ourId)` :3332 - The world the marines will land on:
+- `ThreatPurgeFGI.doneWith(SiegeRaidAction action, MarketAPI m)` :3362 - Whether the stage is done with the world:
+- `ThreatPurgeFGI.raidTroops(CampaignFleetAPI fleet, MarketAPI market)` :3380 - The marines the expedition has for this world:
+- `ThreatPurgeFGI.raidTargets(MarketAPI market)` :3393 - THE PORT FIRST, AND NO MORE THAN STARVES THE CORE (the user, 2026-12-13:
+- `ThreatPurgeFGI.made(Industry ind, String commodityId)` :3428 - Units of the commodity the industry supplies now.
+- `ThreatPurgeFGI.starvesAlone(MarketAPI market, java.util.Collection<Industry> down)` :3439 - Whether the Core starves on what the world makes itself - nothing imported, its port down - with the down industries out as well:
+- `ThreatPurgeFGI.suppressedHere(MarketAPI m, String ourId)` :3460 - Whether this expedition has nothing more to do to the world's surface:
+- `ThreatPurgeFGI.suppressWorlds(SiegeRaidAction action, MarketAPI at)` :3467 - The expedition's hive worlds:
+- `ThreatPurgeFGI.unsuppressed(SiegeRaidAction action, MarketAPI at, String ourId)` :3484 - A world of the expedition, other than this one, that is still to be bombed or raided;
+- `ThreatPurgeFGI.canLand(MarketAPI market, float troops, String ourId)` :3501 - Whether the marines land on the world:
+- `ThreatPurgeFGI.reopen(SiegeRaidAction action, MarketAPI world)` :3510 - Opens a world the expedition was done with again, for the landing:
+- `ThreatPurgeFGI.groundRaid(MarketAPI market, float troops)` :3525 - The raid, for disruption only (the user, 2026-12-12:
 ### THE SPLIT (the user, 2026-12-13: "the fleet should split and raid multiple planets simultaneously (spread the
-- `ThreatPurgeFGI.grouped(MarketAPI m)` :3647 - Whether a task group of this expedition holds the world.
-- `ThreatPurgeFGI.groupsFP()` :3652 - Fleet points of the task groups.
-- `ThreatPurgeFGI.marinesOf(List<CampaignFleetAPI> fleets)` :3660 - Marines aboard the live fleets in the list.
-- `ThreatPurgeFGI.moveMarines(List<CampaignFleetAPI> from, List<CampaignFleetAPI> to, float want)` :3669 - Moves marines between two sets of fleets:
-- `ThreatPurgeFGI.bodyIn(com.fs.starfarer.api.campaign.LocationAPI where)` :3690 - The expedition's own live fleets in the location;
-- `ThreatPurgeFGI.ungrouped(SiegeRaidAction action, MarketAPI at, String ourId)` :3701 - The worlds still to be suppressed that no group holds, the heaviest budders first;
-- `ThreatPurgeFGI.compare(MarketAPI a, MarketAPI b)` :3710
-- `ThreatPurgeFGI.groupNeed(MarketAPI m)` :3718 - Fleet points a group needs over the world:
-- `ThreatPurgeFGI.pickGroup(List<CampaignFleetAPI> free, float need, float spare)` :3724 - Takes fleets of at least need points off the list, never more than spare and never the last one:
-- `ThreatPurgeFGI.tickSplit(SiegeRaidAction action, float amount)` :3752 - Each half day in the target system:
-- `ThreatPurgeFGI.split(SiegeRaidAction action, String ourId)` :3769 - Divides the expedition over the system's worlds (the block comment above).
-- `ThreatPurgeFGI.compare(MarketAPI a, MarketAPI b)` :3818
-- `ThreatPurgeFGI.sendGroup(List<CampaignFleetAPI> g, MarketAPI world, MarketAPI base)` :3873 - Takes the fleets out of the expedition (or off their last world) and puts them on blockade orders over the world.
-- `ThreatPurgeFGI.tendGroups(SiegeRaidAction action, String ourId)` :3895 - The groups, each half day:
-- `ThreatPurgeFGI.release(SiegeRaidAction action, List<CampaignFleetAPI> g, String fromId, MarketAPI base, String ourId)` :3968 - A group done with its world:
-- `ThreatPurgeFGI.formBlockade(MarketAPI world)` :4022 - THE WORLD TOO STRONG TO RAID IS HELD FROM ORBIT (2026-12-13;
-- `ThreatPurgeFGI.compare(CampaignFleetAPI a, CampaignFleetAPI b)` :4048
-- `ThreatPurgeFGI.loseMarines(MarketAPI market, float share)` :4103 - Takes a share of the marines the expedition has at the world:
-- `ThreatPurgeFGI.liveSlice(CampaignFleetAPI fleet, MarketAPI market)` :4134 - One live slice of the orbital siege by this fleet:
-- `ThreatPurgeFGI.orbitFP(MarketAPI market)` :4185 - The fleet points this expedition bombards the world with:
-- `ThreatPurgeFGI.orbitDoneHere(MarketAPI market)` :4210 - Orbit has nothing more to give this expedition over the world (ThreatGroundFronts.orbitDone):
-- `ThreatPurgeFGI.orbitDoneHere(MarketAPI market, float troops)` :4215 - As above for troops aboard:
-- `ThreatPurgeFGI.fightingFP()` :4232 - What the expedition fights with now:
-- `ThreatPurgeFGI.liveFP()` :4237 - The fleet points the expedition's live fleets hold now, wherever they are - what vanilla weighs against its abort line.
-- `ThreatPurgeFGI.razeReason()` :4248 - The unrest a razing raises is put down to the razer's bombardment, as vanilla names it.
-- `ThreatPurgeFGI.shortOfALevel(MarketAPI market)` :4257 - Whether the razing fuel aboard would not finish even the world's top level (ThreatRazing#shortOfALevel):
-- `ThreatPurgeFGI.razePass(CampaignFleetAPI fleet, MarketAPI market)` :4283 - One pass of the RAZE TASK over a world the expedition razes (IncursionManager.razeWorlds):
-- `ThreatPurgeFGI.squadron(MarketAPI market, String ourId, float orbit)` :4366 - The bombing squadron over this hive, {fleet points sent in, fleet points left}:
-- `ThreatPurgeFGI.abstractRaze(MarketAPI market)` :4387 - An expedition that never spawned razes the world in one go (#razeAbstract), its allotment less route damage standing in for the fleets;
-- `ThreatPurgeFGI.recordRazing(String marketId, String marketName, int sizeBefore, boolean destroyed)` :4415 - The razing, for the sitrep:
-- `ThreatPurgeFGI.razeAbstract(MarketAPI market, float start, float abortFraction, float fuel, String razerFactionId, String reason)` :4444 - A razing that never spawned (vanilla autoresolve) runs in one go:
-- `ThreatPurgeFGI.razeAbstract(MarketAPI market, float start, float abortFraction, float fuel, String razerFactionId, String reason, float downGoal)` :4450 - As above to a saturation days-down goal (downGoal, ThreatGroundFronts.saturationDone;
-- `ThreatPurgeFGI.abstractSiege(MarketAPI market)` :4508 - An expedition that never spawned (vanilla autoresolve) runs its whole siege of a world in one go (ThreatGroundFronts#abstractSiege), its allotted strength less route damage standing in for the fleets 
-- `ThreatPurgeFGI.advanceDaily()` :4567 - Runs the siege days the payload segment owes.
-- `ThreatPurgeFGI.takeDaily(SiegeRaidAction action, RouteSegment seg)` :4595 - Takes the payload for the daily siege, counting from the whole day the segment is at - an expedition in flight when an older save loads never catches up the days already past - and widens the segment 
-- `ThreatPurgeFGI.dailyWorldId()` :4615 - The world this siege is fighting over off-screen today, its fleets unspawned;
-- `ThreatPurgeFGI.dailyWorlds(SiegeRaidAction action)` :4624 - The worlds the daily siege takes in turn:
-- `ThreatPurgeFGI.dailyWorld(SiegeRaidAction action)` :4644 - The world the daily siege is over:
-- `ThreatPurgeFGI.dailyDay(SiegeRaidAction action, RouteSegment seg)` :4684 - One siege day over the world the daily siege is at:
-- `ThreatPurgeFGI.landStaying(SiegeRaidAction action, MarketAPI w, String why)` :4905 - A staying grand fleet's landing:
-- `ThreatPurgeFGI.stayWindow(RouteSegment seg)` :4918 - A staying grand fleet's segment never closes under it:
-- `ThreatPurgeFGI.endWorld(SiegeRaidAction action, MarketAPI w, String why, boolean passes)` :4930 - Ends the daily siege of a world.
-- `ThreatPurgeFGI.dailyDone(SiegeRaidAction action, RouteSegment seg)` :4956 - Every world done with:
-- `ThreatPurgeFGI.dailyAutoresolve(SiegeRaidAction action)` :4971 - Vanilla's autoresolve, for a siege the daily siege has taken - from any of its entries:
-- `ThreatPurgeFGI.dailySummary(String name, int days, String outcome)` :4986 - The one line a world's daily siege ends with.
-- `ThreatPurgeFGI.resetWorld()` :4993
-- `ThreatPurgeFGI.dailyKey(MarketAPI w)` :5001
-- `ThreatPurgeFGI.whereName(SiegeRaidAction action)` :5005
-- `ThreatPurgeFGI.livePoints(List<CampaignFleetAPI> fleets)` :5011 - Fleet points of the fleets in the list still alive.
-- `ThreatPurgeFGI.addRouteLoss(float share)` :5020 - Books a loss of share of the flotilla as route damage, as vanilla's autoresolve does:
-- `ThreatPurgeFGI.abstractTroops(MarketAPI market)` :5029 - The ground strength an unspawned expedition would land:
-- `ThreatPurgeFGI.ourFactionId()` :5035
-- `ThreatPurgeFGI.waitsInOrbit(MarketAPI market)` :5045 - Whether a pass here should wait rather than spend itself:
-- `ThreatPurgeFGI.combinedRaidStr(MarketAPI market, float fallback)` :5059 - The expedition's total ground strength against a market:
-- `ThreatPurgeFGI.raidWeight(String commodityId)` :5101 - What one unit of hive-wide availability of each commodity is worth taking away.
-- `ThreatPurgeFGI.pickRaidTarget(MarketAPI market)` :5132 - The industry whose disruption takes the most from the hive, scored on this world right now - the same reasoning the mission board applies:
-- `ThreatPurgeFGI.raidValue(MarketAPI market, Industry ind)` :5152 - This industry's raid value on this world, 0 for anything not worth a landing.
-- `ThreatPurgeFGI.estimateMarineLosses(MarketAPI market, float raidStr, boolean success)` :5194 - Casualty ESTIMATE for the after-action report - NPC ground actions are abstract (no marines are actually simulated), so this mirrors the shape of the player-side loss math:
-- `ThreatPurgeFGI.notifyActionFinished(com.fs.starfarer.api.impl.campaign.intel.group.FGAction action)` :5215 - The sitrep goes out the moment the siege operations finish - when the payload action completes and the fleets turn for home - not when they arrive weeks later.
-- `ThreatPurgeFGI.notifyEnding()` :5243
-- `ThreatPurgeFGI.postSiegeReport()` :5255 - Posts the after-action sitrep once, however the expedition ended.
+- `ThreatPurgeFGI.grouped(MarketAPI m)` :3654 - Whether a task group of this expedition holds the world.
+- `ThreatPurgeFGI.groupsFP()` :3659 - Fleet points of the task groups.
+- `ThreatPurgeFGI.marinesOf(List<CampaignFleetAPI> fleets)` :3667 - Marines aboard the live fleets in the list.
+- `ThreatPurgeFGI.moveMarines(List<CampaignFleetAPI> from, List<CampaignFleetAPI> to, float want)` :3676 - Moves marines between two sets of fleets:
+- `ThreatPurgeFGI.bodyIn(com.fs.starfarer.api.campaign.LocationAPI where)` :3697 - The expedition's own live fleets in the location;
+- `ThreatPurgeFGI.ungrouped(SiegeRaidAction action, MarketAPI at, String ourId)` :3708 - The worlds still to be suppressed that no group holds, the heaviest budders first;
+- `ThreatPurgeFGI.compare(MarketAPI a, MarketAPI b)` :3717
+- `ThreatPurgeFGI.groupNeed(MarketAPI m)` :3725 - Fleet points a group needs over the world:
+- `ThreatPurgeFGI.pickGroup(List<CampaignFleetAPI> free, float need, float spare)` :3731 - Takes fleets of at least need points off the list, never more than spare and never the last one:
+- `ThreatPurgeFGI.tickSplit(SiegeRaidAction action, float amount)` :3759 - Each half day in the target system:
+- `ThreatPurgeFGI.split(SiegeRaidAction action, String ourId)` :3776 - Divides the expedition over the system's worlds (the block comment above).
+- `ThreatPurgeFGI.compare(MarketAPI a, MarketAPI b)` :3825
+- `ThreatPurgeFGI.sendGroup(List<CampaignFleetAPI> g, MarketAPI world, MarketAPI base)` :3880 - Takes the fleets out of the expedition (or off their last world) and puts them on blockade orders over the world.
+- `ThreatPurgeFGI.tendGroups(SiegeRaidAction action, String ourId)` :3902 - The groups, each half day:
+- `ThreatPurgeFGI.release(SiegeRaidAction action, List<CampaignFleetAPI> g, String fromId, MarketAPI base, String ourId)` :3987 - A group done with its world:
+- `ThreatPurgeFGI.formBlockade(MarketAPI world)` :4041 - THE WORLD TOO STRONG TO RAID IS HELD FROM ORBIT (2026-12-13;
+- `ThreatPurgeFGI.compare(CampaignFleetAPI a, CampaignFleetAPI b)` :4067
+- `ThreatPurgeFGI.loseMarines(MarketAPI market, float share)` :4122 - Takes a share of the marines the expedition has at the world:
+- `ThreatPurgeFGI.liveSlice(CampaignFleetAPI fleet, MarketAPI market)` :4153 - One live slice of the orbital siege by this fleet:
+- `ThreatPurgeFGI.orbitFP(MarketAPI market)` :4204 - The fleet points this expedition bombards the world with:
+- `ThreatPurgeFGI.orbitDoneHere(MarketAPI market)` :4229 - Orbit has nothing more to give this expedition over the world (ThreatGroundFronts.orbitDone):
+- `ThreatPurgeFGI.orbitDoneHere(MarketAPI market, float troops)` :4234 - As above for troops aboard:
+- `ThreatPurgeFGI.fightingFP()` :4251 - What the expedition fights with now:
+- `ThreatPurgeFGI.liveFP()` :4256 - The fleet points the expedition's live fleets hold now, wherever they are - what vanilla weighs against its abort line.
+- `ThreatPurgeFGI.razeReason()` :4267 - The unrest a razing raises is put down to the razer's bombardment, as vanilla names it.
+- `ThreatPurgeFGI.shortOfALevel(MarketAPI market)` :4276 - Whether the razing fuel aboard would not finish even the world's top level (ThreatRazing#shortOfALevel):
+- `ThreatPurgeFGI.razePass(CampaignFleetAPI fleet, MarketAPI market)` :4302 - One pass of the RAZE TASK over a world the expedition razes (IncursionManager.razeWorlds):
+- `ThreatPurgeFGI.squadron(MarketAPI market, String ourId, float orbit)` :4385 - The bombing squadron over this hive, {fleet points sent in, fleet points left}:
+- `ThreatPurgeFGI.abstractRaze(MarketAPI market)` :4406 - An expedition that never spawned razes the world in one go (#razeAbstract), its allotment less route damage standing in for the fleets;
+- `ThreatPurgeFGI.recordRazing(String marketId, String marketName, int sizeBefore, boolean destroyed)` :4434 - The razing, for the sitrep:
+- `ThreatPurgeFGI.razeAbstract(MarketAPI market, float start, float abortFraction, float fuel, String razerFactionId, String reason)` :4463 - A razing that never spawned (vanilla autoresolve) runs in one go:
+- `ThreatPurgeFGI.razeAbstract(MarketAPI market, float start, float abortFraction, float fuel, String razerFactionId, String reason, float downGoal)` :4469 - As above to a saturation days-down goal (downGoal, ThreatGroundFronts.saturationDone;
+- `ThreatPurgeFGI.abstractSiege(MarketAPI market)` :4527 - An expedition that never spawned (vanilla autoresolve) runs its whole siege of a world in one go (ThreatGroundFronts#abstractSiege), its allotted strength less route damage standing in for the fleets 
+- `ThreatPurgeFGI.advanceDaily()` :4586 - Runs the siege days the payload segment owes.
+- `ThreatPurgeFGI.takeDaily(SiegeRaidAction action, RouteSegment seg)` :4614 - Takes the payload for the daily siege, counting from the whole day the segment is at - an expedition in flight when an older save loads never catches up the days already past - and widens the segment 
+- `ThreatPurgeFGI.dailyWorldId()` :4634 - The world this siege is fighting over off-screen today, its fleets unspawned;
+- `ThreatPurgeFGI.dailyWorlds(SiegeRaidAction action)` :4643 - The worlds the daily siege takes in turn:
+- `ThreatPurgeFGI.dailyWorld(SiegeRaidAction action)` :4663 - The world the daily siege is over:
+- `ThreatPurgeFGI.dailyDay(SiegeRaidAction action, RouteSegment seg)` :4703 - One siege day over the world the daily siege is at:
+- `ThreatPurgeFGI.landStaying(SiegeRaidAction action, MarketAPI w, String why)` :4924 - A staying grand fleet's landing:
+- `ThreatPurgeFGI.stayWindow(RouteSegment seg)` :4937 - A staying grand fleet's segment never closes under it:
+- `ThreatPurgeFGI.endWorld(SiegeRaidAction action, MarketAPI w, String why, boolean passes)` :4949 - Ends the daily siege of a world.
+- `ThreatPurgeFGI.dailyDone(SiegeRaidAction action, RouteSegment seg)` :4975 - Every world done with:
+- `ThreatPurgeFGI.dailyAutoresolve(SiegeRaidAction action)` :4990 - Vanilla's autoresolve, for a siege the daily siege has taken - from any of its entries:
+- `ThreatPurgeFGI.dailySummary(String name, int days, String outcome)` :5005 - The one line a world's daily siege ends with.
+- `ThreatPurgeFGI.resetWorld()` :5012
+- `ThreatPurgeFGI.dailyKey(MarketAPI w)` :5020
+- `ThreatPurgeFGI.whereName(SiegeRaidAction action)` :5024
+- `ThreatPurgeFGI.livePoints(List<CampaignFleetAPI> fleets)` :5030 - Fleet points of the fleets in the list still alive.
+- `ThreatPurgeFGI.addRouteLoss(float share)` :5039 - Books a loss of share of the flotilla as route damage, as vanilla's autoresolve does:
+- `ThreatPurgeFGI.abstractTroops(MarketAPI market)` :5048 - The ground strength an unspawned expedition would land:
+- `ThreatPurgeFGI.ourFactionId()` :5054
+- `ThreatPurgeFGI.waitsInOrbit(MarketAPI market)` :5064 - Whether a pass here should wait rather than spend itself:
+- `ThreatPurgeFGI.combinedRaidStr(MarketAPI market, float fallback)` :5078 - The expedition's total ground strength against a market:
+- `ThreatPurgeFGI.raidWeight(String commodityId)` :5120 - What one unit of hive-wide availability of each commodity is worth taking away.
+- `ThreatPurgeFGI.pickRaidTarget(MarketAPI market)` :5151 - The industry whose disruption takes the most from the hive, scored on this world right now - the same reasoning the mission board applies:
+- `ThreatPurgeFGI.raidValue(MarketAPI market, Industry ind)` :5171 - This industry's raid value on this world, 0 for anything not worth a landing.
+- `ThreatPurgeFGI.estimateMarineLosses(MarketAPI market, float raidStr, boolean success)` :5213 - Casualty ESTIMATE for the after-action report - NPC ground actions are abstract (no marines are actually simulated), so this mirrors the shape of the player-side loss math:
+- `ThreatPurgeFGI.notifyActionFinished(com.fs.starfarer.api.impl.campaign.intel.group.FGAction action)` :5234 - The sitrep goes out the moment the siege operations finish - when the payload action completes and the fleets turn for home - not when they arrive weeks later.
+- `ThreatPurgeFGI.notifyEnding()` :5262
+- `ThreatPurgeFGI.postSiegeReport()` :5274 - Posts the after-action sitrep once, however the expedition ended.
 
 ## ThreatRaiders (372 lines)
 - `ThreatRaiders.homeName()` :60
@@ -5359,7 +5359,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatStrikeFGI.createSwarm(int size, float damage)` :2436 - One swarm of an expedition size, at the damage the strike spawns with;
 - `ThreatStrikeFGI.finishFleet(CampaignFleetAPI fleet)` :2448 - A built strike fleet, whole:
 
-## ThreatSuppression (179 lines)
+## ThreatSuppression (188 lines)
 - `ThreatSuppression.fleetShort()` :68 - Worlds to raid (every world but the landing world with a port still up) and how many the marines cover.
 - `ThreatSuppression.marinesShort()` :69
 - `ThreatSuppression.daysShort()` :70
@@ -5369,7 +5369,8 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatSuppression.standing(StarSystemAPI system)` :90 - Swarm points standing in the system:
 - `ThreatSuppression.assess(StarSystemAPI system, List<MarketAPI> targets, float fleet, float marines, float days)` :105 - The system's hive worlds against a fleet, its marines and its term.
 - `ThreatSuppression.compare(World a, World b)` :144
-- `ThreatSuppression.text(Plan p)` :163 - The plan in one line, for the log.
+- `ThreatSuppression.compare(World a, World b)` :156
+- `ThreatSuppression.text(Plan p)` :172 - The plan in one line, for the log.
 
 ## ThreatSwarmBountyIntel (604 lines)
 - `ThreatSwarmBountyIntel.ThreatSwarmBountyIntel(MarketAPI base, StarSystemAPI system, int siegeFP)` :78 - A relief bounty:

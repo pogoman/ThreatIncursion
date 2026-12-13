@@ -457,6 +457,19 @@ it, which is why the whole system is suppressed first.
 unsealed world its share, held over itself. When the intruder comes over a world, that world's rally
 calls the others' swarms (`ThreatPosture.rally`). The swarms stand while the intruder is in the system.
 
+**The split** (`ThreatPurgeFGI.split`, `tendGroups`, `release`). World by world took ten weeks over
+Harkad's eight and the landing never came (`facts.md`, "THE SEQUENTIAL SUPPRESSION RUN"). In the
+target system the expedition divides: the body to the landing world, a task group to every other
+world - `splitGroupMargin` times the swarm over it, the heaviest budders first, carrying that
+world's raid party. A group raids once it outweighs the swarm over its world, is free when the port
+is down, holds a world too strong to raid, and falls back when outweighed. The body waits over the
+landing world, sealing it, until nothing is left to suppress. Without live fleets, or with
+`splitEnabled` off, the order below runs world by world.
+
+**The mission** (`ThreatSuppression.assess`). An attack is a bombing with no marines, a siege when
+its fleet, marines and term cover what suppressing the system takes, else a raid: ports raided,
+nothing landed. The Attack prompt shows the type and the three needs.
+
 **The expedition's order of work** (`ThreatPurgeFGI.groundRaidInstead`):
 
 1. The landing world is chosen at the first pass: the weakest the marines can take (`chooseLanding`),

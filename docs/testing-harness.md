@@ -537,4 +537,6 @@ virtual-key code (Space 0x20 pause, F5 0x74 quicksave, E 0x45, Esc 0x1B).
 - `bg.ps1` drives only a window whose title starts "Starsector 0.": a looser match once found another
   window and clicked it.
 - `notes|<system>` in the debug Attack file logs the ledger row's hover (`Debug notes for`).
+- An eighth field in the debug Attack line (`siege`, `raid`, `bombing`) forces the mission whatever
+  `ThreatSuppression.assess` says; the line `would be a ...` logs the assessment either way.
 - Perl is on Git Bash's path, not PowerShell's: edit the save from Bash.

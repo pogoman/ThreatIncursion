@@ -147,8 +147,17 @@ public class ThreatSuppression {
 		});
 		boolean siege = marines >= ThreatIncConfig.frontMinMarines() && p.landing != null
 				&& !p.fleetShort() && !p.marinesShort() && !p.daysShort();
-		// a siege keeps the landing's marines back; a raid spends them all on ports
+		// a siege keeps the landing's marines back; a raid spends them all on ports, the weakest world's too
 		float left = marines - (siege ? p.landing.digIn : 0f);
+		if (!siege && p.landing != null && !p.landing.down) {
+			raids.add(p.landing);
+			p.raids++;
+			Collections.sort(raids, new Comparator<World>() {
+				public int compare(World a, World b) {
+					return Float.compare(a.party, b.party);
+				}
+			});
+		}
 		for (World w : raids) {
 			if (w.party > left) break;
 			left -= w.party;
@@ -170,7 +179,7 @@ public class ThreatSuppression {
 				.append("; landing ").append(p.landing != null ? p.landing.market.getName() + " (" + (int) p.landing.digIn + " to dig in)" : "none")
 				.append("; raids ").append(p.covered).append(" of ").append(p.raids).append(" covered:");
 		for (World w : p.worlds) {
-			if (w.landing) continue;
+			if (w.landing && SIEGE.equals(p.type)) continue;
 			b.append(' ').append(w.market.getName()).append(' ').append(w.down ? "port down" : (int) w.party + (w.covered ? "" : " (short)"))
 					.append(',');
 		}
