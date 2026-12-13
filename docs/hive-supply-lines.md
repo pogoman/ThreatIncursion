@@ -482,7 +482,7 @@ the front's faction still on Defend over the dead world, `pick` chooses the syst
 can land on (`ThreatPurgeFGI.canLand`) whose swarms those fleets outweigh by `onwardOrbitMargin`, and only while
 every other hive is suppressed. The survivors are carried in a `Leg` (the old front object, off the map), the
 fleets' orders are moved to the new world (`retarget`), and `ThreatOnward.poll` (each `ThreatFleetOrders.poll`)
-lands them through `landOrReinforce` once the fleets over it are `onwardOrbitMargin` x its swarms and the orbit is not contested (60% of the fleet was asked for until a run where most of it stood still short of the world),
+lands them through `landOrReinforce` once the fleets over it are `onwardOrbitMargin` x its swarms and the orbit is not contested (60% of the fleet was asked for until a run where most of it crept there at burn 1 - vanilla's Go Dark, now taken from every fleet under orders, `ThreatFleetOrders.noStealth`),
 with the veterancy they left with. A world that can no longer be landed on is replaced by another pick; with none,
 or after `onwardDays`, the survivors go home by `evacuate` and the orders end at the next poll. The expedition's
 log takes its lines through `ThreatPurgeFGI.journalFor` (the `ExpeditionLog` listener each fleet still carries).

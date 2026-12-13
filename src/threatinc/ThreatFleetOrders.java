@@ -3128,6 +3128,23 @@ public class ThreatFleetOrders {
 	}
 
 	/**
+	 * A FLEET UNDER ORDERS NEVER GOES DARK (found 2026-12-13, three runs: fleets crept at burn 1 for weeks toward
+	 * a world 10,000 units off). Vanilla's GoDarkAbilityAI turns Go Dark on for any fleet with its transponder off
+	 * within 1,500 units of its destination and 2,000 of a hostile market - every fleet arriving over a hive -
+	 * and turns it off again only for a fleet that is chasing or being chased; Go Dark asks the fleet to go slow
+	 * every frame (GoDarkAbility.applyEffect), so a fleet that went dark over its first world crosses to the next
+	 * at burn 1 with the ability still on. The ability is switched off (its own cleanup takes the detection
+	 * modifier with it) and taken from the fleet, so its AI has nothing to switch on again.
+	 */
+	public static void noStealth(CampaignFleetAPI fleet) {
+		if (fleet == null) return;
+		com.fs.starfarer.api.characters.AbilityPlugin dark = fleet.getAbility(com.fs.starfarer.api.impl.campaign.ids.Abilities.GO_DARK);
+		if (dark == null) return;
+		if (dark.isActiveOrInProgress()) dark.deactivate();
+		fleet.removeAbility(com.fs.starfarer.api.impl.campaign.ids.Abilities.GO_DARK);
+	}
+
+	/**
 	 * One fleet's leash to the orbit of a world: home within ORBIT_HOLD_RANGE
 	 * (hunting reflexes restored), beyond it and out of battle a blinkered
 	 * GO_TO_LOCATION back, the orbit re-queued behind it and the return leg
@@ -3138,6 +3155,7 @@ public class ThreatFleetOrders {
 		if (fleet == null || world == null || world.getPrimaryEntity() == null) return;
 		// a fleet an order took over from an expedition (stayOnDefend) or a saved one from before the guard
 		ThreatFleetComposer.beltGuard(fleet);
+		noStealth(fleet);
 		SectorEntityToken planet = world.getPrimaryEntity();
 		com.fs.starfarer.api.campaign.rules.MemoryAPI mem = fleet.getMemoryWithoutUpdate();
 		// Hold station - unless the orbit itself is contested. A fleet that
@@ -3235,6 +3253,7 @@ public class ThreatFleetOrders {
 	public static void siegeLeash(CampaignFleetAPI fleet, List<MarketAPI> contested,
 			MarketAPI anchor, boolean mayHunt, String label) {
 		if (fleet == null || !fleet.isAlive() || fleet.isExpired()) return;
+		noStealth(fleet);
 		// the target its leash is measured against is the one world it stands over - never a
 		// neighbour of it (ThreatOrbit); renewed every frame of the raid, lapsing a day after
 		if (anchor != null) ThreatOrbit.hold(fleet, anchor);
@@ -3383,6 +3402,17 @@ public class ThreatFleetOrders {
 				+ (int) fleet.getFleetPoints() + " FP is " + where + ", " + describe(fleet.getCurrentAssignment())
 				+ (fleet.getBattle() != null ? ", in a battle" : "")
 				+ (mem.getBoolean(MemFlags.FLEET_IGNORES_OTHER_FLEETS) ? ", blinkered" : ", hunting"));
+		// the movement and the load of a fleet still far from its world (runs 2026-12-13: fleets crept 180 units a
+		// day toward a world 10,000 units off for weeks, belt guard or not)
+		if (fleet.getContainingLocation() == planet.getContainingLocation() && Misc.getDistance(fleet, planet) > 3000f
+				&& fleet.getBattle() == null) {
+			com.fs.starfarer.api.campaign.CargoAPI c = fleet.getCargo();
+			ThreatIncConfig.log(label + " over " + world.getName() + ": movement of " + fleet.getName() + " - "
+					+ ThreatColonyManager.whereabouts(fleet, planet) + "; cargo " + (int) c.getSpaceUsed() + " of "
+					+ (int) c.getMaxCapacity() + ", personnel " + (int) c.getTotalPersonnel() + " of " + (int) c.getMaxPersonnel()
+					+ " (marines " + c.getMarines() + ", crew " + c.getCrew() + "), fuel " + (int) c.getFuel() + " of "
+					+ (int) c.getMaxFuel() + ", ships " + fleet.getFleetData().getMembersListCopy().size());
+		}
 	}
 
 	/** Once a day, a Defend fleet at its world that is not bombarding, and why. */

@@ -1570,9 +1570,12 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		// spawn only once this returns
 		List<CampaignFleetAPI> spawned = new ArrayList<CampaignFleetAPI>(getFleets());
 		spawned.removeAll(before);
-		// vanilla's go-slow trap (ThreatFleetComposer.beltGuard): an expedition's fleets had no guard, and 21 of 22
-		// stood still for six weeks between Dyrim and Big Ping (run 2026-12-13)
-		for (CampaignFleetAPI f : spawned) ThreatFleetComposer.beltGuard(f);
+		// no Go Dark (ThreatFleetOrders.noStealth: 21 of 22 fleets crept at burn 1 for six weeks between Dyrim and
+		// Big Ping, run 2026-12-13), and the belt guard every other fleet the mod builds carries
+		for (CampaignFleetAPI f : spawned) {
+			ThreatFleetComposer.beltGuard(f);
+			ThreatFleetOrders.noStealth(f);
+		}
 		if (midSiege) {
 			pruneToAllotment(spawned);
 			// vanilla stamps the spawned FP from these survivors: the abort line and
@@ -4158,16 +4161,19 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		if (next != null) {
 			float want = (float) Math.ceil(ThreatSuppression.party(next) * ThreatIncConfig.splitMarineReserve());
 			float reserve = land != null ? ThreatGroundFronts.grindRequirement(land) * ThreatIncConfig.splitLandReserve() : 0f;
-			int aboard = marinesOf(body) - reserve >= want ? moveMarines(body, g, want) : 0;
+			// a world the pool will bomb takes no party (run 2026-12-13: one fleet left for Thalos with 32,641 of
+			// the landing's marines)
+			boolean bomb = bombCovers(next, Math.min(fp, ThreatIncConfig.splitBombFP()));
+			int aboard = !bomb && marinesOf(body) - reserve >= want ? moveMarines(body, g, want) : 0;
 			List<CampaignFleetAPI> out = sendGroup(g, next, base);
 			if (out.isEmpty()) return;
 			groups.put(next.getId(), out);
-			if (aboard <= 0) {
+			if (aboard <= 0 && !bomb) {
 				if (raidTried == null) raidTried = new java.util.HashSet<String>();
 				raidTried.add(next.getId());
 			}
 			ThreatIncConfig.log("Split: the group goes on to " + next.getName() + " - " + out.size() + " fleets, " + (int) fp + " FP, " + aboard
-					+ " marines" + (aboard <= 0 ? " (a blockade)" : ""));
+					+ " marines" + (bomb ? " (a sat bomb)" : aboard <= 0 ? " (a blockade)" : ""));
 			journal("Group on to " + next.getName() + ".");
 		} else if (land != null && !landAt.equals(fromId)) {
 			sendGroup(g, land, base);
