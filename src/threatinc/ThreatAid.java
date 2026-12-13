@@ -430,7 +430,7 @@ public class ThreatAid {
 						ThreatNotice.market(m), (int) own);
 				continue;
 			}
-			reason.line("%s can sail %s fleet points", ThreatNotice.market(m),
+			reason.line("%s can field %s fleet points", ThreatNotice.market(m),
 					(int) Math.max(0f, ThreatAidCapacity.freeFP(m)));
 		}
 		return reason;
@@ -684,7 +684,7 @@ public class ThreatAid {
 			if (donors.isEmpty()) {
 				q.reason = ThreatNotice.Reason.of("You have no colony to send from");
 			} else {
-				q.reason = ThreatNotice.Reason.of("No colony of yours can spare a load and the voyage's fuel at the levers for %s",
+				q.reason = ThreatNotice.Reason.of("No colony of yours can spare a load and the fuel to fly it at the levers for %s",
 						ThreatNotice.market(target));
 				for (MarketAPI m : donors) {
 					q.reason.line("%s has %s marines, %s heavy armaments, %s fuel and %s supplies spare, %s fleet points free; the voyage takes %s fuel",

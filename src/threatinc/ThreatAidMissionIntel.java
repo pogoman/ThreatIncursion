@@ -558,28 +558,25 @@ public class ThreatAidMissionIntel extends BaseMissionIntel {
 					+ "in fleet points, at " + marketName() + ", in the " + sysName + ": its yards "
 					+ "cannot rebuild its losses.", opad, fc,
 					Misc.getWithDGS(ThreatHulls.shown(commodityId, needed)));
-			info.addPara("Send them from your hull port through the war board (Aid on the colony's "
-					+ "row): a convoy out of your built navy. Partial deliveries count; the contract "
-					+ "completes when the total is reached.", opad);
+			info.addPara("Hulls count when a convoy from your hull port delivers them. Partial "
+					+ "deliveries count; the contract completes when the total is reached.", opad);
 		} else if (ThreatAidRequests.underArmy(market) && (Commodities.MARINES.equals(commodityId) || Commodities.HAND_WEAPONS.equals(commodityId))) {
 			info.addPara(Misc.ucFirst(faction.getDisplayNameWithArticle()) + " asks for %s "
 					+ commodityLabel() + " at " + marketName() + ", in the " + sysName + ": a Threat army "
 					+ "stands on the world and " + (Commodities.MARINES.equals(commodityId)
 					? "its garrison needs them to counter-attack." : "its defenders burn them."), opad, fc,
 					Misc.getWithDGS(needed));
-			info.addPara("Deliver it any way you like: hand it over when you dock (Deliver aid "
-					+ "on the port menu, or the station commander over the comm directory), or "
-					+ "send a convoy from one of your colonies through the war board. Partial "
-					+ "deliveries count; the contract completes when the total is reached.", opad);
+			info.addPara("Goods count when handed over at the dock or delivered by a convoy from "
+					+ "one of your colonies. Partial deliveries count; the contract completes when "
+					+ "the total is reached.", opad);
 		} else {
 			info.addPara(Misc.ucFirst(faction.getDisplayNameWithArticle()) + " asks for %s "
 					+ commodityLabel() + " at " + marketName() + ", in the " + sysName + ": the "
 					+ "colony is short and its war depot cannot cover it.", opad, fc,
 					Misc.getWithDGS(needed));
-			info.addPara("Deliver it any way you like: hand it over when you dock (Deliver aid "
-					+ "on the port menu, or the station commander over the comm directory), or "
-					+ "send a convoy from one of your colonies through the war board. Partial "
-					+ "deliveries count; the contract completes when the total is reached.", opad);
+			info.addPara("Goods count when handed over at the dock or delivered by a convoy from "
+					+ "one of your colonies. Partial deliveries count; the contract completes when "
+					+ "the total is reached.", opad);
 		}
 
 		if (!isPosted() && !isAccepted()) {

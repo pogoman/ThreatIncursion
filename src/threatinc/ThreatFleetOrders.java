@@ -2984,6 +2984,19 @@ public class ThreatFleetOrders {
 	 * has already taken the fleet out of its expedition.
 	 */
 	public static Order adoptBlockade(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI world, MarketAPI base) {
+		return adoptBlockade(fleet, faction, world, base, true);
+	}
+
+	/** Whether the fleet is on a blockade order over the world. */
+	public static boolean blockading(CampaignFleetAPI fleet, String worldId) {
+		for (Order o : all()) {
+			if (o.fleet == fleet) return o.blockade && worldId != null && worldId.equals(o.targetId);
+		}
+		return false;
+	}
+
+	/** As above; {@code notify} false sends the player no notice (a split expedition says it in its own log). */
+	public static Order adoptBlockade(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI world, MarketAPI base, boolean notify) {
 		if (fleet == null || faction == null || world == null || base == null) return null;
 		if (world.getPrimaryEntity() == null || !fleet.isAlive() || fleet.isExpired()) return null;
 		for (Order o : new ArrayList<Order>(all())) {
@@ -2999,7 +3012,7 @@ public class ThreatFleetOrders {
 		ThreatReturns.rebaseline(fleet);
 		fleet.addAssignment(FleetAssignment.ORBIT_AGGRESSIVE, world.getPrimaryEntity(), NO_TERM_DAYS,
 				"blockading " + world.getName());
-		boolean first = faction.isPlayerFaction() && !hasDefend(faction.getId(), world.getId());
+		boolean first = notify && faction.isPlayerFaction() && !hasDefend(faction.getId(), world.getId());
 		Order o = record(fleet, faction, KIND_DEFEND, base, world.getId(), world.getName(), 0f);
 		o.blockade = true;
 		if (first) {

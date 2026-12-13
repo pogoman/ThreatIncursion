@@ -1816,8 +1816,8 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 					.line("%s has launched a bombing expedition into the %s.",
 							ThreatNotice.faction(faction), system.getNameWithLowercaseType());
 		} else if (preemptive) {
-			n = ThreatNotice.titled("Preemptive Purge").icon(faction)
-					.line("%s has launched a preemptive purge expedition into the %s.",
+			n = ThreatNotice.titled("Preemptive Siege").icon(faction)
+					.line("%s has launched a preemptive siege expedition into the %s.",
 							ThreatNotice.faction(faction), system.getNameWithLowercaseType())
 					.line("Against the swarm's %s before they entrench.",
 							targets.size() > 1 ? targets.size() + " colonies" : "young foothold");
@@ -3742,6 +3742,7 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 		purge.setDownGoal(downGoal);
 		purge.setOrbitTerm(termDays);
 		purge.setPlayId(playId);
+		purge.setMission(null);
 		Global.getSector().getIntelManager().addIntel(purge, !purge.opActor().isPlayerFaction());
 		getPurgeList().add(purge);
 		// the draw changed what every other siege can pay for
@@ -4970,6 +4971,11 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 				new java.util.HashSet<String>(), null, staged, 0f, a.fuel, true, a.term);
 		if (purge == null) {
 			for (ThreatFleetOrders.Order o : staged) ThreatFleetOrders.fold(o, a.base);
+		} else {
+			// what it is, from what it flies with (ThreatSuppression)
+			ThreatSuppression.Plan mission = ThreatSuppression.assess(a.system, a.targets, a.points, a.marines, a.term);
+			purge.setMission(mission.type);
+			ThreatIncConfig.log("Attack on the " + a.system.getName() + " is a " + ThreatSuppression.text(mission));
 		}
 		return purge;
 	}
@@ -6978,9 +6984,9 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 			// first so vanilla titles it "- Failed" and reads "...are withdrawing."
 			purge.setFailedButNotDefeated(true);
 			purge.abort();
-			ThreatNotice.titled("Purge Stands Down").icon(purge.getFaction())
+			ThreatNotice.titled("Expedition Stands Down").icon(purge.getFaction())
 					.fleetOp(purge instanceof ThreatPurgeFGI ? ((ThreatPurgeFGI) purge).opActor() : purge.getFaction())
-					.line("%s purge expedition is standing down.", ThreatNotice.faction(purge.getFaction()))
+					.line("%s expedition is standing down.", ThreatNotice.faction(purge.getFaction()))
 					.line("%s leaves it nothing to burn.", cause)
 					.send();
 			ThreatIncConfig.log("Purge expedition standing down (" + cause + "): last target "

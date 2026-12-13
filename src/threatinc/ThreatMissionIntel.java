@@ -1228,10 +1228,8 @@ public class ThreatMissionIntel extends BaseMissionIntel {
 			String line = "An expedition staged from this world is in flight.";
 			if (ThreatIncConfig.strikeRecallEnabled()) {
 				line += IncursionManager.hasPreparingStrikeFrom(market)
-						? " It is still being fabricated: break the colony's forge or Swarm Nexus "
-								+ "before the fleets depart and the operation is stillborn."
-						: " It has already departed and is autonomous; killing this colony stops "
-								+ "the next launch, not this one.";
+						? " It is still being fabricated."
+						: " It has already departed.";
 			}
 			info.addPara(line, opad);
 		} else if (canReachLiving(market) && ThreatReach.enabled()) {
@@ -1301,9 +1299,8 @@ public class ThreatMissionIntel extends BaseMissionIntel {
 				resistanceWord(difficulty(factionId, type, market)));
 
 		if (factionReachFactor(market) > 0f) {
-			info.addPara("Naval forces operate within %s light-years of the target. Expect task "
-					+ "forces to wear at the garrison, and possibly a purge expedition to finish "
-					+ "the colony; the contract completes whoever lands the last blow.", opad, h,
+			info.addPara("Naval forces operate within %s light-years of the target. The contract "
+					+ "completes whoever lands the last blow.", opad, h,
 					"" + (int) nearestFactionMilitaryLY(market));
 		} else {
 			info.addPara("No fleet the sector can muster operates within reach of this system. "

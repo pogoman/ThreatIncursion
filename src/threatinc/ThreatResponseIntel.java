@@ -364,11 +364,6 @@ public class ThreatResponseIntel extends BaseIntelPlugin {
 				+ colony + " in the " + targetSystemName + ", in response to a strike "
 				+ "against its own worlds.", opad);
 
-		info.addPara("These are real fleets. You can intercept them and fight alongside them - or "
-				+ "let them make their own way against the swarm. If the colony's Defense Swarms "
-				+ "are broken, the colony lies open to bombardment - theirs or yours.", opad, h,
-				"fight alongside them");
-
 		CampaignFleetAPI lead = leadFleet();
 		if (lead == null) {
 			info.addPara("The task force is no longer in the field.", opad, Misc.getGrayColor());

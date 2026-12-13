@@ -815,7 +815,6 @@ public class ThreatGroundFronts {
 			ThreatNotice.titled("Threat Landing").bad()
 					.line("The Threat has landed on %s.", ThreatNotice.market(market))
 					.line("%s troops on the surface.", ThreatNotice.red(Misc.getWithDGS(troops)))
-					.line("Beat them on the ground to save the colony.")
 					.send();
 			ThreatAidMissionIntel.strikeLanded(market);
 		} else {

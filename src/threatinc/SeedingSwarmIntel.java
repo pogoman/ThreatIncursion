@@ -259,8 +259,5 @@ public class SeedingSwarmIntel extends BaseIntelPlugin {
 						String.format("%.1f ly", dist), "" + eta);
 			}
 		}
-
-		info.addPara("Destroy the swarm before it makes planetfall and no colony will "
-				+ "take root.", opad, pos, "Destroy the swarm");
 	}
 }

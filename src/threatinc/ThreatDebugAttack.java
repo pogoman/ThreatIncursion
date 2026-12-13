@@ -79,12 +79,19 @@ public class ThreatDebugAttack {
 		String plan = (int) a.points + " FP in " + (a.fleetPoints != null ? a.fleetPoints.size() : 0) + " fleets, "
 				+ (int) a.marines + " marines, " + (int) a.fuel + " fuel (" + (int) a.razeFuel + " past the passage), "
 				+ (int) a.supplies + " supplies, " + (int) a.term + " days";
+		log.info("[ThreatInc] Debug attack on " + system.getName() + " would be a "
+				+ ThreatSuppression.text(ThreatSuppression.assess(system, a.targets, a.points, a.marines, a.term)));
 		if (blocked != null) {
 			log.info("[ThreatInc] Debug attack on " + system.getName() + " from " + base.getName() + " blocked: " + blocked
 					+ " (plan " + plan + ")");
 			return;
 		}
 		ThreatPurgeFGI purge = IncursionManager.launchAttack(a, faction, new Random());
+		// an eighth field forces the mission (siege, raid, bombing) whatever the assessment says: a test of the other path
+		if (purge != null && p.length > 7 && !p[7].trim().isEmpty()) {
+			purge.setMission(p[7].trim());
+			log.info("[ThreatInc] Debug attack on " + system.getName() + ": mission forced to " + ThreatSuppression.title(purge.mission()));
+		}
 		log.info("[ThreatInc] Debug attack on " + system.getName() + " from " + base.getName() + ": planned " + plan
 				+ "; " + (purge == null ? "REFUSED at the launch" : "sailed with " + (int) a.points + " FP, "
 						+ (int) a.marines + " marines, " + (int) a.fuel + " fuel, " + (int) a.supplies + " supplies"));

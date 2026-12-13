@@ -3048,6 +3048,8 @@ public class ThreatFactionView {
 		}
 		prompt.addPara("Attack the " + a.system.getNameWithLowercaseType() + " with a fleet built at "
 				+ a.base.getName() + "?", 0f);
+		ThreatSuppression.Plan plan = ThreatSuppression.assess(a.system, a.targets, a.points, a.marines, a.term);
+		prompt.addPara("Mission: %s", 10f, h, ThreatSuppression.title(plan.type));
 		prompt.addPara("Fleet: %s of the %s fleet points free at " + a.base.getName() + ".", 10f, h,
 				Misc.getWithDGS((int) a.points), Misc.getWithDGS((int) a.free));
 		String sized = attackSized(a);
@@ -3082,6 +3084,44 @@ public class ThreatFactionView {
 		prompt.addPara("Supplies %s aboard, the attack takes %s.", 3f, h, Misc.getWithDGS((int) a.supplies),
 				Misc.getWithDGS((int) Math.ceil(a.suppliesWant)));
 		prompt.addPara("Passage %s fuel, %s days.", 3f, h, Misc.getWithDGS(Math.round(a.passage)), "" + (int) a.passageDays);
+		addSuppression(prompt, plan);
+	}
+
+	/**
+	 * What suppressing the system takes against what the Attack carries (the user, 2026-12-13: "whichever
+	 * combination is selected it should show recommended options for effective suppression"): the swarm, the
+	 * three needs of a siege with the short ones in red, the landing world, and each world's raid party - red
+	 * where the marines aboard do not reach it.
+	 */
+	protected static void addSuppression(TooltipMakerAPI prompt, ThreatSuppression.Plan p) {
+		if (p == null || p.worlds.isEmpty()) return;
+		Color h = Misc.getHighlightColor();
+		Color neg = Misc.getNegativeHighlightColor();
+		prompt.addPara("Swarm: %s fleet points standing, %s more a day once you enter.", 10f, h,
+				Misc.getWithDGS((int) p.standing), Misc.getWithDGS((int) p.budPerDay));
+		com.fs.starfarer.api.ui.LabelAPI need = prompt.addPara("A siege takes %s fleet points, %s marines, %s days.", 3f, h,
+				Misc.getWithDGS((int) p.fleetNeed), Misc.getWithDGS((int) p.marinesNeed), "" + (int) p.daysNeed);
+		need.setHighlightColors(p.fleetShort() ? neg : h, p.marinesShort() ? neg : h, p.daysShort() ? neg : h);
+		if (ThreatSuppression.BOMBING.equals(p.type)) return;
+		if (p.landing != null && ThreatSuppression.SIEGE.equals(p.type)) {
+			prompt.addPara("Landing world: %s, %s marines to dig in.", 3f, h, p.landing.market.getName(),
+					Misc.getWithDGS((int) Math.ceil(p.landing.digIn)));
+		} else {
+			prompt.addPara("A raid lands nothing.", 3f);
+		}
+		StringBuilder text = new StringBuilder("Raid parties: ");
+		java.util.List<String> figures = new ArrayList<String>();
+		java.util.List<Color> colours = new ArrayList<Color>();
+		for (ThreatSuppression.World w : p.worlds) {
+			if (w.down || (w.landing && ThreatSuppression.SIEGE.equals(p.type))) continue;
+			if (!figures.isEmpty()) text.append(", ");
+			text.append(w.market.getName()).append(" %s");
+			figures.add(Misc.getWithDGS((int) w.party));
+			colours.add(w.covered ? h : neg);
+		}
+		if (figures.isEmpty()) return;
+		com.fs.starfarer.api.ui.LabelAPI parties = prompt.addPara(text + ".", 3f, h, figures.toArray(new String[0]));
+		parties.setHighlightColors(colours.toArray(new Color[0]));
 	}
 
 	/** Executes an order button. Returns a message for the log, or null if nothing happened. */

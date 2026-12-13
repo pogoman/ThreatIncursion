@@ -130,13 +130,10 @@ public class InfestedSystemIntel extends BaseIntelPlugin {
 			info.addPara("Threat fabrication signatures have been detected in the " + name + ". "
 					+ "The system has been marked by the swarm - a %s will be dispatched to "
 					+ "found a colony here.", opad, neg, "Seeding Swarm");
-			info.addPara("No colony exists yet. Destroying the Seeding Swarm when it arrives "
-					+ "will keep it that way.", opad, pos, "Destroying the Seeding Swarm");
+			info.addPara("No colony exists yet.", opad);
 		} else if (ThreatIncData.STAGE_COLONIZING.equals(stage)) {
 			info.addPara("A Threat %s is in transit to the " + name + ", carrying the fabricator "
 					+ "core of a new colony.", opad, neg, "Seeding Swarm");
-			info.addPara("Destroy it before it makes planetfall and no colony will take root.",
-					opad, pos, "Destroy it before it makes planetfall");
 		} else if (ThreatIncData.STAGE_COLONY.equals(stage)) {
 			java.util.List<MarketAPI> markets = ThreatIncData.getLiveColonyMarkets(systemId);
 			int total = 0;

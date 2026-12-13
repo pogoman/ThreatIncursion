@@ -478,6 +478,24 @@ public class ThreatIncConfig {
 	public static float reRaidDays()          { return f("threatinc_reRaidDays"); }
 	/** Whether an expedition leaves fleets to hold the orbit of a hive its marines cannot raid (ThreatPurgeFGI.formBlockade). */
 	public static boolean blockadeGroupEnabled() { return b("threatinc_blockadeGroupEnabled", true); }
+	/** Whether an expedition with marines divides into task groups in the target system (ThreatPurgeFGI.split). */
+	public static boolean splitEnabled()      { return b("threatinc_splitEnabled", true); }
+	/** A task group's fleet points as a multiple of the swarm over its world; also the fleet a siege is said to take (ThreatSuppression). */
+	public static float splitGroupMargin()    { return fd("threatinc_splitGroupMargin", 1.5f); }
+	/** The smallest task group, fleet points. */
+	public static float splitGroupMinFP()     { return fd("threatinc_splitGroupMinFP", 300f); }
+	/** The share of the expedition's fleet points the body keeps when it divides. */
+	public static float splitBodyShare()      { return fd("threatinc_splitBodyShare", 0.25f); }
+	/** A task group falls back when its fleet points are under this share of the swarm over its world. */
+	public static float splitFallback()       { return fd("threatinc_splitFallback", 0.75f); }
+	/** A task group carries its world's raid party times this. */
+	public static float splitMarineReserve()  { return fd("threatinc_splitMarineReserve", 1.25f); }
+	/** The body keeps the landing world's dig-in times this in marines when the parties are dealt. */
+	public static float splitLandReserve()    { return fd("threatinc_splitLandReserve", 1.5f); }
+	/** Days a hive system buds before its worlds are sealed, in the fleet a siege is said to take (ThreatSuppression.assess). */
+	public static float suppressSealDays()    { return fd("threatinc_suppressSealDays", 5f); }
+	/** Days in the system a siege is said to take: under it an attack with marines is a raid (ThreatSuppression.assess). */
+	public static float suppressDays()        { return fd("threatinc_suppressDays", 30f); }
 	/** Strata density: accessibility a doubling of the density over densityRef. */
 	public static float densityAccessPerDoubling() { return f("threatinc_densityAccessPerDoubling"); }
 	public static float densityAccessMin()    { return f("threatinc_densityAccessMin"); }
@@ -500,6 +518,8 @@ public class ThreatIncConfig {
 	public static boolean fleetsNeedPort()    { return b("threatinc_fleetsNeedPort", true); }
 	/** Whether a hive system buds its defence when a hostile warfleet enters it, not when one stands over a world (ThreatBudding.pollEntry). */
 	public static boolean budOnSystemEntry()  { return b("threatinc_budOnSystemEntry", true); }
+	/** The smallest swarm a world is ordered to bud against intruders in its system (ThreatBudding.pollEntry), in fleet points. */
+	public static float entryBudMinFP()       { return fd("threatinc_entryBudMinFP", 100f); }
 	/** Strata a day of bombardment by one fleet point razes off a hive (1: 1,000 FP raze a size-5 hive's 6,400 in 7 days). */
 	public static float bombardStrataPerFPDay() { return f("threatinc_bombardStrataPerFPDay"); }
 	/** Fuel a stratum razed burns (2: a size-5 hive is 12,800 fuel, a fortress 102k). */

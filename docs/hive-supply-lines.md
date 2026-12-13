@@ -442,3 +442,35 @@ Not verified:
 - What vanilla's Spaceport asked of a hive before phase A, and whether a shortage of it cut anything.
 - The simulated figures: end states with the planner frozen, the disruption never lapsing and a
   bombed world cut off entirely.
+## Suppressing a system (built 2026-12-13)
+
+The human strategy against a hive system, as the user set it over four rounds (`facts.md`, "DECISIONS
+2026-12-13"): every world but the landing world is put out of the fight, then the marines land.
+
+**What takes a world out.** A hive world buds, absorbs and breaks a swarm up onto a front only while
+its port works and no full blockade holds its orbit (`ThreatBudding.sealed`). Sealed, it raises no
+fleet and takes none in, and with nothing imported its Core starves. Only its neighbours can defend
+it, which is why the whole system is suppressed first.
+
+**The hive's answer.** The system buds its defence when a hostile warfleet enters it
+(`ThreatBudding.pollEntry`), sized to the intruders as the rally is (`systemDefenceMargin`), each
+unsealed world its share, held over itself. When the intruder comes over a world, that world's rally
+calls the others' swarms (`ThreatPosture.rally`). The swarms stand while the intruder is in the system.
+
+**The expedition's order of work** (`ThreatPurgeFGI.groundRaidInstead`):
+
+1. The landing world is chosen at the first pass: the weakest the marines can take (`chooseLanding`),
+   chosen again if that changes. It is not raided or sat-bombed; the fleets over it seal it.
+2. Every other world is raided for its port (`raidTargets`). Another industry goes down only where
+   the world would feed its own Core with the port down (`starvesAlone`).
+3. A raid is the smallest party that passes vanilla's 25% gate - a third of the world's defence -
+   and loses marines from that party alone (`groundRaid`).
+4. A world the marines cannot raid is held by a blockade group the expedition leaves over it
+   (`formBlockade`, `ThreatFleetOrders.adoptBlockade`).
+5. A port within `reRaidDays` of working again is raided once more; no landing while any world still
+   has something to raid (`unsuppressed`).
+6. Then the landing.
+
+Knobs: `fleetsNeedPort`, `budOnSystemEntry`, `raidGateParty`, `raidPortFirst`, `reRaidDays`,
+`blockadeGroupEnabled`. What the player reads: the Fabrication Core's description, and "Swarms: none
+budded or absorbed" on its tooltip while the world is sealed.

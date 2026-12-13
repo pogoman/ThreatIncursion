@@ -440,7 +440,8 @@ public class ThreatBudding {
 				}
 				if (hasOrder(c) || ThreatGroundFronts.hasFront(c)) continue;
 				float b = buddableFP(c, true);
-				if (b < 1f) continue;
+				// a world with a swarm's worth to give: Rathon, the 2026-12-13 run, was ordered 1 FP at every poll
+				if (b < Math.max(1f, ThreatIncConfig.entryBudMinFP())) continue;
 				givers.put(c, b);
 				can += b;
 			}
@@ -455,7 +456,7 @@ public class ThreatBudding {
 			int worlds = 0;
 			for (Map.Entry<MarketAPI, Float> g : givers.entrySet()) {
 				float share = give * g.getValue() / can;
-				if (share < 1f) continue;
+				if (share < Math.max(1f, ThreatIncConfig.entryBudMinFP())) continue;
 				order(g.getKey(), DEFEND, share, null, (int) hostile + " FP entered " + system.getName() + ", " + (int) standing + " FP standing");
 				worlds++;
 			}

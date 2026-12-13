@@ -626,6 +626,22 @@
 	"threatinc_raidPortFirst": true,
 	"threatinc_reRaidDays": 10,
 	"threatinc_blockadeGroupEnabled": true,
+	# THE SPLIT (the user, 2026-12-13): in the target system the expedition divides - the body to the landing
+	# world, a task group to every other world (GroupMargin x the swarm over it, at least GroupMinFP, the body
+	# keeping BodyShare of the fleet), each with its world's raid party x MarineReserve; a group under Fallback x
+	# the swarm over it falls back
+	"threatinc_splitEnabled": true,
+	"threatinc_splitGroupMargin": 1.5,
+	"threatinc_splitGroupMinFP": 300,
+	"threatinc_splitBodyShare": 0.25,
+	"threatinc_splitFallback": 0.75,
+	"threatinc_splitMarineReserve": 1.25,
+	"threatinc_splitLandReserve": 1.5,
+	# THE MISSION (ThreatSuppression): an attack with marines is a siege when its fleet covers GroupMargin x the
+	# swarms standing and SealDays of the system's budding, its marines every raid party and the landing, and
+	# its term suppressDays; short of any, a raid; with no marines, a bombing
+	"threatinc_suppressSealDays": 5,
+	"threatinc_suppressDays": 30,
 	"threatinc_densityAccessPerDoubling": 0.30,
 	"threatinc_densityAccessMin": -0.30,
 	"threatinc_densityAccessMax": 0.50,
@@ -653,6 +669,7 @@
 	# the hive system buds its defence when a hostile warfleet enters the system (sized to it, each world
 	# its share, held over itself), not when one stands over a world. false: the old 1,500-unit trigger alone
 	"threatinc_budOnSystemEntry": true,
+	"threatinc_entryBudMinFP": 100,
 	# phase D (2026-10-25): bombardment on a hive is a strata exchange - a day by F fleet points razes
 	# bombardStrataPerFPDay x F strata for bombardFuelPerStratum fuel each, no return fire, no
 	# unrest; the one Attack order's Med ladder takes attackMedShare of the base's fuel and marines
