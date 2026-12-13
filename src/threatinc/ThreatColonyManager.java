@@ -1801,10 +1801,12 @@ public class ThreatColonyManager {
 			float distLY = Misc.getDistanceLY(here, loc);
 			if (range > 0f && distLY > range) continue;
 			float d = distLY / ly;
-			// BY ACCESSIBILITY (2026-12-12): a world counts by its share of full shipping, so one with its
-			// port down or under blockade thins its neighbours
+			// BY ITS PORT AND ITS BLOCKADE (2026-12-13): a world with its port down or under blockade thins its
+			// neighbours - half with the port down, 0.4 blockaded, nothing with both. Until that day the share was
+			// the neighbour's whole shipping / 10, which comes from its own density figure, so a region under the
+			// median counted its neighbours at half and read lower again (Alpha Rotanna, 205,000 strata, at 1%).
 			float share = ThreatIncConfig.densityByShipping()
-					? Math.min(1f, Math.max(0f, Misc.getShippingCapacity(other, true) / 10f)) : 1f;
+					? Math.min(1f, Math.max(0f, 1f - (portDown(other) ? portAccess() : 0f) - hiveBlockadePenalty(other))) : 1f;
 			density += ThreatStrata.of(other) * share / (1f + d * d);
 		}
 		return density;
@@ -3057,7 +3059,7 @@ public class ThreatColonyManager {
 		if (source != null) {
 			// a forge still retooled around its last wave builds no other
 			// (pickForgeSource checks it; this holds every caller to it)
-			if (!seedReady(source)) return false;
+			if (!seedReady(source) || ThreatBudding.sealed(source)) return false;
 			structuresFP = seedFP();
 			float bill = seedWaveFP(source) + assaultFP;
 			// the way out comes from the hive's fuel (ThreatFuel); the wave stays.
@@ -4681,6 +4683,7 @@ public class ThreatColonyManager {
 
 	/** What a world gives a strike: its strata above the floor less what the posture still wants built at it. */
 	protected static float strikeGivable(MarketAPI m) {
+		if (ThreatBudding.sealed(m)) return 0f;
 		return Math.max(0f, strikeSpareFP(m) - Math.max(0f, ThreatPosture.defenceShortFP(m)));
 	}
 
@@ -5391,7 +5394,7 @@ public class ThreatColonyManager {
 
 	/** fabricateGarrisonSwarm's fleet, built and tagged but not yet in space (placeGarrisonSwarm, or growGarrisonFleet). */
 	protected static CampaignFleetAPI buildGarrisonSwarm(MarketAPI market, int[] spec, Random random) {
-		if (market.getPrimaryEntity() == null || market.getStarSystem() == null) return null;
+		if (market.getPrimaryEntity() == null || market.getStarSystem() == null || ThreatBudding.sealed(market)) return null;
 		CampaignFleetAPI fleet = ThreatFleetComposer.create(ThreatFleetComposer.JOB_GARRISON,
 				spec[0], FabricatorEscortStrength.values()[spec[1]], random, market);
 		if (fleet == null) return null;

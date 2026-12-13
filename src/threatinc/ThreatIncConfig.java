@@ -470,6 +470,14 @@ public class ThreatIncConfig {
 	public static boolean densityByShipping() { return b("threatinc_densityByShipping", true); }
 	/** Ground raids: an expedition whose marines cannot hold a landing raids the hive's surface instead (ThreatPurgeFGI.groundRaid). */
 	public static boolean groundRaidsEnabled() { return b("threatinc_groundRaidsEnabled", true); }
+	/** Whether a raid sends the smallest party that passes vanilla's 25% gate and loses marines from that party alone (ThreatPurgeFGI.groundRaid). */
+	public static boolean raidGateParty()     { return b("threatinc_raidGateParty", true); }
+	/** Whether a raid takes the port and only what would feed the world's Core with the port down (ThreatPurgeFGI.raidTargets). */
+	public static boolean raidPortFirst()     { return b("threatinc_raidPortFirst", true); }
+	/** Days of disruption left at which an industry counts as about to work again: the expedition raids it once more (ThreatPurgeFGI.raidTargets). */
+	public static float reRaidDays()          { return f("threatinc_reRaidDays"); }
+	/** Whether an expedition leaves fleets to hold the orbit of a hive its marines cannot raid (ThreatPurgeFGI.formBlockade). */
+	public static boolean blockadeGroupEnabled() { return b("threatinc_blockadeGroupEnabled", true); }
 	/** Strata density: accessibility a doubling of the density over densityRef. */
 	public static float densityAccessPerDoubling() { return f("threatinc_densityAccessPerDoubling"); }
 	public static float densityAccessMin()    { return f("threatinc_densityAccessMin"); }
@@ -488,6 +496,10 @@ public class ThreatIncConfig {
 	public static float strataFlowFractionPerDay() { return f("threatinc_strataFlowFractionPerDay"); }
 	/** Days a Defend fleet lingers over its world after the last hostile left the orbit before it is absorbed. */
 	public static float defendLingerDays()    { return f("threatinc_defendLingerDays"); }
+	/** Whether a hive world needs a working port and an unblockaded orbit to bud, absorb or break up a swarm (ThreatBudding.sealed). */
+	public static boolean fleetsNeedPort()    { return b("threatinc_fleetsNeedPort", true); }
+	/** Whether a hive system buds its defence when a hostile warfleet enters it, not when one stands over a world (ThreatBudding.pollEntry). */
+	public static boolean budOnSystemEntry()  { return b("threatinc_budOnSystemEntry", true); }
 	/** Strata a day of bombardment by one fleet point razes off a hive (1: 1,000 FP raze a size-5 hive's 6,400 in 7 days). */
 	public static float bombardStrataPerFPDay() { return f("threatinc_bombardStrataPerFPDay"); }
 	/** Fuel a stratum razed burns (2: a size-5 hive is 12,800 fuel, a fortress 102k). */

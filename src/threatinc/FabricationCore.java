@@ -129,5 +129,8 @@ public class FabricationCore extends BaseIndustry {
 		if (ThreatColonyManager.hiveBlockaded(market)) {
 			tooltip.addPara("Blockaded: %s", 3f, neg, ThreatColonyManager.signedPct(-ThreatColonyManager.hiveBlockadePenalty(market)));
 		}
+		if (ThreatBudding.sealed(market)) {
+			tooltip.addPara("Swarms: %s", 3f, neg, "none budded or absorbed");
+		}
 	}
 }

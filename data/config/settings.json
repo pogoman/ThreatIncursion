@@ -617,6 +617,15 @@
 	# an expedition whose marines cannot hold a landing raids the hive's surface by vanilla's raid rules
 	# instead of landing: the port, then Refining or Fuel Production, then metals and fuel
 	"threatinc_groundRaidsEnabled": true,
+	# THE SUPPRESSION (the user, 2026-12-13): a raid is the smallest party that passes vanilla's 25% gate
+	# (a third of the world's defence) and loses marines from that party alone; it takes the port and, only
+	# where the world would feed its own Core with the port down, what makes its metals and fuel; a port
+	# within reRaidDays of working again is raided once more before the landing; a hive the marines cannot
+	# raid is held from orbit by fleets the expedition leaves over it
+	"threatinc_raidGateParty": true,
+	"threatinc_raidPortFirst": true,
+	"threatinc_reRaidDays": 10,
+	"threatinc_blockadeGroupEnabled": true,
 	"threatinc_densityAccessPerDoubling": 0.30,
 	"threatinc_densityAccessMin": -0.30,
 	"threatinc_densityAccessMax": 0.50,
@@ -638,6 +647,12 @@
 	"threatinc_strataFlowPerDay": 400,
 	"threatinc_strataFlowFractionPerDay": 0.02,
 	"threatinc_defendLingerDays": 10,
+	# NO FLEET IN OR OUT (the user, 2026-12-13): a hive world buds, absorbs and breaks a swarm up onto a
+	# front only while its port works and no full blockade holds its orbit. false: the flow never stops
+	"threatinc_fleetsNeedPort": true,
+	# the hive system buds its defence when a hostile warfleet enters the system (sized to it, each world
+	# its share, held over itself), not when one stands over a world. false: the old 1,500-unit trigger alone
+	"threatinc_budOnSystemEntry": true,
 	# phase D (2026-10-25): bombardment on a hive is a strata exchange - a day by F fleet points razes
 	# bombardStrataPerFPDay x F strata for bombardFuelPerStratum fuel each, no return fire, no
 	# unrest; the one Attack order's Med ladder takes attackMedShare of the base's fuel and marines
@@ -667,7 +682,8 @@
 	# carrying 300 days has had an army on top of it for most of a year. The
 	# size-anchored base never wears. 0 = no wear.
 	"threatinc_defenseWearDays": 300,
-	"threatinc_hiveMarineLossMult": 1.5,
+	# marines a raid on a hive loses, times vanilla's (1: vanilla's own; the user, 2026-12-13, 1.5 before)
+	"threatinc_hiveMarineLossMult": 1,
 
 	# Ground fronts (docs/ground-war.md): marines + heavy armaments committed to
 	# a hive world's surface as a persistent siege. The front consumes armaments
@@ -1033,7 +1049,8 @@
 	# patrol table pays its ships' vanilla maintenance a month times this while at home, from the
 	# reserves above floors and holds; a hull-month unpaid is a built hull lost. Vanilla's patrols
 	# and the hive's garrison are vanilla's to keep (its demand and shortages). 0 turns it off
-	"threatinc_standingUpkeepMult": 1.0,
+	# OFF (the user, 2026-12-13: "navy upkeep for fleets not deployed should be switched off for all parties"; 1.0 before)
+	"threatinc_standingUpkeepMult": 0,
 	"threatinc_structuresCostSupplies": true,
 	"threatinc_structureSuppliesMult": 1.0,
 	# idle stock (2026-10-01, docs/hive-economy.md "Idle stock"): the hive

@@ -720,8 +720,24 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		suppliesDrawn = 0f;
 		ordnance = 0f;
 		razeFuel = 0f;
-		journal("Turned for " + (base != null ? base.getName() : "home") + ": " + homebound + " fleets, "
-				+ Misc.getWithDGS((int) marines) + " marines aboard.");
+		// the fleets left over a landing or a blockade are not on their way home (run 2026-12-13: "Turned for
+		// Pelesius: 21 fleets" on the landing day, the fleets three more weeks on Defend)
+		int holding = 0;
+		if (trackedHome != null) {
+			for (CampaignFleetAPI fleet : trackedHome) {
+				if (fleet != null && fleet.isAlive() && !fleet.isExpired()
+						&& fleet.getMemoryWithoutUpdate().getBoolean(ThreatFleetOrders.ORDER_FLAG)) holding++;
+			}
+		}
+		holding = Math.min(holding, homebound);
+		String home = base != null ? base.getName() : "home";
+		if (holding > 0 && holding >= homebound) {
+			journal(holding + (holding == 1 ? " fleet holds" : " fleets hold") + " orbit.");
+		} else if (holding > 0) {
+			journal(holding + (holding == 1 ? " fleet holds" : " fleets hold") + " orbit; " + (homebound - holding) + " turned for " + home + ".");
+		} else {
+			journal("Turned for " + home + ": " + homebound + " fleets, " + Misc.getWithDGS((int) marines) + " marines aboard.");
+		}
 		ThreatIncConfig.log("Expedition return to " + (base != null ? base.getName() : "nowhere")
 				+ ": " + homebound + " fleets on tracked legs home, " + (int) marines
 				+ " marines, " + (int) armaments + " armaments, " + (int) fuel + " fuel (with "
@@ -2250,7 +2266,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		protected void healReopened() {
 			if (!(intel instanceof ThreatPurgeFGI) || isActionFinished() || stages == null || stages.isEmpty() || getParams() == null) return;
 			String id = ((ThreatPurgeFGI) intel).landAt;
-			if (id == null) return;
+			if (id == null || !((ThreatPurgeFGI) intel).landOpen) return;
 			MarketAPI world = Global.getSector().getEconomy().getMarket(id);
 			if (world == null || world.getPrimaryEntity() == null || !ThreatGroundFronts.isHiveTarget(world)) return;
 			if (ThreatGroundFronts.getFront(id) != null || getRaidCount().getCount(world) >= getParams().raidsPerColony) return;
@@ -2913,6 +2929,11 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		String id = market.getId();
 		if (satBombed == null) satBombed = new java.util.HashSet<String>();
 		if (satBombed.contains(id)) return false;
+		// the landing world is not bombed (the user, 2026-12-13): the fleets over it seal it
+		if (carriesCargo && ThreatIncConfig.groundRaidsEnabled() && ourFactionId() != null) {
+			MarketAPI land = chooseLanding(null, market, combinedRaidStr(market, 0f), ourFactionId());
+			if (land != null && land.getId().equals(id)) return false;
+		}
 		float price = ThreatSatBomb.price(market, fp);
 		if (price <= 0f) return false;
 		// worth it only when the hive has industries to disrupt and survives the stroke: a hive the bomb
@@ -3191,43 +3212,88 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		if (ourId == null) return false;
 		float troops = raidTroops(fleet, market);
 		if (troops < ThreatIncConfig.frontMinMarines()) return false;
-		if (!suppressedHere(market, ourId)) {
+		// THE LANDING WORLD IS CHOSEN ON ARRIVAL AND NEVER RAIDED (the user, 2026-12-13: "the target colony for the
+		// final siege doesn't need raiding or bombing as the blockade effectively handles that"): the fleets over it
+		// seal it (ThreatBudding.sealed), and every other world is suppressed before the marines go down
+		MarketAPI land = chooseLanding(action, market, troops, ourId);
+		boolean here = land != null && land.getId().equals(market.getId());
+		if (!here && !suppressedHere(market, ourId)) {
 			groundRaid(market, troops);
 			troops = raidTroops(fleet, market);
 		}
 		MarketAPI open = unsuppressed(action, market, ourId);
 		if (open != null) {
+			// a world the stage was done with whose port is about to work again is opened for another raid
+			if (doneWith(action, open)) {
+				reopen(action, open);
+				ThreatIncConfig.log("Siege of " + market.getName() + ": " + open.getName() + " is opened again, its port about to work");
+				journal("Back to " + open.getName() + ": its port is about to work again.");
+			}
 			ThreatIncConfig.logQuiet("suppress:" + market.getId() + ":" + open.getId(), "Siege of " + market.getName()
 					+ ": no landing yet, " + open.getName() + " is still to be suppressed");
 			return true;
 		}
 		if (!suppressedSaid) {
 			suppressedSaid = true;
-			journal("System suppressed: nothing left to bomb or raid.");
+			journal("System suppressed: nothing left to raid.");
 		}
-		// a world opened again for the landing takes it; the others are done with
-		MarketAPI chosen = landAt != null ? Global.getSector().getEconomy().getMarket(landAt) : null;
-		if (chosen != null && chosen != market && chosen.isInEconomy() && ThreatGroundFronts.strataTarget(chosen)
-				&& ThreatGroundFronts.getFront(chosen.getId()) == null) return true;
-		if (canLand(market, troops, ourId)) {
-			ThreatIncConfig.log("Siege of " + market.getName() + ": the system is suppressed, " + (int) troops
-					+ " marines land (need " + (int) ThreatGroundFronts.grindRequirement(market) + " to dig in)");
-			return false;
-		}
-		MarketAPI land = landAt == null ? landingWorld(action, market, troops, ourId) : null;
-		if (land != null) {
-			landAt = land.getId();
-			reopen(action, land);
-			ThreatIncConfig.log("Siege of " + market.getName() + ": the system is suppressed, " + (int) troops
-					+ " marines cannot take it (need " + (int) ThreatGroundFronts.grindRequirement(market)
-					+ ") - the landing goes to " + land.getName());
-			journal("The landing goes to " + land.getName() + ".");
-		} else {
+		if (land == null) {
 			ThreatIncConfig.logQuiet("suppressed:" + market.getId(), "Siege of " + market.getName()
-					+ ": the system is suppressed, but " + (int) troops + " marines cannot dig in (need "
-					+ (int) ThreatGroundFronts.grindRequirement(market) + ") - no landing");
+					+ ": the system is suppressed, but " + (int) troops + " marines cannot dig in anywhere (need "
+					+ (int) ThreatGroundFronts.grindRequirement(market) + " here) - no landing");
+			return true;
 		}
-		return true;
+		if (!here) {
+			// the pass here is spent; the landing world is opened for the fleets to gather over
+			if (doneWith(action, land) || !landOpen) {
+				landOpen = true;
+				reopen(action, land);
+				ThreatIncConfig.log("Siege of " + market.getName() + ": the system is suppressed - the landing goes to " + land.getName());
+			}
+			return true;
+		}
+		ThreatIncConfig.log("Siege of " + market.getName() + ": the system is suppressed, " + (int) troops
+				+ " marines land (need " + (int) ThreatGroundFronts.grindRequirement(market) + " to dig in)");
+		return false;
+	}
+
+	/**
+	 * The world the marines will land on: the expedition's weakest hive they can take (canLand), chosen at the
+	 * first pass and again whenever the choice can no longer be taken or is gone. Null with none - then every
+	 * world is raided and nothing lands. Said in the expedition's log when it changes.
+	 */
+	protected MarketAPI chooseLanding(SiegeRaidAction action, MarketAPI at, float troops, String ourId) {
+		MarketAPI cur = landAt != null ? Global.getSector().getEconomy().getMarket(landAt) : null;
+		if (cur != null && cur.isInEconomy() && ThreatGroundFronts.strataTarget(cur) && !razes(cur)
+				&& ThreatGroundFronts.getFront(cur.getId()) == null && canLand(cur, troops, ourId)) return cur;
+		MarketAPI best = null;
+		float bestNeed = Float.MAX_VALUE;
+		for (MarketAPI m : suppressWorlds(action, at)) {
+			if (razes(m) || ThreatGroundFronts.getFront(m.getId()) != null) continue;
+			if (!canLand(m, troops, ourId)) continue;
+			float need = ThreatGroundFronts.grindRequirement(m);
+			if (need < bestNeed) {
+				bestNeed = need;
+				best = m;
+			}
+		}
+		String id = best != null ? best.getId() : null;
+		if (id == null ? landAt != null : !id.equals(landAt)) {
+			ThreatIncConfig.log("Siege of " + at.getName() + ": the landing world is " + (best != null ? best.getName()
+					+ " (" + (int) bestNeed + " to dig in, " + (int) troops + " marines)" : "none - " + (int) troops + " marines can take no world")
+					+ (cur != null ? ", " + cur.getName() + " before" : ""));
+			if (best != null) journal((landAt == null ? "Landing world: " : "The landing goes to ") + best.getName() + ".");
+			landAt = id;
+			landOpen = false;
+		}
+		return best;
+	}
+
+	/** Whether the stage is done with the world: its passes spent (live), its daily siege resolved (off screen). */
+	protected boolean doneWith(SiegeRaidAction action, MarketAPI m) {
+		if (siegeResolved != null && siegeResolved.contains(m.getId())) return true;
+		return action != null && action.getParams() != null
+				&& action.getRaidCount().getCount(m) >= action.getParams().raidsPerColony;
 	}
 
 	/** Hives this expedition could not raid, its marines under vanilla's 25% when it tried (market ids). */
@@ -3236,31 +3302,96 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 	protected String landAt;
 	/** The log has said the system is suppressed. */
 	protected boolean suppressedSaid;
+	/** The landing world has been opened for the landing (reopen); SiegeRaidAction.healReopened keeps it open only then. */
+	protected boolean landOpen;
+	/** The world this expedition holds from orbit because its marines could not raid it (formBlockade, market id); one an expedition. */
+	protected String blockadeWorld;
 
 	/** The marines the expedition has for this world: aboard its live fleets there, else its allotment. */
 	protected float raidTroops(CampaignFleetAPI fleet, MarketAPI market) {
 		return fleet != null ? combinedRaidStr(market, MarketCMD.getRaidStr(fleet)) : abstractTroops(market);
 	}
 
-	/** What a ground raid can still put down on the hive: the sat bomb's targets (ThreatSatBomb.targets) that work and can be disrupted, the port first. */
+	/**
+	 * THE PORT FIRST, AND NO MORE THAN STARVES THE CORE (the user, 2026-12-13: "we just need the hives to go into
+	 * decline. if taking spaceport is enough and a given world doesnt have industries that can support the core,
+	 * then no need to disrupt the industries as well"). What a ground raid still has to put down on the hive: its
+	 * port while that works or is within reRaidDays of working again, then - only where the world would feed its
+	 * own Core with nothing imported (starvesAlone) - the industry that makes most of the Core's metals and fuel,
+	 * and the next, until it would starve. Empty: the world is suppressed. With raidPortFirst off, every
+	 * industry the sat bomb would take (ThreatSatBomb.targets), the port first.
+	 */
 	protected static List<Industry> raidTargets(MarketAPI market) {
 		List<Industry> list = new ArrayList<Industry>();
 		if (market == null) return list;
 		Industry port = ThreatColonyManager.getPort(market);
+		float soon = Math.max(0f, ThreatIncConfig.reRaidDays());
+		List<Industry> up = new ArrayList<Industry>();
 		for (Industry ind : ThreatSatBomb.targets(market)) {
-			if (!ind.canBeDisrupted() || ind.getDisruptedDays() > 0f) continue;
+			if (!ind.canBeDisrupted() || ind.getDisruptedDays() > soon) continue;
 			if (ind == port) list.add(0, ind);
-			else list.add(ind);
+			else up.add(ind);
+		}
+		if (!ThreatIncConfig.raidPortFirst()) {
+			list.addAll(up);
+			return list;
+		}
+		java.util.Set<Industry> down = new java.util.HashSet<Industry>(list);
+		while (!up.isEmpty() && !starvesAlone(market, down)) {
+			Industry best = null;
+			int most = 0;
+			for (Industry ind : up) {
+				int made = made(ind, Commodities.METALS) + made(ind, Commodities.FUEL);
+				if (made > most) {
+					most = made;
+					best = ind;
+				}
+			}
+			if (best == null) break;
+			up.remove(best);
+			down.add(best);
+			list.add(best);
 		}
 		return list;
 	}
 
-	/** Whether this expedition has nothing more to do to the world's surface: its industries are down, it raided the world, or its marines were too few to. */
+	/** Units of the commodity the industry supplies now. */
+	protected static int made(Industry ind, String commodityId) {
+		com.fs.starfarer.api.campaign.econ.MutableCommodityQuantity q = ind.getSupply(commodityId);
+		return q != null ? Math.max(0, q.getQuantity().getModifiedInt()) : 0;
+	}
+
+	/**
+	 * Whether the Core starves on what the world makes itself - nothing imported, its port down - with the
+	 * {@code down} industries out as well: ThreatColonyManager.coreState's rule (two or more units short across
+	 * metals and fuel, or a famine) on the working industries' own supply. A world whose Core asks nothing
+	 * (a conquered world being consumed) has nothing to starve.
+	 */
+	protected static boolean starvesAlone(MarketAPI market, java.util.Collection<Industry> down) {
+		int metalsDemand = ThreatColonyManager.coreDemand(market, Commodities.METALS);
+		int fuelDemand = ThreatColonyManager.coreDemand(market, Commodities.FUEL);
+		if (metalsDemand + fuelDemand <= 0) return true;
+		int metals = 0, fuel = 0;
+		for (Industry ind : market.getIndustries()) {
+			if (ind == null || !ind.isFunctional() || (down != null && down.contains(ind))) continue;
+			metals = Math.max(metals, made(ind, Commodities.METALS));
+			fuel = Math.max(fuel, made(ind, Commodities.FUEL));
+		}
+		metals = Math.min(metals, metalsDemand);
+		fuel = Math.min(fuel, fuelDemand);
+		return (metalsDemand - metals) + (fuelDemand - fuel) >= 2
+				|| ThreatColonyManager.famine(metalsDemand, metals) || ThreatColonyManager.famine(fuelDemand, fuel);
+	}
+
+	/**
+	 * Whether this expedition has nothing more to do to the world's surface: nothing left to raid (raidTargets -
+	 * its port down for longer than reRaidDays, and what would feed its Core with it), a blockade group of its
+	 * own holding it (formBlockade), or its marines too few to raid it.
+	 */
 	protected boolean suppressedHere(MarketAPI m, String ourId) {
-		if (groundRaided != null && groundRaided.contains(m.getId())) return true;
-		if (raidTried != null && raidTried.contains(m.getId())) return true;
-		if (Misc.flagHasReason(m.getMemoryWithoutUpdate(), MemFlags.RECENTLY_RAIDED, ourId)) return true;
-		return raidTargets(m).isEmpty();
+		if (raidTargets(m).isEmpty()) return true;
+		if (m.getId().equals(blockadeWorld)) return true;
+		return raidTried != null && raidTried.contains(m.getId());
 	}
 
 	/** The expedition's hive worlds: its action's targets, else every hive world where the world is. */
@@ -3283,11 +3414,11 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 	 */
 	protected MarketAPI unsuppressed(SiegeRaidAction action, MarketAPI at, String ourId) {
 		for (MarketAPI m : suppressWorlds(action, at)) {
-			if (m == at || suppressedHere(m, ourId) || razes(m)) continue;
+			if (m == at || razes(m)) continue;
+			// the landing world is sealed by the fleets over it, never raided
+			if (landAt != null && landAt.equals(m.getId())) continue;
 			if (ThreatGroundFronts.getFront(m.getId()) != null) continue;
-			if (siegeResolved != null && siegeResolved.contains(m.getId())) continue;
-			if (action != null && action.getParams() != null
-					&& action.getRaidCount().getCount(m) >= action.getParams().raidsPerColony) continue;
+			if (suppressedHere(m, ourId)) continue;
 			return m;
 		}
 		return null;
@@ -3304,22 +3435,6 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		if (troops < ThreatGroundFronts.grindRequirement(market)) return false;
 		return com.fs.starfarer.api.impl.campaign.ids.Factions.PLAYER.equals(ourId)
 				|| ThreatGroundFronts.beachheadSurvives(market, troops);
-	}
-
-	/** The world the landing goes to when it cannot be this one: the expedition's weakest hive the marines can land on, null with none. */
-	protected MarketAPI landingWorld(SiegeRaidAction action, MarketAPI at, float troops, String ourId) {
-		MarketAPI best = null;
-		float bestNeed = Float.MAX_VALUE;
-		for (MarketAPI m : suppressWorlds(action, at)) {
-			if (m == at || razes(m) || ThreatGroundFronts.getFront(m.getId()) != null) continue;
-			if (!canLand(m, troops, ourId)) continue;
-			float need = ThreatGroundFronts.grindRequirement(m);
-			if (need < bestNeed) {
-				bestNeed = need;
-				best = m;
-			}
-		}
-		return best;
 	}
 
 	/** Opens a world the expedition was done with again, for the landing: its passes back (live), its daily siege unresolved (off screen). */
@@ -3340,6 +3455,14 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 	 */
 	protected void groundRaid(MarketAPI market, float troops) {
 		String ourId = ourFactionId();
+		// THE SMALLEST PARTY THAT PASSES THE GATE (the user, 2026-12-13: "only raid at the most effective ... no need
+		// to disrupt longer they just want to suppress system with the end goal being siege"): a third of the
+		// world's defence goes down, and the marines the raid costs are a share of that party, not of everyone
+		// aboard (the Harkad run lost 46,556 of 62,589 raiding seven worlds with all of them each time)
+		float aboard = troops;
+		float gate = (float) Math.ceil(MarketCMD.getDefenderStr(market) * MarketCMD.DISRUPTION_THRESHOLD
+				/ (1f - MarketCMD.DISRUPTION_THRESHOLD) * 1.02f) + 1f;
+		if (ThreatIncConfig.raidGateParty() && gate < troops) troops = gate;
 		float re = Math.round(MarketCMD.getRaidEffectiveness(market, troops) * 100f) / 100f;
 		if (re < MarketCMD.DISRUPTION_THRESHOLD) {
 			ThreatIncConfig.logQuiet("raidgate:" + market.getId(), "Ground raid on " + market.getName() + ": "
@@ -3349,6 +3472,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 			if (raidTried.add(market.getId())) {
 				journal("No raid on " + market.getName() + ": " + Misc.getWithDGS((int) troops) + " marines are "
 						+ Math.round(re * 100f) + "% effective, " + Math.round(MarketCMD.DISRUPTION_THRESHOLD * 100f) + "% needed.");
+				formBlockade(market);
 			}
 			return;
 		}
@@ -3402,7 +3526,7 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 		}
 		com.fs.starfarer.api.campaign.listeners.ListenerUtil.modifyMarineLossesStatPreRaid(market, used, loss);
 		float lossShare = Math.max(0f, Math.min(MarketCMD.MAX_MARINE_LOSSES, loss.getModifiedValue()));
-		int lost = loseMarines(market, lossShare);
+		int lost = loseMarines(market, lossShare * troops / Math.max(1f, aboard));
 		// vanilla's marks of a raid: the 30-day flag, the timestamp, the defenders' preparedness
 		MarketCMD.applyDefenderIncreaseFromRaid(market);
 		Misc.setFlagWithReason(market.getMemoryWithoutUpdate(), MemFlags.RECENTLY_RAIDED, ourId, true, 30f);
@@ -3423,8 +3547,9 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 				.line("Disrupted: %s.", ThreatNotice.hl(disrupted.toString()))
 				.line("Marines lost: %s.", ThreatNotice.hl(Misc.getWithDGS(lost)))
 				.send();
-		journal("Raided " + market.getName() + ": " + disrupted + " disrupted; " + Misc.getWithDGS(lost) + " marines lost.");
-		ThreatIncConfig.log("Ground raid on " + market.getName() + " (" + ourId + "): " + (int) troops + " marines, "
+		journal("Raided " + market.getName() + " with " + Misc.getWithDGS((int) troops) + " marines: " + disrupted + " disrupted; "
+				+ Misc.getWithDGS(lost) + " lost.");
+		ThreatIncConfig.log("Ground raid on " + market.getName() + " (" + ourId + "): " + (int) troops + " marines of " + (int) aboard + ", "
 				+ Math.round(re * 100f) + "% effective, " + tokens + " tokens; disrupted " + disrupted
 				+ "; lost " + lost + " marines (" + Math.round(lossShare * 100f) + "%)"
 				// the terms of the loss, for the breakdown the user asked for (2026-12-13): share = danger x hazard x effectiveness term x hive
@@ -3432,6 +3557,93 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 				+ "%, hazard " + Math.round(market.getHazardValue() * 100f) + "%, effectiveness term "
 				+ Math.round(100f * loss.getModifiedValue() / Math.max(0.0001f, (danger / Math.max(1f, assigned)) * market.getHazardValue()
 						* ThreatIncConfig.hiveMarineLossMult())) / 100f + ", hive x" + ThreatIncConfig.hiveMarineLossMult() + "]");
+	}
+
+	/**
+	 * THE WORLD TOO STRONG TO RAID IS HELD FROM ORBIT (2026-12-13; proposed to the user with the suppression design
+	 * and built on "yes, build"): a hive whose defence all the marines aboard cannot raid would go on budding swarms
+	 * onto the landing (Thalos, the Harkad run: 38,604 FP ordered to Rathon). Fleets of the expedition here - the
+	 * ones with the fewest marines first, never more than half its points - leave it for a blockade order over the
+	 * world (ThreatFleetOrders.adoptBlockade), 1.5 times the swarm standing there, which seals it while they
+	 * outweigh the swarm by ThreatBlockade.hiveCut's 1.25. Their marines and armaments go to the fleets that
+	 * stay. One world an expedition; none when the swarm over it is too heavy. Knob: blockadeGroupEnabled.
+	 */
+	protected void formBlockade(MarketAPI world) {
+		if (!ThreatIncConfig.blockadeGroupEnabled() || blockadeWorld != null || world == null || grandFleet) return;
+		if (landAt != null && landAt.equals(world.getId())) return;
+		if (getFaction() == null || !anyFleetLive() || world.getPrimaryEntity() == null) return;
+		MarketAPI base = sourceBase();
+		if (base == null) return;
+		List<CampaignFleetAPI> here = new ArrayList<CampaignFleetAPI>();
+		float total = 0f;
+		for (CampaignFleetAPI fleet : getFleets()) {
+			if (fleet == null || !fleet.isAlive() || fleet.isExpired()) continue;
+			if (fleet.getContainingLocation() != world.getContainingLocation()) continue;
+			here.add(fleet);
+			total += fleet.getFleetPoints();
+		}
+		if (here.size() < 2) return;
+		float swarm = ThreatGroundFronts.friendlyPointsNear(com.fs.starfarer.api.impl.campaign.ids.Factions.THREAT, world);
+		float need = Math.max(1f, swarm * 1.5f);
+		if (need > total * 0.5f) {
+			ThreatIncConfig.log("Siege of " + world.getName() + ": no blockade - " + (int) swarm + " FP of swarms stand over it, the expedition has "
+					+ (int) total + " FP here");
+			journal("No blockade of " + world.getName() + ": the swarm over it is too heavy.");
+			return;
+		}
+		java.util.Collections.sort(here, new java.util.Comparator<CampaignFleetAPI>() {
+			public int compare(CampaignFleetAPI a, CampaignFleetAPI b) {
+				int c = Float.compare(a.getCargo().getMarines(), b.getCargo().getMarines());
+				return c != 0 ? c : b.getFleetPoints() - a.getFleetPoints();
+			}
+		});
+		List<CampaignFleetAPI> group = new ArrayList<CampaignFleetAPI>();
+		float fp = 0f;
+		for (CampaignFleetAPI fleet : here) {
+			if (fp >= need || group.size() >= here.size() - 1) break;
+			if (fp + fleet.getFleetPoints() > total * 0.5f && !group.isEmpty()) continue;
+			group.add(fleet);
+			fp += fleet.getFleetPoints();
+		}
+		if (group.isEmpty() || fp < need) {
+			ThreatIncConfig.log("Siege of " + world.getName() + ": no blockade - no fleets of " + (int) need + " FP to spare of " + (int) total);
+			return;
+		}
+		List<CampaignFleetAPI> stay = new ArrayList<CampaignFleetAPI>(here);
+		stay.removeAll(group);
+		float marines = 0f, arms = 0f;
+		for (CampaignFleetAPI fleet : group) {
+			float m = fleet.getCargo().getMarines();
+			float a = fleet.getCargo().getCommodityQuantity(Commodities.HAND_WEAPONS);
+			if (m > 0f) fleet.getCargo().removeMarines((int) m);
+			if (a > 0f) fleet.getCargo().removeCommodity(Commodities.HAND_WEAPONS, a);
+			marines += (int) m;
+			arms += a;
+		}
+		for (CampaignFleetAPI fleet : stay) {
+			if (marines > 0f) fleet.getCargo().addMarines(Math.round(marines / stay.size()));
+			if (arms > 0f) fleet.getCargo().addCommodity(Commodities.HAND_WEAPONS, arms / stay.size());
+		}
+		int held = 0;
+		float heldFP = 0f;
+		for (CampaignFleetAPI fleet : group) {
+			float points = fleet.getFleetPoints();
+			if (!detach(fleet, false)) continue;
+			if (ThreatFleetOrders.adoptBlockade(fleet, getFaction(), world, base) == null) {
+				giveReturnAssignments(fleet);
+				continue;
+			}
+			if (trackedHome == null) trackedHome = new ArrayList<CampaignFleetAPI>();
+			if (!trackedHome.contains(fleet)) trackedHome.add(fleet);
+			held++;
+			heldFP += points;
+		}
+		if (held <= 0) return;
+		blockadeWorld = world.getId();
+		ThreatIncConfig.log("Siege of " + world.getName() + ": blockade - " + held + " fleets, " + (int) heldFP + " FP hold its orbit against "
+				+ (int) swarm + " FP of swarms; " + (int) marines + " marines moved to the " + stay.size() + " fleets that go on");
+		journal("Blockade of " + world.getName() + ": " + held + (held == 1 ? " fleet, " : " fleets, ") + Misc.getWithDGS((int) heldFP)
+				+ " fleet points hold its orbit.");
 	}
 
 	/** Takes a share of the marines the expedition has at the world: out of its live fleets' holds there, else off its allotment. Returns the number lost. */

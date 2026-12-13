@@ -219,6 +219,14 @@ public class ThreatFleetOrders {
 		 */
 		public long quietSince;
 
+		/**
+		 * A BLOCKADE (2026-12-13, ThreatPurgeFGI.formBlockade): a Defend with no term over a hive its expedition
+		 * could not raid, so the world buds and absorbs nothing while the fleet outweighs the swarm there. It
+		 * covers no front of its own world; it stands while its faction's expedition works the system or its
+		 * army is on the ground there (blockadeOver).
+		 */
+		public boolean blockade;
+
 		/** No term: on station until recalled (a guard over one of the player's own colonies, guardOwnDays 0). */
 		public boolean indefinite() {
 			return days <= 0f;
@@ -331,9 +339,9 @@ public class ThreatFleetOrders {
 			// (defendCommitted: the swarm feeding its front its own hulls; a
 			// navy over its own front until worn AND outweighed, 2026-09-28)
 			boolean frontGone = KIND_DEFEND.equals(o.kind) && o.indefinite()
-					&& (ThreatGroundFronts.getFront(o.targetId) == null
+					&& (o.blockade ? blockadeOver(o) : (ThreatGroundFronts.getFront(o.targetId) == null
 					|| (ThreatReturns.orderHealth(o.fleet) < ThreatIncConfig.defendMinStrength()
-					&& !ThreatGroundFronts.defendCommitted(o.fleet, o.factionId, o.targetId)));
+					&& !ThreatGroundFronts.defendCommitted(o.fleet, o.factionId, o.targetId))));
 			// an NPC Support sortie outweighed over its own front goes home intact
 			// like a navy's Defend, not on to die (run 6: 111 FP against 4,800)
 			boolean supportLost = KIND_SUPPORT.equals(o.kind) && !o.aid && !Factions.PLAYER.equals(o.factionId)
@@ -2968,6 +2976,57 @@ public class ThreatFleetOrders {
 						fleet.getName(), ThreatNotice.market(hive));
 		n.line("For %s days", (int) days).send();
 		return o;
+	}
+
+	/**
+	 * A fleet its expedition leaves over a hive it could not raid ({@link Order#blockade},
+	 * ThreatPurgeFGI.formBlockade): a Defend with no term, on the board with Recall like a landing's. The caller
+	 * has already taken the fleet out of its expedition.
+	 */
+	public static Order adoptBlockade(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI world, MarketAPI base) {
+		if (fleet == null || faction == null || world == null || base == null) return null;
+		if (world.getPrimaryEntity() == null || !fleet.isAlive() || fleet.isExpired()) return null;
+		for (Order o : new ArrayList<Order>(all())) {
+			if (o.fleet == fleet) all().remove(o);
+		}
+		ThreatSwarmDefend.release(fleet);
+		ThreatPurgeFGI.cutLoose(fleet);
+		fleet.clearAssignments();
+		fleet.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_MAKE_AGGRESSIVE, true);
+		fleet.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_WAR_FLEET, true);
+		fleet.getMemoryWithoutUpdate().set(ORDER_FLAG, true);
+		if (ThreatReturns.homeOf(fleet) == null) ThreatReturns.provision(fleet, base.getId(), 0f, 0f);
+		ThreatReturns.rebaseline(fleet);
+		fleet.addAssignment(FleetAssignment.ORBIT_AGGRESSIVE, world.getPrimaryEntity(), NO_TERM_DAYS,
+				"blockading " + world.getName());
+		boolean first = faction.isPlayerFaction() && !hasDefend(faction.getId(), world.getId());
+		Order o = record(fleet, faction, KIND_DEFEND, base, world.getId(), world.getName(), 0f);
+		o.blockade = true;
+		if (first) {
+			notice(faction, "Blockade", "%s holds the orbit of %s", fleet.getName(), ThreatNotice.market(world)).send();
+		}
+		return o;
+	}
+
+	/**
+	 * Whether a blockade order is over: its world gone or no hive, the fleet ground below defendMinStrength, or
+	 * its faction with no expedition working the system and no army on the ground in it.
+	 */
+	protected static boolean blockadeOver(Order o) {
+		MarketAPI world = o.targetId != null ? Global.getSector().getEconomy().getMarket(o.targetId) : null;
+		if (world == null || !world.isInEconomy() || !ThreatGroundFronts.isHiveTarget(world) || world.getStarSystem() == null) return true;
+		if (ThreatReturns.orderHealth(o.fleet) < ThreatIncConfig.defendMinStrength()) return true;
+		for (Object curr : IncursionManager.getPurgeList()) {
+			if (!(curr instanceof ThreatPurgeFGI)) continue;
+			ThreatPurgeFGI p = (ThreatPurgeFGI) curr;
+			if (p.isEnded() || p.isEnding() || p.isAborted() || p.getFaction() == null) continue;
+			if (o.factionId.equals(p.getFaction().getId()) && p.targetSystem() == world.getStarSystem()) return false;
+		}
+		for (MarketAPI m : ThreatIncData.getLiveColonyMarkets(world.getStarSystem().getId())) {
+			ThreatGroundFronts.GroundFront f = ThreatGroundFronts.getFront(m.getId());
+			if (f != null && o.factionId.equals(f.factionId)) return false;
+		}
+		return true;
 	}
 
 	/**

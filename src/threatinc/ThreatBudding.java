@@ -96,6 +96,25 @@ public class ThreatBudding {
 	// the flow
 	// ------------------------------------------------------------------
 
+	/**
+	 * NO FLEET IN OR OUT (the user, 2026-12-13: "no pacing to budding and absorbing/deploying from threat fleets, just it
+	 * can only happen if the portal is functional and there is no blockade"): a hive world buds, absorbs and breaks a
+	 * swarm up onto a front at its flow, or not at all - not at all while its port is down or a blockade holds its orbit
+	 * in full (ThreatBlockade.hiveCut 1; at even strength the orbit is contested and the flow goes on). So a suppressed
+	 * world is defended only by the swarms its neighbours bud. Knob: fleetsNeedPort.
+	 */
+	public static boolean sealed(MarketAPI market) {
+		if (market == null || !ThreatIncConfig.fleetsNeedPort()) return false;
+		return ThreatColonyManager.portDown(market) || ThreatBlockade.hiveCut(market) >= 1f;
+	}
+
+	/** Why the world is sealed, for a log line or a tooltip: "its port down", "its orbit blockaded"; null when it is not. */
+	public static String sealedWhy(MarketAPI market) {
+		if (market == null || !ThreatIncConfig.fleetsNeedPort()) return null;
+		if (ThreatColonyManager.portDown(market)) return "its port down";
+		return ThreatBlockade.hiveCut(market) >= 1f ? "its orbit blockaded" : null;
+	}
+
 	/** Strata the world moves a day, either way: strataFlowFractionPerDay of its strata, at least strataFlowPerDay. */
 	public static float flowPerDay(MarketAPI market) {
 		if (market == null) return 0f;
@@ -121,7 +140,7 @@ public class ThreatBudding {
 	 * a shift or a strike.
 	 */
 	public static float buddableFP(MarketAPI market, boolean forDefence) {
-		if (market == null || market.getPrimaryEntity() == null) return 0f;
+		if (market == null || market.getPrimaryEntity() == null || sealed(market)) return 0f;
 		float floor = forDefence ? ThreatStrata.sizeAt(1) : ThreatColonyManager.keepStrata(market);
 		return ThreatColonyManager.staged(market.getId()) + ThreatStrata.fpOf(Math.max(0f, ThreatStrata.of(market) - floor));
 	}
@@ -297,7 +316,7 @@ public class ThreatBudding {
 
 	/** Whether the colony's staged points hold the strike's bill: the launch may draw. */
 	public static boolean strikeStaged(MarketAPI colony, float billFP) {
-		return colony != null && ThreatColonyManager.staged(colony.getId()) >= billFP - 0.5f;
+		return colony != null && !sealed(colony) && ThreatColonyManager.staged(colony.getId()) >= billFP - 0.5f;
 	}
 
 	public static void clearStrike(MarketAPI colony) {
@@ -321,6 +340,11 @@ public class ThreatBudding {
 		if (elapsedDays <= 0f) return;
 		if (random == null) random = new Random();
 		float today = ThreatPosture.today();
+		try {
+			pollEntry();
+		} catch (Throwable t) {
+			ThreatIncConfig.log("Budding: the entry poll threw " + t);
+		}
 		for (MarketAPI market : ThreatIncData.getAllLiveColonyMarkets()) {
 			if (market.getPrimaryEntity() == null || market.getStarSystem() == null) continue;
 			try {
@@ -328,16 +352,116 @@ public class ThreatBudding {
 				readLoss(market, mem, elapsedDays);
 				float hostile = ThreatGroundFronts.hostilePointsNear(Factions.THREAT, market);
 				boolean contested = hostile > 0f;
-				if (contested) mem.set(KEY_QUIET, today);
-				// the trigger: a hostile weight holding the orbit, nothing yet budding or standing against it
-				if (contested && !hasOrder(market) && ThreatGroundFronts.friendlyPointsNear(Factions.THREAT, market) < hostile) {
+				// a hostile warfleet anywhere in the system keeps the swarms out: nothing lingers back in under it
+				boolean intruded = intruders(market) > 0f;
+				if (contested || intruded) mem.set(KEY_QUIET, today);
+				// the trigger at the world: a hostile weight holding the orbit, nothing standing against it. A world
+				// already budding its share against the intruders (pollEntry) still calls its neighbours' swarms
+				if (contested && !SHIFT.equals(kind(market)) && (intruded || !hasOrder(market))
+						&& ThreatGroundFronts.friendlyPointsNear(Factions.THREAT, market) < hostile) {
 					ThreatPosture.rally(market, hostile);
 				}
 				advanceStrike(market, mem, elapsedDays, today);
 				if (hasOrder(market)) advance(market, mem, elapsedDays, contested, random);
-				else absorbLingering(market, mem, elapsedDays, contested, today);
+				else absorbLingering(market, mem, elapsedDays, contested, intruded, today);
 			} catch (Throwable t) {
 				ThreatIncConfig.log("Budding: " + market.getName() + " threw " + t);
+			}
+		}
+	}
+
+	/** Hostile warfleet points in each hive system at this poll (pollEntry), by system id; not saved. */
+	private static final Map<String, Float> INTRUDERS = new java.util.HashMap<String, Float>();
+
+	/** Hostile warfleet points in the world's system at the last poll: 0 with none, or with budOnSystemEntry off. */
+	public static float intruders(MarketAPI market) {
+		if (market == null || market.getStarSystem() == null) return 0f;
+		Float v = INTRUDERS.get(market.getStarSystem().getId());
+		return v != null ? v : 0f;
+	}
+
+	/** A fleet that weighs in a system's defence either way: armed, no trader, smuggler or scavenger, not running (ThreatGroundFronts.countsNear's filter without its range). */
+	protected static boolean warfleet(CampaignFleetAPI fleet) {
+		if (fleet == null || !fleet.isAlive() || fleet.isExpired()) return false;
+		if (fleet.getFleetPoints() <= 0f || fleet.getFaction() == null) return false;
+		if (com.fs.starfarer.api.util.Misc.isTrader(fleet) || com.fs.starfarer.api.util.Misc.isSmuggler(fleet)
+				|| com.fs.starfarer.api.util.Misc.isScavenger(fleet)) return false;
+		return !ThreatGroundFronts.fleeing(fleet);
+	}
+
+	/**
+	 * THE DEFENCE BUDS WHEN THE ENEMY ENTERS THE SYSTEM (the user, 2026-12-13: with a blockade stopping a world's
+	 * budding outright, "threat should start budding when enemy fleet enters the system instead of whatever
+	 * proximity it is at the moment. Else they won't have time to defend themselves"). Each poll, each hive
+	 * system: the hostile warfleets in it (the unspawned sieges at its worlds counted, ThreatPosture.siegesAt)
+	 * against the swarms standing in it. Not outweighed, the system buds what the rally would call for - the
+	 * intruders x systemDefenceMargin, less what stands and what is already budding - each unsealed world with no
+	 * order and no army on it its share by what it can bud, as a Defend order: the swarm spawns over its own
+	 * world and flies to the one the intruder comes over when that world rallies (ThreatPosture.rally). Nothing
+	 * when all the system could raise would not outweigh them (systemDefenceOnlyIfEnough, the rally's rule).
+	 * The swarms stand while a hostile warfleet is in the system (poll: no drain, no lingering absorb).
+	 */
+	protected static void pollEntry() {
+		INTRUDERS.clear();
+		if (!ThreatIncConfig.budOnSystemEntry()) return;
+		Map<StarSystemAPI, List<MarketAPI>> bySystem = new java.util.LinkedHashMap<StarSystemAPI, List<MarketAPI>>();
+		for (MarketAPI m : ThreatIncData.getAllLiveColonyMarkets()) {
+			if (m.getPrimaryEntity() == null || m.getStarSystem() == null) continue;
+			List<MarketAPI> list = bySystem.get(m.getStarSystem());
+			if (list == null) bySystem.put(m.getStarSystem(), list = new ArrayList<MarketAPI>());
+			list.add(m);
+		}
+		Map<String, Float> sieged = ThreatPosture.siegesAt();
+		float margin = ThreatIncConfig.systemDefenceMargin();
+		for (Map.Entry<StarSystemAPI, List<MarketAPI>> e : bySystem.entrySet()) {
+			StarSystemAPI system = e.getKey();
+			float hostile = 0f, standing = 0f;
+			for (CampaignFleetAPI f : system.getFleets()) {
+				if (!warfleet(f)) continue;
+				if (Factions.THREAT.equals(f.getFaction().getId())) standing += f.getFleetPoints();
+				else if (f.getFaction().isHostileTo(Factions.THREAT)) hostile += f.getFleetPoints();
+			}
+			float sieges = 0f;
+			for (MarketAPI c : e.getValue()) {
+				Float s = sieged.get(c.getId());
+				if (s != null) sieges += s;
+			}
+			if (sieges > hostile) hostile = sieges;
+			if (hostile <= 0f) continue;
+			INTRUDERS.put(system.getId(), hostile);
+			if (standing >= hostile) continue;
+			float want = hostile * (margin > 0f ? margin : 1f);
+			float pending = 0f, can = 0f;
+			Map<MarketAPI, Float> givers = new java.util.LinkedHashMap<MarketAPI, Float>();
+			for (MarketAPI c : e.getValue()) {
+				if (DEFEND.equals(kind(c))) {
+					pending += want(c);
+					continue;
+				}
+				if (hasOrder(c) || ThreatGroundFronts.hasFront(c)) continue;
+				float b = buddableFP(c, true);
+				if (b < 1f) continue;
+				givers.put(c, b);
+				can += b;
+			}
+			float need = want - standing - pending;
+			if (need <= 0.5f || can <= 0f) continue;
+			if (ThreatIncConfig.systemDefenceOnlyIfEnough() && standing + pending + can < hostile) {
+				ThreatIncConfig.logQuiet("entryno:" + system.getId(), "Budding: " + system.getName() + " buds no defence - " + (int) (standing + pending + can)
+						+ " FP could stand against the " + (int) hostile + " FP that entered");
+				continue;
+			}
+			float give = Math.min(need, can);
+			int worlds = 0;
+			for (Map.Entry<MarketAPI, Float> g : givers.entrySet()) {
+				float share = give * g.getValue() / can;
+				if (share < 1f) continue;
+				order(g.getKey(), DEFEND, share, null, (int) hostile + " FP entered " + system.getName() + ", " + (int) standing + " FP standing");
+				worlds++;
+			}
+			if (worlds > 0) {
+				ThreatIncConfig.log("Budding: " + system.getName() + " buds its defence - " + (int) hostile + " FP entered, " + (int) standing
+						+ " FP standing, " + (int) pending + " FP budding; " + (int) give + " FP ordered at " + worlds + " worlds (" + (int) can + " FP could bud)");
 			}
 		}
 	}
@@ -379,7 +503,15 @@ public class ThreatBudding {
 		float want = want(market);
 		float pool = pool(market);
 		float bite = flowFP(market) * elapsedDays;
-		if (DEFEND.equals(kind) && !contested && ThreatPosture.forceOver(market) <= 0f) {
+		if (sealed(market)) {
+			// nothing buds from a sealed world: what was pooled never left the ground and settles, the order goes
+			if (pool > 0.5f) ThreatStrata.add(market, ThreatStrata.strataOf(pool), "Absorbed into", null);
+			ThreatIncConfig.log("Budding: " + market.getName() + " drops its order to " + kind + ", " + sealedWhy(market)
+					+ " (" + (int) want + " FP wanted, " + (int) pool + " pooled)");
+			clear(market);
+			return;
+		}
+		if (DEFEND.equals(kind) && !contested && ThreatPosture.forceOver(market) <= 0f && intruders(market) <= 0f) {
 			// the attacker left before the spawn: the pool drains back at the flow rate
 			float back = Math.min(pool, Math.min(bite, ThreatStrata.fpOf(ThreatStrata.room(market))));
 			if (back > 0f) {
@@ -533,11 +665,17 @@ public class ThreatBudding {
 	// ------------------------------------------------------------------
 
 	/** A fleet over its own hive world with the orbit quiet for defendLingerDays (a shift at once) is absorbed at the flow rate, to the cap. */
-	protected static void absorbLingering(MarketAPI market, MemoryAPI mem, float elapsedDays, boolean contested, float today) {
+	protected static void absorbLingering(MarketAPI market, MemoryAPI mem, float elapsedDays, boolean contested, boolean intruded, float today) {
 		List<CampaignFleetAPI> fleets = ThreatIncData.garrisonsFor(market.getId());
 		if (fleets.isEmpty() || contested) return;
+		if (sealed(market)) {
+			ThreatIncConfig.logQuiet("budsealed:" + market.getId(), "Budding: " + market.getName() + " absorbs nothing, " + sealedWhy(market)
+					+ "; " + fleets.size() + " swarms stand over it");
+			return;
+		}
 		float quiet = mem.contains(KEY_QUIET) ? today - mem.getFloat(KEY_QUIET) : Float.MAX_VALUE;
-		boolean lingered = quiet >= ThreatIncConfig.defendLingerDays();
+		// with a hostile warfleet in the system only a shift's swarm is taken in (strata in passage); the defence stands
+		boolean lingered = !intruded && quiet >= ThreatIncConfig.defendLingerDays();
 		CampaignFleetAPI pick = null;
 		for (CampaignFleetAPI f : fleets) {
 			if (f == null || !f.isAlive() || f.isExpired() || f.getBattle() != null) continue;
@@ -611,6 +749,8 @@ public class ThreatBudding {
 			clearStrike(colony);
 			return;
 		}
+		// a sealed staging takes no swarm in and buds nothing: the bill waits for its port or its orbit
+		if (sealed(colony)) return;
 		stageArrivals(colony);
 		float staged = ThreatColonyManager.staged(colony.getId());
 		if (staged >= want - 0.5f) return;

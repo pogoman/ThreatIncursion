@@ -4404,6 +4404,12 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 		float[] none = new float[] { 0f, 0f };
 		if (!ThreatIncConfig.hiveBreakUpEnabled() || fleet == null || !fleet.isAlive() || fleet.isExpired()) return none;
 		if (fleet.getBattle() != null || fleet.getFleetData().getNumMembers() <= 1) return none;
+		// breaking up is absorbing (the user, 2026-12-13): nothing comes down while the port is down or the orbit blockaded
+		if (ThreatBudding.sealed(market)) {
+			ThreatIncConfig.logQuiet("breakupsealed:" + market.getId(), "Swarm cannot break up over " + market.getName() + ", "
+					+ ThreatBudding.sealedWhy(market) + ": " + fleet.getName() + " (" + (int) fleet.getFleetPoints() + " FP) stands");
+			return none;
+		}
 		float need = hiveTroopNeed(front, market);
 		if (need <= 0f) return none;
 		float perFP = Math.max(0.01f, ThreatIncConfig.fabricateTroopsPerFP());
