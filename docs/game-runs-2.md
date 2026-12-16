@@ -3206,3 +3206,19 @@ day 3,814, 0 exceptions, settings restored, three profiler recordings (the mod o
 - **NEW BUG: a strike's guard is built whole whatever it lost** (`facts.md`, "WHY IS A STRIKE'S GUARD BIGGER"). Fixed after this run (jar 16:30), not run.
 - Slow late: 23-49 days a minute from w3,000 (hw372c 47-69) with 189-299 swarm fleets away, the user at the machine. At 16:11
   the harness read 10 a minute, posted Shift, read 3 and toggled back. Not traced further.
+
+## s118 - 2026-12-16 16:41-16:48: the guard trim, from a checkpoint (hw374b, hw349b's save of war day 2,556, 265 days, jar 16:30)
+
+Launched on the user's "Yes, run it". HEAD d80d9273, origin/main 0 ahead. 6.5 minutes from launch to done (265 days in 284 s),
+0 exceptions, settings restored.
+
+| war days 2,556-2,817 | hw349b (old jar) | hw374b (the fix) |
+|---|---|---|
+| strikes launched, guards left | 14, 38 | 14, 19 |
+| guards built / held | 69,775 / 31,569 (x2.21) | 24,728 / 22,793 (x1.08) |
+| over 1.5 x its share | 28 | 3 (Ilm) |
+| landings destroyed by relief | 0 | 4 |
+
+- **The trim works.** Without Ilm, x1.02. The three at Ilm stand at 600 FP for shares of 126-131: the flagship, a
+  `fabricator_unit`, always stays. No guard came out under 0.8 x its share.
+- The relief count goes the way expected, but hw349b ran the older rules of 2026-12-14 and it is one run: not a measure.
