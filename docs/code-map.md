@@ -16,7 +16,7 @@ to reconcile it.
 
 ### Mod bootstrap & config
 - `ThreatIncModPlugin.java` â mod entry point; registers the incursion manager and migrates old saves on load.
-- `ThreatIncConfig.java` â central settings accessor, reading LunaLib live config or bundled JSON fallback.
+- `ThreatIncConfig.java` â central settings accessor, reading the test file (`saves/common/threatinc_test.json.data`, tests only), then LunaLib live config, then the bundled JSON.
 - `LunaConfigBridge.java` â thin isolation wrapper around LunaLib's settings API, loaded only when LunaLib is present; also moves stored values still at an old default to a changed one, once per version.
 - `ThreatNexCompat.java` â Nexerelin compatibility, soft (memory flag + reflection): flags besieged human colonies `$nex_npc_no_invade` and calls off Nexerelin invasions and AI ground battles already under way there (docs/nexerelin.md).
 - `ThreatIncData.java` â persistent-data schema and accessors for all incursion state (stages, colonies, waves, garrisons, vitality).

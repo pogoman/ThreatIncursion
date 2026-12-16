@@ -1,5 +1,5 @@
 # Puts back what a game run changed on this machine: the launcher prefs (continue, resolution, fullscreen,
-# autosave), the Shift multiplier, and the three test switches in the LunaLib store. Reads the backup beside it
+# autosave), the Shift multiplier, and the three test switches (luna-set.ps1). Reads the backup beside it
 # (backup-settings.ps1 copies this file there as restore.ps1, which is what sbs.ps1 runs at the end of a batch).
 # Run with the game closed.
 $bk = $PSScriptRoot

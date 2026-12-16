@@ -1,6 +1,6 @@
 # Prepares a new-game test save: clones the pristine new game (clone.ps1: supplies and fuel refilled,
 # Continue pointed at it) and sets pirates and Pathers neutral to the player. For the Threat, which
-# the mod pins hostile, turn on Debug > Fleets Ignore You (player-ignored.ps1 on) for the run.
+# the mod pins hostile, turn on threatinc_debugPlayerIgnored (player-ignored.ps1 on) for the run.
 param([Parameter(Mandatory = $true)][string]$Base, [Parameter(Mandatory = $true)][string]$To)
 powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\clone.ps1" -Base $Base -To $To
 # a clone that did not happen (the target exists) must not have its save rewritten

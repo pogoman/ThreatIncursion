@@ -45,6 +45,9 @@ public class ThreatIncModPlugin extends BaseModPlugin {
 
 	@Override
 	public void onGameLoad(boolean newGame) {
+		// the testing switches, for the one machine that has any
+		ThreatIncConfig.loadTestSettings();
+
 		// before anything reads a market: a save taken with the map veil on
 		ThreatMapFog.onGameLoad();
 

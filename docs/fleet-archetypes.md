@@ -206,7 +206,7 @@ reclaimed. `ThreatReclaimed`:
   more gets `reclaimBackfillShapes` (6) shapes drawn from every converted hull, the cheaper the likelier,
   no strata. A save whose hives are all smaller gets nothing and never runs it again. A "Reclaimed
   Hulls" notice reports the worlds and shapes.
-- **Testing it (debug, 2026-11-08)**: the LunaLib switch "Reclaimed Swarm" (`threatinc_debugReclaimedSwarm`,
+- **Testing it (debug, 2026-11-08)**: the switch `threatinc_debugReclaimedSwarm` (set with `luna-set.ps1`, not in the mod options since 2026-12-16;
   fires once per toggle-on, `ThreatDebugWar.pollReclaimed`) seeds every live hive world's ledger with
   `threatinc_debugReclaimedSeedFP` (3000) of shapes, one of every converted hull in turn, then buds a
   "Reclaimed Swarm" of the `reclaimed` archetype at `threatinc_debugReclaimedSwarmFP` (400) from the
@@ -304,7 +304,7 @@ alone):
   - A ship's personality is read live through `OO0O` (`Ship.getPersonality()`, overridden by a
     `BasicShipAI` config's `personalityOverride`), so "the AI reads it when built" above was wrong;
     `Ship.setShipAI` installs a `BasicShipAI` unwrapped.
-  If they still stand off: Swarm Personality `reckless` in LunaLib, then Eliminate orders a ship.
+  If they still stand off: `threatinc_swarmDoctrinePersonality` `reckless` (`luna-set.ps1`), then Eliminate orders a ship.
 
 Overseers keep vanilla's escort logic. Retreat stays off: a swarm presses and dies rather than runs.
 The player's side is never touched. Off with `threatinc_swarmDoctrine` (LunaLib, The Hive). Logs

@@ -17,8 +17,8 @@
 # keyboard or mouse is touched it lets go and waits for -IdleSeconds of quiet (the games run on at normal speed).
 #
 #   sbs.ps1 -Tags hw6a,hw6b,hw6c -Days 3750                       three runs on shipped defaults
-#   sbs.ps1 -Tags a,b -Knobs "b:threatinc_someKnob=2;threatinc_other=true"   a knob set for one run only - ONLY a knob with a
-#       LunaSettings.csv row (63 since 2026-10-27); any other is read from settings.json, shared by every run
+#   sbs.ps1 -Tags a,b -Knobs "b:threatinc_someKnob=2;threatinc_other=true"   a knob set for one run only, any knob since
+#       2026-12-16: one with a LunaSettings.csv row in the run's LunaLib store, any other in its test file (luna-set.ps1)
 #   sbs.ps1 -Tags sa,sb -TrialSeconds 150                         a timed trial: days run by each game
 #
 # Status lines in %TEMP%\threatinc-tests\sbs-status.txt, the logs ti-<tag>.txt and exc-<tag>.txt beside it,
@@ -172,16 +172,11 @@ while ($queue.Count -gt 0) {
   Copy-Item "$saves\common" "$inst\saves\common" -Recurse
   Get-ChildItem "$inst\saves\common" -Filter 'threatinc_sim*' | Remove-Item -Force
   if ($knobOf[$tag]) {
-    $store = "$inst\saves\common\LunaSettings\threatinc.json.data"
-    $t = [IO.File]::ReadAllText($store)
     foreach ($kv in $knobOf[$tag].Split(';')) {
       $k, $v = $kv.Split('=')
-      $pat = '"' + [regex]::Escape($k) + '":\s*[^,\r\n}]+'
-      if ($t -match $pat) { $t = [regex]::Replace($t, $pat, '"' + $k + '": ' + $v) }
-      else { $at = $t.IndexOf('{'); $t = $t.Substring(0, $at + 1) + "`n" + '   "' + $k + '": ' + $v + ',' + $t.Substring($at + 1) }
+      powershell -NoProfile -ExecutionPolicy Bypass -File "$ff\luna-set.ps1" -Key $k -Value $v -Common "$inst\saves\common" | Out-Null
       Say "$tag knob $k = $v"
     }
-    [IO.File]::WriteAllText($store, $t, (New-Object System.Text.UTF8Encoding($false)))
   }
   # Continue at this game's clone (the prefs escape each capital with a slash), its own saves and logs
   $esc = -join ($name.ToCharArray() | ForEach-Object { if ([char]::IsUpper($_)) { "/$_" } else { "$_" } })

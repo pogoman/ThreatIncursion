@@ -2020,9 +2020,10 @@
 	"threatinc_permaHostile": true,
 	"threatinc_bombardNoAtrocity": true,
 
-	# Debug
+	# Debug: testing aids, none in the mod options (the user, 2026-12-16). A test turns one on in
+	# saves/common/threatinc_test.json.data (ThreatIncConfig.TEST_FILE), never here
 	"threatinc_debugMode": false,
-	"threatinc_debugLogging": true,
+	"threatinc_debugLogging": false,
 	"threatinc_debugForceStart": false,
 	"threatinc_debugFastClock": false,
 	"threatinc_debugGrantSensorMods": false,

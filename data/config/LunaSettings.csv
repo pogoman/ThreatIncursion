@@ -27,12 +27,7 @@ threatinc_fleetArchetypes,Fleet Archetypes,Boolean,true,"Threat fleets come in t
 threatinc_convertedHulls,Converted Hulls,Boolean,true,"Threat fleets include the warships they have destroyed and consumed, beside their own units. Read at game launch.",,
 threatinc_fabricatorPerFP,Fabricator Threshold (FP),Int,1200,"A swarm fleet carries one fabricator per this many fleet points of its size: one at 1,200, two at 2,400. A fabricator is 600 FP of the fleet. 0: never.",0,10000
 threatinc_fabricatorsMax,Fabricators Per Fleet,Int,3,The most fabricators one swarm fleet carries.,0,6
-threatinc_fabricatorsLast,Fabricators Deploy Last,Boolean,true,"A Threat fleet sends its fabricators in after every other ship, so they arrive with room to fabricate.",,
 threatinc_swarmDoctrine,Swarm Doctrine,Boolean,true,"A Threat fleet with no fabricator or hive in the battle attacks as a swarm instead of holding its edge. One with a fabricator defends it, as vanilla.",,
-threatinc_swarmDoctrinePersonality,Swarm Personality,String,aggressive,"How swarm-doctrine ships fight: aggressive or reckless.",,
-threatinc_swarmDoctrineNoVent,Swarm Never Vents,Boolean,true,"Swarm-doctrine ships never pull out of the fight to vent. Off, they vent like any ship.",,
-threatinc_swarmDoctrineRange,Swarm Engagement Range,Int,0,"Range swarm-doctrine ships hold from their target. 0 keeps each ship's own weapon range.",0,3000
-threatinc_swarmDoctrineFullAssault,Swarm Full Assault,Boolean,true,"A swarming fleet fights in full assault: every ship closes and presses as if reckless. Off, they keep their distance.",,
 threatinc_raiderEnabled,Hive Raiders,Boolean,true,Hives detach swarms to hunt convoys passing near them.,,
 threatinc_fabricateEnabled,Swarm Breaks Up Ships for Troops,Boolean,true,A swarm fleet over its own losing hive breaks its ships into ground troops.,,
 threatinc_alarmEnabled,Grudge,Boolean,true,The swarm strikes hardest at the factions that hurt it most.,,
@@ -41,12 +36,13 @@ threatinc_hiveFogOfWar,Hidden Hives,Boolean,true,Hives stay unknown until a scou
 threatinc_intelFogOfWar,Fog of War on the Swarm,Boolean,true,"Everyone, you included, knows the swarm's fleets only as last seen. Off: exact numbers everywhere.",,
 threatinc_swarmFogOfWar,Fog of War for the Swarm,Boolean,true,The swarm knows your fleets and bases only as last seen. Off: it reads everything.,,
 threatinc_strikeDetection,Strike Warning,Boolean,true,"A Threat strike is hidden until seen by you, a colony or a picket. Off: every strike is announced as it launches.",,
-threatinc_proximityMobilise,Mobilise On Sighting,Boolean,true,"A faction mobilises when a Threat strike passes close to one of its fleets, struck or not. Off: only when a strike sweeps its system.",,
 groundHeader,Ground War Header,Header,Ground War,Armies on hive worlds and colonies.,,
 threatinc_frontsEnabled,Ground Fronts,Boolean,true,Land marines and armaments on a hive and they stay and fight. Off hides the option.,,
 threatinc_frontAutoPush,Troops Push on Landing,Boolean,true,A landing strong enough to hold attacks the next stratum at once. Off: it waits for your order.,,
 threatinc_marineFleetXpTransfer,Fleet Marine Rank Transfers,Boolean,true,A landing inherits your fleet's marine rank and brings its experience back when it withdraws.,,
 threatinc_playerReserveFloorFraction,Your Colony Reserve Floor,Double,0,Share of a colony's stockpile your orders never spend. 0 lets an order commit everything.,0,0.9
+threatinc_satBombFuelMult,Saturation Bomb Fuel,Double,5,"A saturation bombardment of a hive costs its strata's tactical price times this; it also disrupts every industry the hive runs for a year.",1,50
+threatinc_satBombStrataDays,Saturation Bomb Strata,Double,3,Days of tactical bombardment a saturation bombardment of a hive razes at a stroke.,1,30
 factionsHeader,The Factions Header,Header,The Factions,How the NPC factions fight the war.,,
 threatinc_strategyEnabled,Faction War Effort,Boolean,true,"Factions mobilise, bank reserves, run convoys and send task forces. Off: vanilla behaviour.",,
 threatinc_responsePurgeEnabled,Factions Attack Hives,Boolean,true,NPC navies send expeditions to bombard and invade hive worlds.,,
@@ -65,23 +61,5 @@ threatinc_noticeIntelDays,Notices Kept in Intel (days),Double,90,Days a notifica
 threatinc_ordersEnabled,Fleet Orders,Boolean,true,"Guard, Support, Defend, Siege and Recall orders for your own navy.",,
 threatinc_aidEnabled,Aid to Other Factions,Boolean,true,Send task forces and convoys to other factions' colonies from the board.,,
 threatinc_aidRequestsEnabled,Request Aid,Boolean,true,Call friendly factions for what a Transfer or Deploy of yours cannot meet.,,
-threatinc_aidRequestCheckDays,Request Check Days,Double,1,Days between each friendly faction's looks at a request for aid.,0.5,30
-threatinc_aidRequestBesetWeight,Request Beset Weight,Double,1.0,"How a faction's own worlds under the Threat gate its answer: 0 always answers, 1 a faction with half its worlds beset answers only from half way to Cooperative.",0,2
-threatinc_aidRequestBesetDelay,Request Beset Delay,Double,3.0,"How much slower a beset faction looks at your calls: its check days x (1 + beset share x this).",0,10
 threatinc_swarmBountiesEnabled,Swarm Bounties,Boolean,true,Factions whose sieges are outweighed post bounties on Threat ships.,,
 threatinc_swarmBountyPerFrigate,Bounty per Frigate,Double,1500,"Credits a swarm bounty pays per frigate (destroyers 2x, cruisers 3x, capitals 5x).",0,20000
-debugHeader,Debug and Testing Header,Header,Debug and Testing,Testing aids. Leave off to play.,,
-threatinc_debugMode,Debug Mode,Boolean,false,Narrator messages for every swarm event and map markers for every hive.,,
-threatinc_debugLogging,Verbose Logging,Boolean,false,Writes [ThreatInc] lines to starsector.log.,,
-threatinc_debugForceStart,Force Start,Boolean,false,Starts the war now. Turn off again afterward.,,
-threatinc_debugFastClock,Fast Clock,Boolean,false,Runs the war ten times faster.,,
-threatinc_debugGrantSensorMods,Grant Threat Sensor Mods,Boolean,false,Gives you the abyss quest's sensor modifications.,,
-threatinc_debugPlayerIgnored,Fleets Ignore You,Boolean,false,No fleet stops for yours. Turn off to play.,,
-threatinc_debugSimDump,Simulator Dump,Boolean,false,Writes war-state dumps to saves/common. Leave off to play.,,
-threatinc_debugInstantWar,Instant War,Boolean,false,Fires once when toggled on: stands up a mature hive network across the sector. Turn off again afterward.,,
-threatinc_debugReclaimedSwarm,Reclaimed Swarm,Boolean,false,Fires once when toggled on: seeds every hive world's reclaimed-hull ledger and buds a swarm of converted hulls beside your fleet that hunts you. Turn off again afterward.,,
-threatinc_debugReclaimedSwarmFP,Reclaimed Swarm FP,Int,400,Fleet points of the debug Reclaimed Swarm.,50,1500
-threatinc_debugReclaimedSeedFP,Reclaimed Seed FP,Int,3000,Fleet points of converted-hull shapes seeded on each hive world's ledger by the Reclaimed Swarm switch.,0,20000
-threatinc_debugReset,RESET War,Boolean,false,DANGER: wipes the whole war from this save. Fires once when toggled on; turn it off again afterward.,,
-threatinc_satBombFuelMult,Saturation Bomb Fuel,Double,5,"A saturation bombardment of a hive costs its strata's tactical price times this; it also disrupts every industry the hive runs for a year.",1,50
-threatinc_satBombStrataDays,Saturation Bomb Strata,Double,3,Days of tactical bombardment a saturation bombardment of a hive razes at a stroke.,1,30

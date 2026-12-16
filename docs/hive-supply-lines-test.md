@@ -15,7 +15,7 @@ commit it.
    `<Starsector>/saves/`. It is the user's war save (256 hive worlds), cloned. It needs these mods
    enabled: LunaLib, LazyLib, Piracy Reworked, Radio Any Planet, Remnant Retribution, Shift Speed,
    SpeedUp.
-4. Turn on Verbose Logging (LunaLib, `threatinc_debugLogging`; or
+4. Turn on verbose logging (`threatinc_debugLogging` true, with
    `tools/test-harness/fastforward/luna-set.ps1`). The ground raid, port and density lines need it.
    The distance-line check and the debug stock log without it.
 5. Load the save (Casey Snowbank, level 15). Everything below is read from `starsector.log`,

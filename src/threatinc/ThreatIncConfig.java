@@ -41,7 +41,44 @@ public class ThreatIncConfig {
 		return lunaKeys.contains(key);
 	}
 
+	/**
+	 * Common-data file (saves/common/threatinc_test.json.data) whose values win over the mod options and
+	 * settings.json, for any knob: our testing switches have no row in the mod options (the user, 2026-12-16).
+	 * Only a test writes one (tools/test-harness/fastforward/luna-set.ps1).
+	 */
+	public static final String TEST_FILE = "threatinc_test.json";
+	private static java.util.Map<String, String> testValues = null;
+
+	/** Reads {@link #TEST_FILE} afresh - at the first knob asked for and at every game load - and logs what it sets. */
+	public static void loadTestSettings() {
+		java.util.Map<String, String> values = new java.util.HashMap<String, String>();
+		try {
+			if (Global.getSettings().fileExistsInCommon(TEST_FILE)) {
+				org.json.JSONObject json = new org.json.JSONObject(Global.getSettings().readTextFileFromCommon(TEST_FILE));
+				java.util.Iterator<?> keys = json.keys();
+				while (keys.hasNext()) {
+					String key = String.valueOf(keys.next());
+					values.put(key, String.valueOf(json.get(key)).trim());
+				}
+				if (!values.isEmpty()) {
+					Global.getLogger(ThreatIncConfig.class).info("[ThreatInc] Test settings in force: " + values);
+				}
+			}
+		} catch (Throwable t) {
+			Global.getLogger(ThreatIncConfig.class).warn("[ThreatInc] Test settings not read", t);
+		}
+		testValues = values;
+	}
+
+	/** The test file's value for this knob, or null. */
+	private static String test(String key) {
+		if (testValues == null) loadTestSettings();
+		return testValues.get(key);
+	}
+
 	private static int i(String key) {
+		String test = test(key);
+		if (test != null) return (int) Float.parseFloat(test);
 		if (luna(key)) {
 			Integer v = LunaConfigBridge.getInt(key);
 			if (v != null) return v;
@@ -50,6 +87,8 @@ public class ThreatIncConfig {
 	}
 
 	private static float f(String key) {
+		String test = test(key);
+		if (test != null) return Float.parseFloat(test);
 		if (luna(key)) {
 			Float v = LunaConfigBridge.getFloat(key);
 			if (v != null) return v;
@@ -58,6 +97,8 @@ public class ThreatIncConfig {
 	}
 
 	private static String s(String key, String def) {
+		String test = test(key);
+		if (test != null) return test;
 		if (luna(key)) {
 			try {
 				String v = LunaConfigBridge.getString(key);
@@ -75,6 +116,8 @@ public class ThreatIncConfig {
 	}
 
 	private static boolean b(String key, boolean def) {
+		String test = test(key);
+		if (test != null) return Boolean.parseBoolean(test);
 		if (luna(key)) {
 			Boolean v = LunaConfigBridge.getBoolean(key);
 			if (v != null) return v;
