@@ -1312,6 +1312,27 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 		if (!ThreatIncConfig.strikeGroundFrontsEnabled() || !ThreatIncConfig.frontsEnabled()) {
 			return; // landings disabled: the swarm can only ever besiege
 		}
+		// NO LANDING FOR NOTHING (2026-12-14, hw350a): a strike is aimed at a system and its target world alone was
+		// asked whether it had anything to eat (IncursionManager.pickStrikeTarget); a party went down on every
+		// other world of it all the same - 74 of 238 landings lifted off within 15 days with nothing to claim
+		// (Athulf and Suddene ten times each). A first landing needs something claimable; a front already down
+		// is still reinforced
+		if (front == null && ThreatIncConfig.strikeLandsOnlyToEat() && !ThreatOccupation.worthEating(market)) {
+			ThreatIncConfig.logQuiet("strike-noeat:" + market.getId(), "Strike landing at " + market.getName()
+					+ " skipped: nothing on it to claim");
+			return;
+		}
+		// THE GUTTED HOLD COVERS THE LANDING TOO (2026-12-15, hw360a): a world the swarm ate bare and left is no
+		// strike's target for occupationGuttedDays (IncursionManager.isStrikeableWorld), but a strike at ANOTHER
+		// world of its system put a party down on it all the same the moment its first restore was worth eating
+		// - 33 of 141 occupations began inside the hold, a median 61 days after the lift-off, 19 of them on the
+		// yard under construction (Tartessus's yard eaten 7 times, finished once). No first landing in the hold
+		if (front == null && ThreatIncConfig.strikeSparesGutted()
+				&& market.getMemoryWithoutUpdate().getBoolean(ThreatOccupation.GUTTED_KEY)) {
+			ThreatIncConfig.logQuiet("strike-gutted:" + market.getId(), "Strike landing at " + market.getName()
+					+ " skipped: gutted and left, the hold stands");
+			return;
+		}
 
 		// 2 and 3. land, or reinforce our own front - one gate, shared with the purge
 		String blocked = ThreatGroundFronts.landingBlocked(Factions.THREAT, market, fleet != null);
@@ -1375,11 +1396,163 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 		sampleMet();
 		advanceDaily();
 		ThreatPurgeFGI.resolveOnArrival(this);
+		if (endReturnLeg()) return;
+		traceReturn();
 		for (CampaignFleetAPI fleet : getFleets()) {
 			if (fleet == null) continue;
 			if (fleet.getMemoryWithoutUpdate().getFloat(KEY_SPAWN_FP) <= 0f) {
 				fleet.getMemoryWithoutUpdate().set(KEY_SPAWN_FP, (float) fleet.getFleetPoints());
 			}
+		}
+	}
+
+	/**
+	 * THE SWARMS FLY HOME ALONE (2026-12-14, traced in hw341a): vanilla's formation leg home ends only when every
+	 * fleet is within the world's radius + 500 on one check (FGTravelAction.directFleets). Groups of 12-36 swarms never
+	 * were - 6-13 of 25 and 0-7 of 12 near on 14 reads over 160 days, no battle, every fleet blinkered - so a strike
+	 * that had finished its attack stood over its staging world for a thousand days, 220-410k FP a game neither
+	 * re-banked nor fighting, its ledger open. A spawned strike whose payload is over ends here: vanilla's finish
+	 * gives each fleet its own road home (giveReturnAssignments), it despawns there and its ledger re-banks it
+	 * (ThreatColonyManager.settleLedger) - the road a straggler already took. A group parked in an old save is
+	 * released on its first tick.
+	 */
+	protected boolean endReturnLeg() {
+		if (!ThreatIncConfig.strikeHomeAlone() || !isSpawnedFleets() || isEnding() || isEnded()) return false;
+		FGAction curr = getCurrentAction();
+		if (curr == null || !RETURN_ACTION.equals(curr.getId())) return false;
+		float fp = 0f;
+		for (CampaignFleetAPI fl : getFleets()) if (fl != null && fl.isAlive()) fp += fl.getFleetPoints();
+		ThreatIncConfig.log("Strike home: the strike from " + (raidAction == null || raidAction.getWhere() == null ? "?"
+				: raidAction.getWhere().getName()) + " is over, " + getFleets().size() + " fleets of " + (int) fp + " FP fly home on their own");
+		finish(false);
+		return true;
+	}
+
+	/**
+	 * Vanilla's road home for one fleet (Misc.giveStandardReturnToSourceAssignments) with the swarm's two differences:
+	 * the order reads "returning to the hive" (hideOrigin - vanilla's names the staging world), and a fleet whose
+	 * staging world is gone flies to the nearest live hive world, not to the centre of hyperspace.
+	 */
+	@Override
+	protected void giveReturnAssignments(CampaignFleetAPI fleet) {
+		if (fleet == null) return;
+		MarketAPI source = Misc.getSourceMarket(fleet);
+		MarketAPI hive = source == null ? null : ThreatIncData.resolveColonyMarket(source.getId());
+		if (hive == null) hive = ThreatColonyManager.nearestLiveColony(fleet);
+		if (!ThreatIncConfig.strikeHomeAlone() || hive == null || hive.getPrimaryEntity() == null) {
+			super.giveReturnAssignments(fleet);
+			return;
+		}
+		com.fs.starfarer.api.campaign.rules.MemoryAPI mem = fleet.getMemoryWithoutUpdate();
+		mem.set(MemFlags.MEMORY_KEY_FLEET_DO_NOT_GET_SIDETRACKED, true);
+		fleet.clearAssignments();
+		mem.set(Misc.FLEET_RETURNING_TO_DESPAWN, true);
+		mem.unset(MemFlags.FLEET_MILITARY_RESPONSE);
+		mem.unset(MemFlags.FLEET_NO_MILITARY_RESPONSE);
+		mem.set(MemFlags.FLEET_BUSY, true);
+		com.fs.starfarer.api.campaign.SectorEntityToken home = hive.getPrimaryEntity();
+		fleet.addAssignment(com.fs.starfarer.api.campaign.FleetAssignment.GO_TO_LOCATION, home, 1000f, "returning to the hive");
+		fleet.addAssignment(com.fs.starfarer.api.campaign.FleetAssignment.ORBIT_PASSIVE, home, 1f + (float) Math.random(), "returning to the hive");
+		fleet.addAssignment(com.fs.starfarer.api.campaign.FleetAssignment.GO_TO_LOCATION_AND_DESPAWN, home, 1000f, "returning to the hive");
+	}
+
+	/** Day the return leg was first seen under way, and the day of its last readout (not saved: 0 after a load). */
+	protected transient float returnSince, returnTraced;
+	/** The return leg has been seen under way since the load (the day stamps are negative numbers, so no 0 test). */
+	protected transient boolean returnSeen;
+
+	/**
+	 * The return leg's readout (2026-12-14: strike groups stood in their staging system for a thousand days, the
+	 * leg not finishing): where the group's fleets stand against vanilla's "every fleet near at once" test
+	 * (FGTravelAction.directFleets) and what the farthest four are doing. Every 5 days for 60, then every 100.
+	 */
+	protected void traceReturn() {
+		if (!isSpawnedFleets() || isEnding() || isEnded()) return;
+		FGAction curr = getCurrentAction();
+		if (curr == null || !RETURN_ACTION.equals(curr.getId())
+				|| !(curr instanceof com.fs.starfarer.api.impl.campaign.intel.group.FGTravelAction)) return;
+		final com.fs.starfarer.api.campaign.SectorEntityToken to =
+				((com.fs.starfarer.api.impl.campaign.intel.group.FGTravelAction) curr).getTo();
+		if (to == null) return;
+		float today = ThreatPosture.today();
+		if (!returnSeen) {
+			returnSeen = true;
+			returnSince = today;
+			returnTraced = today - 1000f;
+		}
+		float on = today - returnSince;
+		if (today - returnTraced < (on <= 60f ? 5f : 100f)) return;
+		returnTraced = today;
+		List<CampaignFleetAPI> fleets = new ArrayList<CampaignFleetAPI>(getFleets());
+		int in = 0, battle = 0, near = 0, straggle = 0, blinkered = 0;
+		float fp = 0f, w = 0f, cx = 0f, cy = 0f;
+		for (CampaignFleetAPI fl : fleets) {
+			fp += fl.getFleetPoints();
+			if (fl.getBattle() != null) battle++;
+			if (fl.getMemoryWithoutUpdate().contains(KEY_POTENTIAL_STRAGGLER)) straggle++;
+			if (fl.getMemoryWithoutUpdate().getBoolean(MemFlags.MEMORY_KEY_FLEET_DO_NOT_GET_SIDETRACKED)) blinkered++;
+			if (fl.getContainingLocation() != to.getContainingLocation()) continue;
+			in++;
+			if (Misc.getDistance(fl, to) < to.getRadius() + 500f) near++;
+			cx += fl.getLocation().x * fl.getFleetPoints();
+			cy += fl.getLocation().y * fl.getFleetPoints();
+			w += fl.getFleetPoints();
+		}
+		float comDist = w <= 0f ? -1f : Misc.getDistance(new org.lwjgl.util.vector.Vector2f(cx / w, cy / w), to.getLocation());
+		// vanilla's own centre leaves out every fleet it has flagged slow in the last two days (FGTravelAction.directFleets)
+		int ignored = 0, orbiting = 0, toCentre = 0;
+		float vw = 0f, vx = 0f, vy = 0f;
+		for (CampaignFleetAPI fl : fleets) {
+			if (fl.getMemoryWithoutUpdate().getBoolean("$FGTravelAction_ignoreFleetForCenterOfMass")) {
+				ignored++;
+				continue;
+			}
+			vx += fl.getLocation().x * fl.getFleetPoints();
+			vy += fl.getLocation().y * fl.getFleetPoints();
+			vw += fl.getFleetPoints();
+		}
+		org.lwjgl.util.vector.Vector2f vcom = vw < 1f ? (fleets.isEmpty() ? new org.lwjgl.util.vector.Vector2f() : new org.lwjgl.util.vector.Vector2f(fleets.get(0).getLocation()))
+				: new org.lwjgl.util.vector.Vector2f(vx / vw, vy / vw);
+		float vcomDist = Misc.getDistance(vcom, to.getLocation());
+		float leash = 750f + Math.min(Math.max(fleets.size() - 5, 0) * 100f, 500f);
+		for (CampaignFleetAPI fl : fleets) {
+			float toCom = Misc.getDistance(fl.getLocation(), vcom);
+			if (vcomDist < 500f + to.getRadius() && toCom < 500f) orbiting++;
+			else if (toCom > leash) toCentre++;
+		}
+		java.util.Collections.sort(fleets, new java.util.Comparator<CampaignFleetAPI>() {
+			public int compare(CampaignFleetAPI a, CampaignFleetAPI b) {
+				boolean ao = a.getContainingLocation() != to.getContainingLocation();
+				boolean bo = b.getContainingLocation() != to.getContainingLocation();
+				if (ao != bo) return ao ? -1 : 1;
+				return Float.compare(Misc.getDistance(b, to), Misc.getDistance(a, to));
+			}
+		});
+		StringBuilder far = new StringBuilder();
+		for (int i = 0; i < fleets.size() && i < 4; i++) {
+			CampaignFleetAPI fl = fleets.get(i);
+			com.fs.starfarer.api.campaign.ai.FleetAssignmentDataAPI as = fl.getCurrentAssignment();
+			boolean out = fl.getContainingLocation() != to.getContainingLocation();
+			far.append(i == 0 ? "" : " | ").append((int) fl.getFleetPoints()).append(" FP ")
+					.append(out ? "in " + (fl.getContainingLocation() == null ? "nowhere" : fl.getContainingLocation().getName())
+							: (int) Misc.getDistance(fl, to) + " off")
+					.append(as == null ? ", no assignment" : ", " + as.getAssignment()
+							+ (as.getTarget() == null ? "" : " " + (as.getTarget().getName() == null ? "a point "
+									+ (int) Misc.getDistance(as.getTarget().getLocation(), to.getLocation()) + " off" : as.getTarget().getName())))
+					.append(", burn ").append((int) fl.getCurrBurnLevel()).append(", speed ").append((int) fl.getVelocity().length())
+					.append(fl.getBattle() != null ? ", in battle" : "")
+					.append(Misc.isSlowMoving(fl) ? ", slow" : "")
+					.append(fl.getAI() == null ? ", no AI" : "");
+		}
+		ThreatIncConfig.log("Return leg: the strike from " + (raidAction == null || raidAction.getWhere() == null ? "?"
+				: raidAction.getWhere().getName()) + ", day " + (int) on + " seen on it, to " + to.getName() + " (radius "
+				+ (int) to.getRadius() + "): " + fleets.size() + " fleets " + (int) fp + " FP, " + in + " in its system, " + near
+				+ " near, " + battle + " in battle, " + straggle + " straggling, " + blinkered + " blinkered, centre "
+				+ (int) comDist + " off" + (isSucceeded() ? ", succeeded" : "") + "; vanilla's centre " + (int) vcomDist + " off with " + ignored
+				+ " left out as slow, orders: " + orbiting + " orbit, " + toCentre + " to the centre, "
+				+ (fleets.size() - orbiting - toCentre) + " to the world; farthest: " + far);
+		for (int i = 0; i < fleets.size() && i < 2; i++) {
+			ThreatIncConfig.log("Return leg: fleet " + (i + 1) + ", " + ThreatColonyManager.whereabouts(fleets.get(i), to));
 		}
 	}
 
@@ -2390,7 +2563,7 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 		float fp = ledgerPaid * ledgerShare();
 		String to = ThreatColonyManager.creditHome(ledgerHome, fp, ledgerNear());
 		ThreatIncConfig.log("Strike ledger: ended unspawned, " + (int) fp + " of " + (int) ledgerPaid
-				+ " FP re-banked" + (to == null ? " - no hive left, lost" : ""));
+				+ " FP re-banked" + (fp < 0.5f ? " - nothing was left of it" : to == null ? " - no hive left, lost" : ""));
 	}
 
 	/**

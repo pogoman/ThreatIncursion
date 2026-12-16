@@ -633,6 +633,14 @@ public class ThreatCoalition {
 					+ (int) ThreatFleetOrders.playerPointsFor(market) + " FP of the player's over " + market.getName() + " - " + owner.getId()
 					+ " and " + Math.max(0, senders.size() - 1) + " partner(s) send what they can field (" + (int) total[0] + " FP against " + (int) need + ")");
 		}
+		// THE LEAST RELIEF (2026-12-14, ThreatFleetOrders.reliefTooSmall): following the player is still a relief
+		// worth sending
+		if (!senders.isEmpty() && follow && ThreatFleetOrders.reliefTooSmall(total[0], owed)) {
+			ThreatIncConfig.logQuiet("relief-joint-small:" + market.getId(), "Coalition relief held: " + owner.getId()
+					+ " and its partners can field " + (int) total[0] + " FP of the " + (int) owed + " owed over "
+					+ market.getName() + " - under the least relief of " + (int) ThreatIncConfig.reliefMinFP() + ", holds");
+			return 0f;
+		}
 		if (senders.isEmpty() || (total[0] < need && !follow)) {
 			ThreatIncConfig.logQuiet("relief-joint-held:" + market.getId(), "Coalition relief held: " + owner.getId()
 					+ " and " + Math.max(0, senders.size() - 1) + " of " + coalition(owner.getId()).size() + " partner(s) with a base can field " + (int) total[0]
@@ -658,7 +666,8 @@ public class ThreatCoalition {
 			parts.add(new Object[] { s, fleets });
 			sent += got;
 		}
-		if (ThreatIncConfig.reliefOneBody() && !follow && sent + 0.5f < owed) {
+		boolean small = sent > 0f && ThreatFleetOrders.reliefTooSmall(sent, owed);
+		if (((ThreatIncConfig.reliefOneBody() && !follow) || small) && sent + 0.5f < owed) {
 			for (Object[] p : parts) {
 				@SuppressWarnings("unchecked") List<CampaignFleetAPI> fleets = (List<CampaignFleetAPI>) p[1];
 				ThreatFleetOrders.standDownUnsailed(fleets, ((Sender) p[0]).base);

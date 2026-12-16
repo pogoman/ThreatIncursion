@@ -509,6 +509,44 @@ public class ThreatOffensive {
 			}
 			campaign.remove(drop);
 		}
+		// A RICH SWARM SENDS MORE (the user, 2026-12-15: "it actually made me wonder if the threat are going easy on everyone"):
+		// a strike is sized to the defence it expects, never to what the fund holds - a fund of 1.4M FP sent the strikes a
+		// poor one does. While the fund holds more than offensiveRichMonths of its income, the campaign's strikes are scaled
+		// up together, to offensiveRichMaxScale at most, until the campaign spends the fund above that reserve - tried from
+		// the largest down, and only a size the fuel in stock and the supplies away pay today, so it never adds a wait.
+		// Never while losing holds the navy. The expected defence stays what was seen (responseRatio learns from it).
+		float richReserve = Math.max(0f, ThreatIncConfig.offensiveRichMonths()) * Math.max(0f, perMonth);
+		float richMax = ThreatIncConfig.offensiveRichMaxScale();
+		if (!campaign.isEmpty() && richReserve > 0f && richMax > 1f && !holding && cost > 0f && fund - richReserve > cost * 1.05f) {
+			float spend = fund - richReserve;
+			float was = cost, wasFP = 0f, nowFP = 0f;
+			for (Prong p : campaign) wasFP += p.fp;
+			float[] best = null;
+			float took = 1f;
+			for (float s = Math.min(richMax, spend / cost); s > 1.05f; s *= 0.85f) {
+				float[] sums = reprice(im, campaign, memo, s);
+				if (sums == null || sums[0] > spend || sums[1] > Math.max(fuelStock, fuel)) continue;
+				if (sums[4] > Math.max(supplies, suppliesStock + suppliesFlow * Math.max(1f, sums[3]) / 30f)) continue;
+				if (sums[2] > Math.max(away, ThreatReach.sustainableFP(sums[3]))) continue;
+				best = sums;
+				took = s;
+				break;
+			}
+			if (best == null) best = reprice(im, campaign, memo, 1f);
+			if (best != null) {
+				cost = best[0];
+				fuel = best[1];
+				away = best[2];
+				longest = best[3];
+				supplies = best[4];
+				spare = best[5];
+			}
+			for (Prong p : campaign) nowFP += p.fp;
+			noteQuiet("offensiverich", "Offensive: the fund is rich - " + (int) fund + " FP against a reserve of " + (int) richReserve
+					+ " (" + ThreatIncConfig.offensiveRichMonths() + " months of +" + (int) perMonth + "/mo): " + campaign.size()
+					+ " prong(s) sized x" + String.format("%.2f", took) + ", " + (int) wasFP + " -> " + (int) nowFP + " FP, "
+					+ (int) was + " -> " + (int) cost + " from the fund" + (took <= 1f ? " (no larger size is paid by the fuel and the supplies away today)" : ""));
+		}
 		if (suppliesShort > 0f) ThreatFuel.noteDemand(com.fs.starfarer.api.impl.campaign.ids.Commodities.SUPPLIES, suppliesShort);
 		String where = (losing ? "losing " + ThreatStance.losingSummary() + (nearLY > 0f ? ", within " + (int) nearLY + " ly"
 				: ", all known") + ", horizon " + (int) horizon + " mo" : "all known") + (focus != null ? ", focus " + focus : "");
@@ -650,8 +688,14 @@ public class ThreatOffensive {
 		int n = nAtFaction != null ? Math.max(1, nAtFaction) : 1;
 		float navy = ThreatSwarmIntel.knownNavyFP(f, p.target.getStarSystem().getId());
 		p.expected = Math.max(p.def, (p.def + navy / n) * ThreatSwarmIntel.responseRatio(f));
-		IncursionManager.StagedPlan plan = im.stagedPlan(p.staging, p.source, p.target, memo, null, spares.left(p.source),
-				Float.MAX_VALUE, p.expected);
+		IncursionManager.StagedPlan plan;
+		IncursionManager.setNeedMult(richMult);
+		try {
+			plan = im.stagedPlan(p.staging, p.source, p.target, memo, null, spares.left(p.source),
+					Float.MAX_VALUE, p.expected);
+		} finally {
+			IncursionManager.setNeedMult(1f);
+		}
 		// a prong of spare swarms alone can cost the fund nothing
 		if (plan == null || plan.fp <= 0f) return false;
 		p.plan = plan;
@@ -662,6 +706,46 @@ public class ThreatOffensive {
 		return true;
 	}
 
+	/** The rich swarm's multiplier on its strikes' size while a campaign is re-priced ({@link #reprice}); 1 outside. */
+	protected static float richMult = 1f;
+	/**
+	 * Re-prices the campaign's prongs at mult x the size their expected defence asks, the spare shared in sail order as
+	 * the pass shares it. {cost, fuel, away, longest, supplies, spare}, or null when a prong cannot be priced at it. The
+	 * prongs keep the last pricing made.
+	 */
+	protected static float[] reprice(IncursionManager im, List<Prong> campaign, Map<String, float[]> memo, float mult) {
+		Map<String, Integer> inCampaign = new HashMap<String, Integer>();
+		for (Prong p : campaign) {
+			Integer n = inCampaign.get(p.target.getFactionId());
+			inCampaign.put(p.target.getFactionId(), n == null ? 1 : n + 1);
+		}
+		List<Prong> bySail = new ArrayList<Prong>(campaign);
+		java.util.Collections.sort(bySail, new java.util.Comparator<Prong>() {
+			public int compare(Prong a, Prong b) {
+				return Float.compare(b.ly, a.ly);
+			}
+		});
+		Spares shared = new Spares(im);
+		richMult = Math.max(1f, mult);
+		try {
+			for (Prong p : bySail) {
+				if (!price(im, p, memo, inCampaign.get(p.target.getFactionId()), shared)) return null;
+				shared.take(p);
+			}
+		} finally {
+			richMult = 1f;
+		}
+		float[] sums = new float[6];
+		for (Prong p : campaign) {
+			sums[0] += p.cost;
+			sums[1] += p.fuel;
+			sums[2] += p.awayFP();
+			sums[3] = Math.max(sums[3], p.days);
+			sums[4] += p.supplies();
+			sums[5] += p.plan != null ? p.plan.spareFP : 0f;
+		}
+		return sums;
+	}
 	/** What the prong is worth to the campaign: strikeValue x the stance's weight; losing, a spoiling blow x (1 + 9p). */
 	protected static float value(Prong p, boolean losing, float pressure, float margin) {
 		float value = IncursionManager.strikeValue(p.target) * ThreatStance.strikeTargetMult(p.target, p.source, 1f / margin);
@@ -983,7 +1067,7 @@ public class ThreatOffensive {
 
 	protected static final String KEY_SCHEDULE = "threatinc_offensiveSchedule";
 
-	/** "targetId|stagingId|sourceSystemId|launchDay|cost|fuel|expected|earmark|suppliesPerMonth|tripSupplies|pricedFP" per prong waiting its day (earmark: earmarked; supplies: heldSuppliesPerMonth, heldSupplies; pricedFP: IncursionManager.pricedFP on its day). */
+	/** "targetId|stagingId|sourceSystemId|launchDay|cost|fuel|expected|earmark|suppliesPerMonth|tripSupplies|pricedFP" per prong waiting its day (earmark: earmarked; supplies: heldSuppliesPerMonth, heldSupplies; pricedFP: IncursionManager.pricedFP on its day); a prong held for its staging (poll) adds "|heldSinceDay|fundEscrow". */
 	@SuppressWarnings("unchecked")
 	protected static List<String> schedule() {
 		Object v = Global.getSector().getPersistentData().get(KEY_SCHEDULE);
@@ -1036,19 +1120,28 @@ public class ThreatOffensive {
 		}
 	}
 
-	/** Daily (IncursionManager.advance): every prong whose day has come sails, its bill back in the fund for launchStrike to draw. */
+	/**
+	 * Daily (IncursionManager.advance): every prong whose day has come sails, its bill back in the fund for launchStrike to draw.
+	 * A PRONG WAITS FOR ITS STAGING (the user, 2026-12-14, after 68-86% of every run's prongs were dropped on their day
+	 * with the staging still budding - hw343a: 13 sailed, 60 dropped, 331k FP staged of 1,307k wanted): a prong
+	 * launchStrike holds to stage (ThreatBudding.orderStrike) goes back on the schedule with its bill, fuel and trip set
+	 * aside again, is asked every day - which keeps the order from lapsing - and sails the day its points are staged, for
+	 * prongStagingDays at most. One prong a staging colony is asked a day (the order holds one bill). Its fund escrow is
+	 * what is not yet staged or inbound, since budding takes the rest out of the spare strata the fund is read from.
+	 */
 	public static void poll() {
 		if (IncursionManager.instance == null) return;
 		if (ThreatIncConfig.defenceFirst()) payDefence(0f);
 		if (schedule().isEmpty()) return;
 		float day = ThreatPosture.today();
+		java.util.Set<String> asked = new java.util.HashSet<String>();
 		for (String e : new ArrayList<String>(schedule())) {
 			String[] f = e.split("\\|");
 			if (f.length < 5) {
 				schedule().remove(e);
 				continue;
 			}
-			float launchDay, cost, fuel, expected, trip, priced;
+			float launchDay, cost, fuel, expected, trip, priced, heldSince, escrow;
 			try {
 				launchDay = Float.parseFloat(f[3]);
 				cost = Float.parseFloat(f[4]);
@@ -1056,14 +1149,22 @@ public class ThreatOffensive {
 				expected = f.length > 6 ? Float.parseFloat(f[6]) : Float.NaN;
 				trip = f.length > 9 ? Float.parseFloat(f[9]) : 0f;
 				priced = f.length > 10 ? Float.parseFloat(f[10]) : Float.MAX_VALUE;
+				// a prong held for its staging: the day it was first held, and what of its bill the fund still holds for it
+				heldSince = f.length > 11 ? Float.parseFloat(f[11]) : -1f;
+				escrow = f.length > 12 ? Float.parseFloat(f[12]) : cost;
 			} catch (NumberFormatException x) {
 				schedule().remove(e);
 				continue;
 			}
 			if (day < launchDay) continue;
+			// held for its staging already (ThreatPosture.today runs negative, so the day itself cannot say)
+			boolean held = f.length > 11;
+			// a staging colony already asked today holds another prong's bill: this one waits its turn, untouched
+			if (asked.contains(f[1])) continue;
+			int slot = schedule().indexOf(e);
 			schedule().remove(e);
 			// its bill, fuel and trip supplies back for launchStrike to draw (or to stay, the prong off)
-			ThreatColonyManager.addStrikeFund(cost);
+			ThreatColonyManager.addStrikeFund(escrow);
 			if (fuel > 0f) ThreatFuel.setStock(com.fs.starfarer.api.impl.campaign.ids.Commodities.FUEL, ThreatFuel.stock() + fuel);
 			if (trip > 0f) {
 				ThreatFuel.setStock(com.fs.starfarer.api.impl.campaign.ids.Commodities.SUPPLIES,
@@ -1104,12 +1205,41 @@ public class ThreatOffensive {
 				IncursionManager.setLaunchingEarmark(null);
 			}
 			if (!sailed) {
-				ThreatIncConfig.log("Offensive: the prong at " + name + " cannot sail today; " + (int) cost
-						+ " FP back in the fund");
+				boolean budding = ThreatBudding.hasStrikeOrder(staging);
+				float waitDays = ThreatIncConfig.prongStagingDays();
+				if (budding && f.length >= 11 && waitDays > 0f && (!held || day - heldSince < waitDays)) {
+					// held to stage: back on the schedule, its means set aside again, asked again tomorrow
+					asked.add(staging.getId());
+					float keep = Math.max(0f, cost - ThreatColonyManager.staged(staging.getId()) - ThreatBudding.strikeInbound(staging));
+					ThreatColonyManager.addStrikeFund(-keep);
+					if (fuel > 0f) ThreatFuel.setStock(com.fs.starfarer.api.impl.campaign.ids.Commodities.FUEL, Math.max(0f, ThreatFuel.stock() - fuel));
+					if (trip > 0f) {
+						ThreatFuel.setStock(com.fs.starfarer.api.impl.campaign.ids.Commodities.SUPPLIES,
+								ThreatFuel.stock(com.fs.starfarer.api.impl.campaign.ids.Commodities.SUPPLIES) - trip);
+					}
+					StringBuilder again = new StringBuilder();
+					for (int i = 0; i < 11; i++) again.append(i > 0 ? "|" : "").append(f[i]);
+					again.append("|").append(held ? heldSince : day).append("|").append(keep);
+					// in its old place, so the same prong is the one its staging is asked for tomorrow
+					schedule().add(Math.max(0, Math.min(slot, schedule().size())), again.toString());
+					if (!held) {
+						ThreatIncConfig.log("Offensive: the prong at " + name + " buds at " + staging.getName() + ", "
+								+ (int) ThreatColonyManager.staged(staging.getId()) + " of " + (int) ThreatBudding.strikeWant(staging)
+								+ " FP staged; it waits for its staging, " + (int) waitDays + " days at most");
+					}
+					continue;
+				}
+				// not staging, or its staging never filled: the prong is off
+				ThreatIncConfig.log("Offensive: the prong at " + name + (budding
+						? " buds at " + staging.getName() + ", " + (int) ThreatColonyManager.staged(staging.getId()) + " of "
+								+ (int) ThreatBudding.strikeWant(staging) + " FP staged"
+								+ (held ? " after " + (int) (day - heldSince) + " days, and is off; " : "; ")
+						: " cannot sail today; ") + (int) cost + " FP back in the fund");
 				continue;
 			}
 			if (!ThreatIncConfig.hiveFogOfWar()) ThreatIncData.markDiscovered(source.getId());
-			ThreatIncConfig.log("Offensive: the prong at " + name + " sails on its day");
+			ThreatIncConfig.log("Offensive: the prong at " + name + (held
+					? " sails, its staging full after " + (int) (day - heldSince) + " days" : " sails on its day"));
 		}
 	}
 

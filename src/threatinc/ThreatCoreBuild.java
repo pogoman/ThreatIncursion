@@ -104,9 +104,20 @@ public class ThreatCoreBuild {
 			if (sites.isEmpty()) continue;
 			ThreatFactionStock.watch(fid);
 			deliverLevy(fid);
+			// FREE RESTORE (the user, 2026-12-15): what the swarm ate comes back for its build time alone, so it runs
+			// before every step that pays or holds - a yard hold or a levy was the faction's whole pass and a world
+			// waited behind it; a site restoring leaves the list (restoreStep)
+			if (ThreatIncConfig.restoreFree()) restoreStep(fid, sites);
 			// marines follow the war footing (the user, 2026-10-19 18:50): hulls out-covering marines, the pass levies
 			// the shortfall from supplies; a levy raised is the faction's whole pass
 			if (marineLevy(fid, sites)) continue;
+			// REBUILD ONLY (the user's trial, 2026-12-14: "humans cannot build anything they didn't have before. They can
+			// only rebuild what gets eaten. This includes Battlestations etc"): no yard, no ladder step, no producer, no
+			// conversion, no upgrade - the restore of what the swarm consumed is the faction's whole pass
+			if (ThreatIncConfig.humansRebuildOnly()) {
+				if (!ThreatIncConfig.restoreFree()) restoreStep(fid, sites);
+				continue;
+			}
 			// the marine step (the user, 2026-10-19): a faction whose landings wait on marines raises its military
 			// ladder before another yard; a step started or held is the faction's whole pass
 			if (marineStep(fid, sites)) continue;
@@ -114,7 +125,7 @@ public class ThreatCoreBuild {
 			if (yardStep(fid, sites)) continue;
 			// RESTORE (the user, 2026-10-28): a world the swarm gutted rebuilds what it ate, quickest first; a restore
 			// started is the faction's whole pass
-			if (restoreStep(fid, sites)) continue;
+			if (!ThreatIncConfig.restoreFree() && restoreStep(fid, sites)) continue;
 			// HOME FIRST (the user, 2026-10-20): while the hold stands the core build is the faction's whole
 			// war - every site a pass, no 30-day throttle, an unpaid step holds its price (holdMilitary)
 			if (homeFirstHolds(fid)) {
@@ -130,13 +141,39 @@ public class ThreatCoreBuild {
 			if (!mayStart(fid)) continue;
 			if (answerShortage(fid, sites)) continue;
 			if (convertStep(fid, sites)) continue;
+			boolean stepped = false;
 			for (MarketAPI m : sites) {
 				if (militaryStep(m)) {
 					started(fid);
+					stepped = true;
 					break;
 				}
 			}
+			// the station ladder to its top, whatever the colony's size, once nothing else is wanted (stationStep)
+			if (!stepped && ThreatIncConfig.coreStationLadder()) {
+				for (MarketAPI m : sites) {
+					if (stationStep(m)) {
+						started(fid);
+						break;
+					}
+				}
+			}
 		}
+	}
+
+	/**
+	 * THE STATION TO ITS TOP (the user, 2026-12-14, with the swarm now eating stations: "allow humans to build
+	 * battlestations and upgrade them all the way through the star fortress"): a core colony's station is upgraded
+	 * past what militaryNext gives its size - a battlestation under size 4, a star fortress under size 6 - paid like
+	 * any structure (upgrade: payBuild). After every other step of the pass and never part of HOME FIRST
+	 * (coreComplete reads militaryNext), so the war does not wait at home on a fortress over every colony.
+	 * True when an upgrade started.
+	 */
+	protected static boolean stationStep(MarketAPI m) {
+		if (m == null || militaryNext(m) != null) return false;
+		Industry station = ThreatFrontlines.stationOf(m);
+		if (station == null || ThreatFrontlines.stationTier(station) >= 3 || !upgradable(station)) return false;
+		return upgrade(m, station);
 	}
 
 	/**
@@ -371,7 +408,15 @@ public class ThreatCoreBuild {
 		for (MarketAPI m : sites) {
 			float left = want - raised;
 			if (left < 1f) break;
-			float got = ThreatReserves.drawSpendable(m, Commodities.SUPPLIES, left * each);
+			// the levy raises the expedition's own marines: the navy's hold is not on it
+			String scope = ThreatReserves.navyScope;
+			ThreatReserves.navyScope = fid;
+			float got;
+			try {
+				got = ThreatReserves.drawSpendable(m, Commodities.SUPPLIES, left * each);
+			} finally {
+				ThreatReserves.navyScope = scope;
+			}
 			if (got < each) continue;
 			float marines = (float) Math.floor(got / each);
 			levies().put(fid + "|m:" + m.getId(), marines);
@@ -446,34 +491,69 @@ public class ThreatCoreBuild {
 	/**
 	 * RESTORE (the user, 2026-10-28: "the builder should restore to the prior state, one at a time probably
 	 * focusing on quickest to build first"): a world the swarm gutted (ThreatOccupation.consumed) and has
-	 * left rebuilds what it ate, the quickest build first, paid like any structure (startNew: the colony's
-	 * depot, then the faction's markets in reach) or its price held at the colony (ThreatFactionStock.hold);
-	 * a site builds one thing at a time (sites: nothing building). A player world rebuilds itself. True
-	 * when a restore started - the faction's whole pass; an unpaid one holds its price and the pass goes on.
+	 * left rebuilds what it ate, paid like any structure (startNew: the colony's depot, then the faction's
+	 * markets in reach) or its price held at the colony (ThreatFactionStock.hold); a site builds one thing at
+	 * a time (sites: nothing building). A player world rebuilds itself. True when a restore started - the
+	 * faction's whole pass; an unpaid one holds its price and the pass goes on to the next site.
+	 *
+	 * <p>YARDS FIRST, DEFENCES LAST (the user, 2026-12-14 22:00, "Yes" to it after hw350a/b; restoreYardsFirst):
+	 * the order is by class (restoreRank) - the shipyards, then everything else that is not military, then the
+	 * military - and the quickest build within a class; of the faction's sites the one with a yard to restore
+	 * starts first. Quickest-first alone never reached a yard (150 days, the slowest build there is): the
+	 * rebuild-only factions of hw350a spent 444k supplies on 190 restores, 160 of them eaten again, 2 of 9
+	 * yards among them, and only yards make supplies (vanilla HeavyIndustry), so every budget read 0 from day
+	 * 3,000. A site whose yard waits on supplies restores nothing else: its hold is the yard's.
+	 *
+	 * <p>YARD, MILITARY, REST, AND FREE (the user, 2026-12-15, after the night's runs: "Yard, military, rest
+	 * rebuilding structures for humans is free only costs time no longer supplies"; restoreFree): the military
+	 * comes straight after the yard, the structure that makes the world a base first (restoreRank), and a restore
+	 * costs no supplies - its build time is its price. Free, every site with something to restore starts it the
+	 * same pass (a site still builds one thing at a time), the site leaves the pass's list, nothing is held and
+	 * the faction's other steps go on: false, always. In hw354a / hw355b / hw357b / hw358a the yards went, the
+	 * supplies with them, the restores stalled on their price and the worlds stopped being bases.
 	 */
 	protected static boolean restoreStep(String fid, List<MarketAPI> sites) {
 		if (!ThreatIncConfig.occupationConsume()) return false;
+		final boolean yardsFirst = ThreatIncConfig.restoreYardsFirst();
+		final Map<MarketAPI, String> picks = new java.util.LinkedHashMap<MarketAPI, String>();
 		for (MarketAPI m : sites) {
-			List<String> gone = ThreatOccupation.consumed(m, false);
-			if (gone.isEmpty()) continue;
-			if (ThreatOccupation.occupies(ThreatGroundFronts.getFront(m.getId()), m)) continue; // still under the swarm
-			String pick = null;
-			float pickDays = 0f;
-			boolean slot = Misc.getNumIndustries(m) < Misc.getMaxIndustries(m);
-			for (String id : new ArrayList<String>(gone)) {
-				com.fs.starfarer.api.loading.IndustrySpecAPI spec = ThreatOccupation.spec(id);
-				if (spec == null || m.hasIndustry(id)) { // unknown, or standing again
-					gone.remove(id);
+			String pick = restorePick(m, yardsFirst);
+			if (pick != null) picks.put(m, pick);
+		}
+		List<MarketAPI> order = new ArrayList<MarketAPI>(picks.keySet());
+		// one restore a pass for the faction: a yard anywhere goes before a lesser structure (a stable sort)
+		if (yardsFirst) Collections.sort(order, new Comparator<MarketAPI>() {
+			public int compare(MarketAPI a, MarketAPI b) {
+				return restoreRank(picks.get(a)) - restoreRank(picks.get(b));
+			}
+		});
+		if (ThreatIncConfig.restoreFree()) {
+			for (MarketAPI m : order) {
+				String pick = picks.get(m);
+				List<String> gone = ThreatOccupation.consumed(m, false);
+				Industry lower = ThreatOccupation.chainMate(m, pick, false);
+				if (lower != null) {
+					// the lower tier stands (restorePick, upgradesBack): it is upgraded, free. The id stays on the
+					// list until the structure itself stands - a Patrol HQ is two upgrades from a High Command
+					lower.startUpgrading();
+					ThreatFactionStock.release(m);
+					sites.remove(m);
+					ThreatIncConfig.log("Core build: " + m.getName() + " (" + fid + ") upgrades " + lower.getId()
+							+ " back towards " + pick);
 					continue;
 				}
-				if (spec.hasTag("industry") && !slot) continue;
-				if (pick == null || spec.getBuildTime() < pickDays) {
-					pick = id;
-					pickDays = spec.getBuildTime();
-				}
+				if (!startFree(m, pick)) continue;
+				gone.remove(pick);
+				sites.remove(m);
+				ThreatIncConfig.log("Core build: " + m.getName() + " (" + fid + ") restores " + pick + " ("
+						+ gone.size() + " consumed industries still to restore)");
 			}
-			if (pick == null) continue;
+			return false;
+		}
+		for (MarketAPI m : order) {
+			String pick = picks.get(m);
 			if (start(m, pick)) {
+				List<String> gone = ThreatOccupation.consumed(m, false);
 				gone.remove(pick);
 				started(fid);
 				ThreatIncConfig.log("Core build: " + m.getName() + " (" + fid + ") restores " + pick + " ("
@@ -489,6 +569,105 @@ public class ThreatCoreBuild {
 		}
 		return false;
 	}
+
+	/**
+	 * A consumed structure's class in the restore order (the user, 2026-12-15: "Yard, military, rest"): 0 a
+	 * shipyard, 1 the structure that makes the world a base (baseMaker), 2 any other military structure
+	 * (ThreatOccupation.isMilitary - the swarm eats those first, claimRank), 3 everything else.
+	 */
+	protected static int restoreRank(String id) {
+		if (ThreatFactionStock.isYard(id)) return 0;
+		if (baseMaker(id)) return 1;
+		return ThreatOccupation.isMilitary(id) ? 2 : 3;
+	}
+
+	/** Whether the industry id is a Patrol HQ, Military Base or High Command, or a mod's tier above one: what IncursionManager.hasMilitary asks of a base. */
+	protected static boolean baseMaker(String id) {
+		com.fs.starfarer.api.loading.IndustrySpecAPI spec = ThreatOccupation.spec(id);
+		for (int i = 0; spec != null && i < 6; i++) {
+			String s = spec.getId();
+			if (Industries.PATROLHQ.equals(s) || Industries.MILITARYBASE.equals(s) || Industries.HIGHCOMMAND.equals(s)) return true;
+			spec = spec.getDowngrade() == null ? null : ThreatOccupation.spec(spec.getDowngrade());
+		}
+		return false;
+	}
+
+	/** Starts the structure building at no price (restoreStep, restoreFree) and frees any hold the site kept for it; false if the market would not take it. */
+	protected static boolean startFree(MarketAPI m, String id) {
+		m.addIndustry(id);
+		Industry ind = m.getIndustry(id);
+		if (ind == null) return false;
+		ind.startBuilding();
+		ThreatFactionStock.release(m);
+		return true;
+	}
+
+	/**
+	 * What the site restores next of what the swarm ate (restoreStep): the lowest class (restoreRank, when
+	 * yardsFirst), the quickest build within it; null with nothing to restore or the swarm still on the world.
+	 * Drops from the consumed list what stands again, an unknown id and a station the ladder raises instead.
+	 */
+	protected static String restorePick(MarketAPI m, boolean yardsFirst) {
+		List<String> gone = ThreatOccupation.consumed(m, false);
+		if (gone.isEmpty()) return null;
+		if (ThreatOccupation.occupies(ThreatGroundFronts.getFront(m.getId()), m)) return null; // still under the swarm
+		String pick = null;
+		float pickDays = 0f;
+		int pickRank = 0;
+		boolean slot = Misc.getNumIndustries(m) < Misc.getMaxIndustries(m);
+		for (String id : new ArrayList<String>(gone)) {
+			com.fs.starfarer.api.loading.IndustrySpecAPI spec = ThreatOccupation.spec(id);
+			// standing again - itself, or one of its upgrade chain (ThreatOccupation.chainMate): the yard step and
+			// the ladder raise a Heavy Industry or a Patrol HQ where one was eaten and upgrade it, and the old id
+			// was then restored beside it (hw352a/b, 4 and 5 worlds a game: Eldfell lost its Heavy Industry, built a
+			// new one and upgraded it to Orbital Works, then "restored" a second Heavy Industry for 5,000 supplies
+			// and paid 3,000 more to upgrade that into the Orbital Works it already had; hw343a 2, hw348a 1)
+			Industry lower = spec == null ? null : ThreatOccupation.chainMate(m, id, false);
+			boolean station = spec != null && spec.hasTag(Industries.TAG_STATION);
+			if (spec == null || m.hasIndustry(id) || ThreatOccupation.chainMate(m, id, true) != null
+					|| (lower != null && (station || !upgradesBack()))) {
+				gone.remove(id);
+				continue;
+			}
+			// REBUILD ONLY HAS NO LADDER (2026-12-16, the user's Chicomoztoc: Orbital Works and Heavy Industry both on the
+			// list, the Heavy Industry restored, the Orbital Works then dropped for good): the highest tier eaten is the one
+			// restored, and one whose lower tier stands again is that tier's upgrade
+			if (upgradesBack() && !station && higherEaten(gone, id)) continue;
+			if (lower != null && !upgradable(lower)) continue;
+			// a station the swarm ate is not restored at its old tier: the ladder raises an orbital station and
+			// upgrades it (militaryNext, stationStep) - two starts would stand two stations over the world.
+			// Rebuild only (humansRebuildOnly) has no ladder: the station comes back as it was, unless one stands
+			if (spec.hasTag(Industries.TAG_STATION)
+					&& (!ThreatIncConfig.humansRebuildOnly() || ThreatFrontlines.stationOf(m) != null)) {
+				gone.remove(id);
+				continue;
+			}
+			if (spec.hasTag("industry") && !slot && lower == null) continue;
+			int rank = yardsFirst ? restoreRank(id) : 0;
+			if (pick == null || rank < pickRank || (rank == pickRank && spec.getBuildTime() < pickDays)) {
+				pick = id;
+				pickDays = spec.getBuildTime();
+				pickRank = rank;
+			}
+		}
+		return pick;
+	}
+
+	/** Whether a restore upgrades a standing lower tier back to what was eaten: rebuild only, where no yard step or ladder does it, and restores free. */
+	protected static boolean upgradesBack() {
+		return ThreatIncConfig.humansRebuildOnly() && ThreatIncConfig.restoreFree();
+	}
+
+	/** Whether a higher tier of the id's upgrade chain is on the consumed list too. */
+	protected static boolean higherEaten(List<String> gone, String id) {
+		com.fs.starfarer.api.loading.IndustrySpecAPI spec = ThreatOccupation.spec(id);
+		for (int i = 0; spec != null && spec.getUpgrade() != null && i < 6; i++) {
+			if (gone.contains(spec.getUpgrade())) return true;
+			spec = ThreatOccupation.spec(spec.getUpgrade());
+		}
+		return false;
+	}
+
 	/**
 	 * The one military step the colony lacks, by size, without starting it: {kind, id} where kind is "start"
 	 * (id the industry to build) or "upgrade" (id the industry standing, its spec's upgrade is the target), or
@@ -565,7 +744,8 @@ public class ThreatCoreBuild {
 	 * hold the stockpiles never pay off, logged - a deadlock hatch, not a pace.
 	 */
 	public static boolean homeFirstHolds(String fid) {
-		if (fid == null || !enabled() || !ThreatIncConfig.homeFirst()) return false;
+		// rebuild only: there is no core build to wait for, the war is not held at home
+		if (fid == null || !enabled() || !ThreatIncConfig.homeFirst() || ThreatIncConfig.humansRebuildOnly()) return false;
 		if (Factions.PLAYER.equals(fid) || Factions.THREAT.equals(fid)) return false;
 		if (!ThreatWarState.warFactionIds().contains(fid) || ThreatWarState.excluded(fid)) return false;
 		Map<String, Object> h = home();

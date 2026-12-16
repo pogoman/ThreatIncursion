@@ -868,7 +868,9 @@ public class ThreatConvoys {
 			float mult = ThreatIncConfig.stagingTargetMult();
 			for (PlayStaging play : plays) {
 				if (play.wants == null) continue;
-				for (int i = 0; i < wants.length && i < play.wants.length; i++) wants[i] += play.wants[i] * mult;
+				// a navy's funded mission states its own margin and keep (stageForNavy)
+				float by = play.playId != null && play.playId.startsWith("grand:") && ThreatIncConfig.navySavesThenSends() ? 1f : mult;
+				for (int i = 0; i < wants.length && i < play.wants.length; i++) wants[i] += play.wants[i] * by;
 			}
 			targetsMemo.put(base.getId(), wants.clone());
 			return wants;
@@ -889,13 +891,29 @@ public class ThreatConvoys {
 				// what cheaper sieges the faction funds first out of the same network
 				float[] committed = committedBefore(base, wants);
 				for (int i = 0; i < have.length; i++) have[i] = Math.max(0f, have[i] - committed[i]);
-				boolean fits = siegeFundable(wants, have, wasHunt ? SIEGE_RETURN_SHARE : 1f);
+				// ONLY THE NAVY'S MUSTER BASE STOCKS FOR A MISSION (the user, 2026-12-15: "what is the point of staging if
+				// they dont move any resources to the staging colony"): under the navy rule no NPC base launches a siege of
+				// its own (IncursionManager.launchPlanned), yet every base nearest some hive banked that siege's 40-75k of
+				// fuel x1.5 and gave its convoys only what was above it - hw364c, the Hegemony's 138k of fuel sat 18-31k on
+				// five bases while its muster read 19k. Such a base now stocks a hunting force's needs, as one whose siege
+				// is past the faction's means does, and the rest goes to the muster (stageForPlay's wants)
+				boolean navy = ThreatIncConfig.navyStagesAlone() && ThreatIncConfig.npcGrandFleet() && ThreatIncConfig.npcNavyDoctrine();
+				// SAVE, THEN SEND (the user, 2026-12-15: "i would rather colonies dont constantly send to staging"): no base
+				// stocks anything until its navy's mission is funded (ThreatGrandFleets.musterSaving, stageForNavy)
+				if (navy && ThreatIncConfig.navySavesThenSends()) {
+					verdicts.remove(base.getId());
+					wants = new float[] {0f, 0f, 0f, 0f};
+					targetsMemo.put(base.getId(), wants.clone());
+					return wants;
+				}
+				boolean fits = !navy && siegeFundable(wants, have, wasHunt ? SIEGE_RETURN_SHARE : 1f);
 				if (fits) verdicts.remove(base.getId());
 				else verdicts.put(base.getId(), hive.getId());
 				int fuel = ThreatAid.index(Commodities.FUEL), supplies = ThreatAid.index(Commodities.SUPPLIES);
-				ThreatIncConfig.logOnChange("staging:" + base.getId(), fits ? "siege" : "hunt", "Staging: "
+				ThreatIncConfig.logOnChange("staging:" + base.getId(), fits ? "siege" : navy ? "navy" : "hunt", "Staging: "
 						+ base.getName() + " stocks for " + (fits ? "its siege of " : "a hunting force against ")
-						+ hive.getName() + " - the siege wants " + (int) wants[fuel] + " fuel, " + (int) wants[supplies]
+						+ hive.getName() + (navy ? " (the navy's muster base stocks the mission)" : "")
+						+ " - the siege wants " + (int) wants[fuel] + " fuel, " + (int) wants[supplies]
 						+ " supplies; in reach with " + (int) ThreatIncConfig.stagingHorizonMonths()
 						+ " months' banking: " + (int) have[fuel] + " fuel, " + (int) have[supplies] + " supplies");
 				if (!fits) {
@@ -1117,6 +1135,72 @@ public class ThreatConvoys {
 			if (s.factionId != null && !s.factionId.equals(base.getFactionId())) out.add(s.factionId);
 		}
 		return out;
+	}
+
+	/** Base id -> the mission's needs a navy's colonies are shipping there (stageForNavy), COMMODITIES order. Not saved: the muster restates it daily. */
+	protected static final Map<String, float[]> NAVY_NEEDS = new java.util.HashMap<String, float[]>();
+
+	/**
+	 * A FUNDED MISSION'S STOCK GOES TO THE MUSTER (ThreatGrandFleets.musterSaving): the base wants {@code need}
+	 * (COMMODITIES order) x navyStageMargin above what it keeps back from a launch - its floor, a front's keep, the
+	 * yards' supplies. The planner then ships exactly the shortfall, from the colonies holding the most first, each
+	 * giving all it has above its garrison floor ({@link #navyGives}).
+	 */
+	public static void stageForNavy(MarketAPI base, String playId, String factionId, StarSystemAPI system, float[] need) {
+		if (base == null || need == null) return;
+		float margin = Math.max(1f, ThreatIncConfig.navyStageMargin());
+		float[] wants = new float[ThreatReserves.COMMODITIES.length];
+		for (int i = 0; i < wants.length && i < need.length; i++) {
+			if (need[i] <= 0f) continue;
+			String c = ThreatReserves.COMMODITIES[i];
+			float kept = Math.max(0f, ThreatReserves.stock(base.getId(), c) - ThreatReserves.available(base, c));
+			if (Commodities.SUPPLIES.equals(c)) kept += ThreatFactionStock.yardWant(factionId);
+			wants[i] = need[i] * margin + kept;
+		}
+		NAVY_NEEDS.put(base.getId(), need.clone());
+		stageForPlay(base, playId, factionId, system, wants);
+	}
+
+	/** Whether the base's own faction's navy is shipping a funded mission's stock here (stageForNavy). */
+	protected static boolean navyStaging(MarketAPI base) {
+		return base != null && !base.isPlayerOwned() && ThreatIncConfig.navySavesThenSends()
+				&& playStaging().containsKey(base.getId() + "#grand:" + base.getFactionId());
+	}
+
+	/** {@link #worthSailing} for the planner; to a navy's muster (navyStaging) any shortfall over 3% of the mission's need sails - the margin over the need is 10%, so a base is never left just short by a load too small to send. */
+	protected static boolean worth(MarketAPI base, int i, float shortBy, float target) {
+		if (!navyStaging(base)) return worthSailing(ThreatReserves.COMMODITIES[i], shortBy, target);
+		float[] need = NAVY_NEEDS.get(base.getId());
+		return shortBy >= Math.max(1f, need != null && i < need.length ? 0.03f * need[i] : 0f);
+	}
+
+	/** What a colony gives its navy's funded mission: all it holds above its floor (the marines manning its defences among them), its fuel to nothing; a forward base keeps its garrison's upkeep, a world under a Threat army gives as {@link #frontWorldSpare}. */
+	protected static float navyGives(MarketAPI donor, String commodityId) {
+		if (donor == null || Commodities.SHIPS.equals(commodityId)) return 0f;
+		if (ThreatGroundFronts.hasFront(donor)) return frontWorldSpare(donor, commodityId);
+		float have = Commodities.FUEL.equals(commodityId) ? ThreatReserves.stock(donor.getId(), commodityId)
+				: ThreatReserves.available(donor, commodityId);
+		if (Commodities.SUPPLIES.equals(commodityId)) {
+			have -= ThreatFeeding.credit(donor);
+			if (ThreatFrontlines.isOutpost(donor)) {
+				have -= ThreatFrontlines.garrisonUpkeepAt(donor) * Math.max(0f, ThreatIncConfig.siegeOutpostKeepMonths());
+			}
+		}
+		return Math.max(0f, have);
+	}
+
+	/** What a navy's muster base and every colony of its faction whose stock reaches it hold together for a mission: the base's stock above its floor, what is at sea to it, and each donor's {@link #navyGives} net of its haul there. */
+	public static float navyPooled(MarketAPI base, FactionAPI faction, String commodityId) {
+		if (base == null || faction == null) return 0f;
+		float have = ThreatReserves.available(base, commodityId);
+		int i = ThreatAid.index(commodityId);
+		float[] at = inbound(base.getId());
+		if (i >= 0 && i < at.length) have += at[i];
+		for (MarketAPI m : IncursionManager.marketsReaching(faction, base)) {
+			if (m == base || sealed(m)) continue;
+			have += netOfHaul(commodityId, navyGives(m, commodityId), navyGives(m, Commodities.FUEL), haulRate(m, base, commodityId));
+		}
+		return have;
 	}
 
 	/** As below, the base's own faction's play. */
@@ -1506,7 +1590,7 @@ public class ThreatConvoys {
 				final float[] fractionShort = new float[ThreatReserves.COMMODITIES.length];
 				List<Integer> order = new ArrayList<Integer>();
 				for (int i = 0; i < ThreatReserves.COMMODITIES.length; i++) {
-					if (!worthSailing(ThreatReserves.COMMODITIES[i], shortBy[i], targets[i])) continue;
+					if (!worth(base, i, shortBy[i], targets[i])) continue;
 					fractionShort[i] = shortBy[i] / Math.max(1f, targets[i]);
 					order.add(Integer.valueOf(i));
 				}
@@ -1569,6 +1653,9 @@ public class ThreatConvoys {
 				// each donor sails once per pass, so the loop ends within the
 				// donors' count however the draws fall
 				java.util.Set<MarketAPI> drawn = new java.util.HashSet<MarketAPI>();
+				// the navy's own staging: its colonies give all they hold, and its hold on other spending is not on it
+				ThreatReserves.navyScope = navyStaging(base) ? base.getFactionId() : null;
+				try {
 				while (drawn.size() < donors.size() + zealots.size()) {
 					// net of everything at sea to it, the convoys just sailed
 					// and any relief or outpost return planned above included
@@ -1578,7 +1665,7 @@ public class ThreatConvoys {
 					for (Integer i : order) {
 						String c = ThreatReserves.COMMODITIES[i];
 						if (provisionsOnly && (Commodities.MARINES.equals(c) || Commodities.HAND_WEAPONS.equals(c))) continue;
-						if (!worthSailing(c, shortBy[i], targets[i])) continue;
+						if (!worth(base, i.intValue(), shortBy[i], targets[i])) continue;
 						donor = pickDonor(donors, base, c, drawn);
 						if (donor == null && Commodities.MARINES.equals(c) && !zealots.isEmpty()) {
 							donor = pickDonor(zealots, base, c, drawn);
@@ -1605,6 +1692,9 @@ public class ThreatConvoys {
 								+ " (" + factionId + "'s base): " + (marinesOnly ? (int) load[ThreatAid.index(Commodities.MARINES)]
 								+ " zealots" : "allied staging"));
 					}
+				}
+				} finally {
+					ThreatReserves.navyScope = null;
 				}
 			}
 		}
@@ -2724,6 +2814,16 @@ public class ThreatConvoys {
 
 	/** Stock a colony can spare: what it holds above its keep fraction of its own months basis (ThreatReserves.monthsBasis), plus a staging base's own siege needs. */
 	public static float spare(MarketAPI donor, String commodityId) {
+		if (donor != null && !Commodities.SHIPS.equals(commodityId)) {
+			// its navy's funded mission takes all it holds (navyGives); while that navy saves, nothing else is spared
+			if (donor.getFactionId() != null && donor.getFactionId().equals(ThreatReserves.navyScope)) return navyGives(donor, commodityId);
+			if (ThreatReserves.held(donor)) return 0f;
+		}
+		return spareOf(donor, commodityId);
+	}
+
+	/** {@link #spare} whatever the navy holds: a forward base's feeding reads it (upkeep is never held). */
+	public static float spareOf(MarketAPI donor, String commodityId) {
 		// ship hulls: the faction's built navy at its hull port (ThreatHulls.spareUnits), no reserve
 		if (Commodities.SHIPS.equals(commodityId)) return ThreatHulls.spareUnits(donor);
 		// a colony under a ground front gives nothing but the heavy armaments above its own
@@ -2808,7 +2908,8 @@ public class ThreatConvoys {
 			}
 		}
 		// not worth a sailing
-		if (best != null && bestSend < minLoad(best, commodityId)) return null;
+		// a navy's funded mission takes any load: the least worth a sailing would leave its base just short
+		if (best != null && (ThreatReserves.navyScope != null ? bestSend < 1f : bestSend < minLoad(best, commodityId))) return null;
 		return best;
 	}
 

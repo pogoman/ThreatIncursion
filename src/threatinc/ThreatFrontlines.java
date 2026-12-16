@@ -1582,6 +1582,8 @@ public class ThreatFrontlines {
 	 * markets (review).
 	 */
 	public static boolean canFund(MarketAPI base, float[] cost) {
+		// SAVING HOLDS THE REST (2026-12-15): no founding while the navy saves
+		if (ThreatReserves.held(base)) return false;
 		String[] ids = { Commodities.SUPPLIES, Commodities.FUEL };
 		// YARDS FIRST (the user, 2026-10-19): the supplies the faction holds for a yard it cannot pay yet are
 		// no kit's (ThreatFactionStock.yardWant) - hull production before staging bases
@@ -1862,6 +1864,8 @@ public class ThreatFrontlines {
 	 * military base - the producers it used to build, and the holds for them, are the core's (ThreatCoreBuild).
 	 */
 	protected static void build(MarketAPI market) {
+		// rebuild only (the user's trial, 2026-12-14): a base stands as it was founded - no Patrol HQ, no station upgrade
+		if (ThreatIncConfig.humansRebuildOnly()) return;
 		buildStep(market);
 	}
 

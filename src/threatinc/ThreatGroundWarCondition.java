@@ -71,6 +71,30 @@ public class ThreatGroundWarCondition extends BaseMarketConditionPlugin {
 		}
 	}
 
+	/**
+	 * THE CUT COMES OFF WITH THE CLAIM (2026-12-15, hw362b). An output cut to 0 is one {@link Industry#getAllSupply}
+	 * no longer lists (vanilla returns only entries above 0), so neither {@link #apply} nor {@link #unapply} ever
+	 * reached it to take the x0 off again: the entry kept it until the next SAVE (BaseIndustry.writeReplace ->
+	 * clearUnmodified drops zeroed entries, and the industry's next apply makes them afresh). A landing bombarded
+	 * out from orbit left every industry it had claimed making nothing - Chicomoztoc's Orbital Works "0 units of 0"
+	 * for the 840 days to the end of a test game that never saves, and nothing on the world for the next landing to
+	 * claim; a player's game mended itself at the next save. Drops the industry's zeroed entries now, as a save
+	 * would; the caller's reapply makes them afresh. Called where a claim ends ({@link ThreatOccupation#releaseClaim})
+	 * and where the condition goes ({@link ThreatGroundFronts#syncSiegeState}) - never on a plain reapply, where the
+	 * cut standing on the hidden entry is what holds a claimed industry's output at 0 between applies.
+	 */
+	public static void dropCuts(Industry ind) {
+		if (ind instanceof com.fs.starfarer.api.impl.campaign.econ.impl.BaseIndustry) {
+			((com.fs.starfarer.api.impl.campaign.econ.impl.BaseIndustry) ind).clearUnmodified();
+		}
+	}
+
+	/** {@link #dropCuts(Industry)} for every industry of the world: the front is gone and the condition with it. */
+	public static void dropCuts(com.fs.starfarer.api.campaign.econ.MarketAPI market) {
+		if (market == null) return;
+		for (Industry ind : market.getIndustries()) dropCuts(ind);
+	}
+
 	/** Takes the marker's production off an industry without creating the entry (clearUnmodified drops it). */
 	protected static void unmark(Industry ind, String id) {
 		for (MutableCommodityQuantity q : ind.getAllSupply()) {

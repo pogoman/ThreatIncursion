@@ -1424,6 +1424,8 @@ public class ThreatAidRequests {
 	public static boolean shortageStanding(MarketAPI market, String commodityId) {
 		ThreatReserves.CommodityStatus s = ThreatReserves.status(market, commodityId);
 		if (s == null) return false;
+		// NO COVER (the user, 2026-12-15): a depot that issues nothing has no need a convoy could meet
+		if (!ThreatReserves.coversShortage(commodityId)) return false;
 		if (s.exhausted) return true;
 		if (s.localDeficit <= 0 || s.covering) return false;
 		Long since = shortageSince().get(key(market, commodityId));

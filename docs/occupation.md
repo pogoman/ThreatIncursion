@@ -390,7 +390,9 @@ job) bound for the nearest live hive's bank (`ThreatColonyManager.bindStrayToNea
 GO_TO_LOCATION_AND_DESPAWN at the hive as `ThreatSwarmDefend.sendHome` does; what is shot down on the
 way is lost, nothing is teleported); the swarms above stand down (`standDown`); the market is marked
 gutted (`GUTTED_KEY`, `$threatinc_gutted`, expires after `occupationGuttedDays` 180) - no strike targets
-it meanwhile (`IncursionManager.isStrikeableWorld`) and vanilla's deciv is held off for as long - the
+it meanwhile (`IncursionManager.isStrikeableWorld`), and since 2026-12-15 no strike at another world of its
+system makes a first landing on it either (`ThreatStrikeFGI.doCustomRaidAction`, `strikeSparesGutted`: 33 of
+141 occupations in hw360a had begun inside the hold, on the yard being rebuilt) and vanilla's deciv is held off for as long - the
 Swarm Lifts Off notice goes out and the front is withdrawn (`ThreatGroundFronts.withdraw`; the fronts
 tick returns on a front gone). The strike planner picks the next target on its own.
 
@@ -418,9 +420,29 @@ holds every layer - the landing with all taken ("Consume" for the swarm, which n
 consume (resumed from the rebuild)", "W reclaims next: Y, consumed in M d"). Source typechecked 2026-10-31,
 UNTESTED.
 
-**The restore** (`ThreatCoreBuild.restoreStep`, in the pass after the yard step, before HOME FIRST):
-at a core site with consumed industries and no swarm on it, the quickest vanilla build time first (an
-industry needs a free slot), paid as any structure (`ThreatFrontlines.startNew`: the depot, then the
+**The cut comes off with the claim** (2026-12-15, `ThreatGroundWarCondition.dropCuts`; `facts.md`, "WHY DID YARDS"): the
+x0 on a claimed industry's outputs sits on supply entries vanilla no longer lists, so it is dropped by hand where a
+claim ends (`releaseClaim`) and where the front goes (`ThreatGroundFronts.syncSiegeState`) - before that a landing
+bombarded out from orbit left what it had claimed making nothing until the next save.
+
+**The restore** (`ThreatCoreBuild.restoreStep`) - and since 2026-12-15 08:47 the ONLY thing an NPC faction's core
+pass builds: REBUILD ONLY is the rule (`threatinc_humansRebuildOnly` true, the user: "i wanted rebuild only to stay
+on") - is YARD, MILITARY, REST, AND FREE (the user, 2026-12-15 07:00; run with building on in hw360, not yet
+with rebuild only). Order by `restoreRank`: the shipyard, the Patrol HQ / Military Base / High Command that makes the
+world a base (`baseMaker`), the other military, everything else; the quickest build within a class. With
+`threatinc_restoreFree` (true) a restore costs no supplies, only its build time: the step runs first in the
+faction's pass, starts one at every core site that has something to restore and nothing building (`startFree`),
+takes those sites off the pass's list, holds nothing and never ends the pass. What follows is the rule it
+replaced, still the code's path with the knob off (in the pass after the yard step, before HOME FIRST):
+at a core site with consumed industries and no swarm on it, SHIPYARDS FIRST, THE MILITARY LAST (the user,
+2026-12-14 22:00; `restorePick`, `restoreRank`: yards, then everything else not military, then the military,
+the quickest vanilla build time within a class; of the faction's sites one with a yard to restore starts
+first; knob `restoreYardsFirst`. Until then the quickest build first, the user's 2026-10-28 rule: it never
+reached a yard, the slowest build, and in the rebuild-only runs hw350a/b every faction's supplies budget
+read 0 from day 3,000 - only yards make supplies. Run in hw351-353, `game-runs-2.md` s107.) A consumed id whose
+upgrade chain stands on the world is dropped, not restored beside it (`ThreatOccupation.chainMate`, 2026-12-15:
+the yard step had raised a Heavy Industry and upgraded it, and a second Heavy Industry was then "restored"). An
+industry needs a free slot. Paid as any structure (`ThreatFrontlines.startNew`: the depot, then the
 faction's markets in reach) or its price held at the colony (`ThreatFactionStock.hold`); a restore
 started is the faction's whole pass. The world KEEPS what the eaten industry had installed (the user,
 2026-12-07, replacing "the restored industry is bare"): `consumeIndustry` -> `ThreatOccupation.keepItems` stores
@@ -462,6 +484,12 @@ builder's restore at full price and time. The four-at-three in the user's save i
 bug (with every producer "gone" the military ran in parallel from the start); the clocks only ever
 advance for `active`, at most `strataHeld` of them - hw305's dumps (`consuming` against `strataHeld`)
 check it.
+
+**A first build under a claim (2026-12-16, the user's save, Chicomoztoc; compiled, not run):** a claim on a
+structure still being built stops the build, as it already did for a rebuild. The unbuilt share is its eaten share, so
+the card reads "Consumed: N days left", and a release rebuilds it from there. A slot freed by a consumed industry
+waits for a first build to stand; a district taken claims it at once. `ThreatOccupation.claim`, `firstBuild`,
+`unbuiltShare`, `haltClaimedBuilds` (claims made by older jars).
 
 **Fix 3 (10:00, hw305 first read):** (a) Tigra City - a strike landed, took one district and lifted off at once with "0 industries consumed, nothing left to claim": its Orbital Works was under construction (no supply yet) and nothing else stood; `producers` now counts a producer under construction. (b) No strike for nothing: the strike target pickers (`pickStrikeTarget`, `stagedCandidates`) and the offensive's prong check skip a world with nothing claimable (`ThreatOccupation.worthEating`). (c) Closed economy: a bud stood down was "on no ledger" and its points vanished at the hive; `standDown` binds an unbound swarm to the nearest hive's bank (`bindStrayToNearest`) and sends it there, so its points are re-banked on arrival.
 
@@ -647,3 +675,61 @@ potentially the next district."
   pays one industry share of the hive rate, 0 at the cap); the tick does not pay it again.
 
 Built 2026-12-05, jar 21:00:57, untested in game.
+
+## 12. GROUND DEFENCE FIRST, AND A DOWNED STATION IS EATEN (2026-12-14, the user; jar 17:17:03, not run in game)
+
+The user, after hw343a showed 13 yards eaten against 51 built and navies of 769k FP: "lets just change
+consumption order by threat then. priority order now defence buildings that increase ground defence score in
+order of how much they increase, and let them consume battlestations etc as well. in response allow humans to
+build battlestations and upgrade them all the way through the star fortress".
+
+- **The claim order** (`next`, knob `occupationDefenceFirst`): the unclaimed structure with the highest
+  `defenceBonus`, then the rest by the fewest days left to eat (section 9's rule, 2026-10-31). `defenceBonus` is
+  the bonus in the structure's vanilla multiplier on `GROUND_DEFENSES_MOD`, read from vanilla's constants so a
+  disrupted or part-eaten structure still ranks:
+
+  | Structure | Bonus |
+  |---|---|
+  | Heavy Batteries, Star Fortress, Planetary Shield | 2 |
+  | Ground Defenses, Battlestation | 1 |
+  | Orbital Station | 0.5 |
+  | High Command | 0.3 |
+  | Military Base | 0.2 |
+  | Patrol HQ | 0.1 |
+
+  Any other structure ranks by the multiplier it holds on the stat now ("ind_" + id).
+- **Then the other military, then the yards** (`claimRank`, the user 17:40 after hw347a: "that's what I meant
+  they should prioritise military structures", and yes to the yards next; knob `occupationYardsNext`, jar
+  17:45:55, not run): a ground-defence structure ranks 10 + its bonus, any other military structure
+  (`isMilitary` - the Lion's Guard HQ) 2, Heavy Industry and Orbital Works 1, everything else 0. hw347a, before
+  this: 6 yards eaten in 620 days, the navies at 91k FP.
+- **Eating order** (`active`): the claims in the order made, one a district held. The rule of 2026-10-28
+  evening (producers take the slots, the military the ones left) holds only with the knob off.
+- **STATIONS ARE OFF THE MENU since 2026-12-15** (the user, Agiel's card: "maybe just turn off battle station
+  consuming"; knob `occupationConsumeStations` false, not run in game). `military` lists no station, so none is
+  claimed or held down, and a world with only its station left is gutted: `liftOff`, not `worthEating`. A claim an
+  older jar made is dropped at the next ground tick with what was eaten of it; the station repairs within
+  `STATION_HELD_DAYS`. The shield is still eaten. The station rules below hold only with the knob on.
+- **The station and the shield** (`military`, knob `occupationConsumeDefences`): claimable like any military
+  structure. This undoes 2026-10-27 ("they are infesting the battle station next???"). `isMilitary` counts
+  them, so the defenders' pick (`nextRelease`) takes them back first. Neither has an Occupied plugin: no
+  consumption bar on the card, no scaled effect; eaten, `market.removeIndustry` takes its entity and fleet.
+- **A station that can fight is not eaten** (the user, 17:12: "battlestation cannot be consumed unless it is
+  disrupted/undergoing repairs. if it can fight no consumption"): `military` lists the station only while it is
+  not functional (`stationFights` - disrupted, or still being built), so `next` never claims a fighting one,
+  it keeps no swarm on the world (`anyToClaim`, `liftOff`) and a world is `worthEating` for it only while it is down.
+- **A claimed station stays down** (`holdDown`, knob `occupationHoldsStationDown`, confirmed by the user 17:25; the user: "weird interactions
+  where consumption starts while its disrupted and then it becomes undisrupted midway"): from the claim (`claim`)
+  and at every tick while claimed its disruption is kept at 10 days at least, so its repairs never finish under
+  the troops eating it. A district retaken releases the claim (`releaseClaim` rebuilds the eaten share) and the
+  clock runs out. With the knob off, or should it fight again some other way, the tick drops the claim as no
+  longer claimable and forgets what was eaten of it.
+- **The humans' answer** (`ThreatCoreBuild.stationStep`, knob `coreStationLadder`): a core colony upgrades its
+  station to a star fortress whatever its size - 5,000 then 10,000 supplies - after every other step of the
+  pass, never in HOME FIRST (`coreComplete` reads `militaryNext`, unchanged). An eaten station is dropped from
+  the restore list (`restoreStep`): `militaryNext` raises an orbital station and the ladder climbs again.
+  Forward bases keep `ThreatFrontlines.tierForSize`.
+
+Not checked in game: how long vanilla keeps a beaten station disrupted against how soon a district falls (whether
+the swarm ever gets its claim in), a claimed station's card, a station claimed while upgrading, the release of a
+part-eaten station (`releaseClaim` puts it under vanilla's build, which keeps it out of the fight until rebuilt).

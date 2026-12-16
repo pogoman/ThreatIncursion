@@ -174,6 +174,16 @@ public class ThreatIncConfig {
 	/** Whether a recalled strike sends home only the fleets that cover what the system is short and sails on with the rest (ThreatStrikeFGI.recallTo); off, it comes home whole. */
 	/** A strike is built for its target from the whole hive's bank at a staging world, the garrisons stay home and nothing is recalled (IncursionManager.stagedSizes, pickStagedTarget; the user, 2026-10-05). Off: the system's spare swarms muster, and the recall. */
 	public static boolean strikeStaged() { return b("threatinc_strikeStaged", true); }
+	/** A spawned strike that has finished its attack ends at once and its fleets fly home one by one (ThreatStrikeFGI.endReturnLeg); false keeps vanilla's formation leg. */
+	public static boolean strikeHomeAlone() { return b("threatinc_strikeHomeAlone", true); }
+	/** The points staged for a standing strike order are that strike's and the world's own defence's alone (ThreatBudding.strikeHeld); false lets any bill spend them. */
+	public static boolean strikeStagedHeld() { return b("threatinc_strikeStagedHeld", true); }
+	/** Whether the belt guard lifts the go-slow speed limit vanilla leaves on a fleet in a fast-forwarded location (ThreatGoSlowReset). */
+	public static boolean goSlowReset() { return b("threatinc_goSlowReset", true); }
+	/** Whether a strike's bill is called from the nearest worlds whole, each for what the fuel pays (ThreatBudding.advanceStrikeNearest), in place of a share from every hive. */
+	public static boolean strikeGiversNearest() { return b("threatinc_strikeGiversNearest", true); }
+	/** The most fleet points one world sends a strike's staging as one Shifting Swarm (advanceStrikeNearest). */
+	public static float strikeShiftMaxFP() { return fd("threatinc_strikeShiftMaxFP", 2000f); }
 	/** A staged strike outweighs the defence last seen at its target by this (IncursionManager.stagedSizes). */
 	public static float strikeStagedMargin() { return fd("threatinc_strikeStagedMargin", 1.5f); }
 	/** A staged strike takes the spare Defense Swarms of the hive's systems first, the banks building only what is missing (IncursionManager.stagedPlan). Off: built from the banks alone. */
@@ -192,6 +202,10 @@ public class ThreatIncConfig {
 	public static boolean swarmOffensive() { return b("threatinc_swarmOffensive", true); }
 	/** Months a campaign may save before the fund pays what it can and a new one starts. */
 	public static float offensiveHorizonMonths() { return fd("threatinc_offensiveHorizonMonths", 12f); }
+	/** A RICH SWARM SENDS MORE (the user, 2026-12-15): the months of its income the strike fund keeps back; a campaign is scaled up to spend the fund above them (ThreatOffensive.pass). 0: off, every strike sized to its expected defence alone. */
+	public static float offensiveRichMonths() { return fd("threatinc_offensiveRichMonths", 6f); }
+	/** The most a rich swarm's campaign is scaled up, x the size its expected defence asks. */
+	public static float offensiveRichMaxScale() { return fd("threatinc_offensiveRichMaxScale", 3f); }
 	/** The horizon at full losing pressure (ThreatStance.losingPressure); between, it shrinks from offensiveHorizonMonths by degree. */
 	public static float offensiveLosingMonths() { return fd("threatinc_offensiveLosingMonths", 3f); }
 	/** LOSING HOLDS THE NAVY (the user, 2026-10-10, D1): from this losing pressure the campaign prices only a month's fund and the rest pays the pressed hives (ThreatOffensive.pass); 0 = never. */
@@ -233,6 +247,10 @@ public class ThreatIncConfig {
 	public static float consolidateStandPercentile() { return fd("threatinc_consolidateStandPercentile", 0.75f); }
 	/** Days a reinforcement may be in flight before it is logged where it stands and ordered on again (ThreatColonyManager.overdue); 0 = never. */
 	public static float reinforcementOverdueDays() { return f("threatinc_reinforcementOverdueDays"); }
+	/** A reinforcement outside its target's system with the player nowhere near flies offline: off the map, arriving after its burn's days (ThreatColonyManager.takeOffline, the user 2026-12-15). */
+	public static boolean reinforcementsOffline() { return b("threatinc_reinforcementsOffline", true); }
+	/** Light-years of the player within which a reinforcement stays, or comes back, on the map. */
+	public static float reinforcementOfflineLY() { return fd("threatinc_reinforcementOfflineLY", 3f); }
 	/** Whether the humans read a seen strike as bound for its system, not for its worlds: guards, help and mobilisation key off the system (ThreatFrontlines.boundFor). */
 	public static boolean strikeSeenBySystem() { return b("threatinc_strikeSeenBySystem", true); }
 	/** A Threat strike close to a fleet of a faction not yet at war mobilises it (ThreatProximity, the user 2026-12-09). */
@@ -434,6 +452,18 @@ public class ThreatIncConfig {
 	public static float occupationConsumeMult() { return f("threatinc_occupationConsumeMult"); }
 	/** The military structures are consumed too, after every producer. */
 	public static boolean occupationConsumeMilitary() { return b("threatinc_occupationConsumeMilitary", true); }
+	/** The swarm claims the structure that raises the world's ground defence most first (ThreatOccupation.next, defenceBonus), then the rest easiest first; off: easiest first throughout, as before 2026-12-14. */
+	public static boolean occupationDefenceFirst()   { return b("threatinc_occupationDefenceFirst", true); }
+	/** With occupationDefenceFirst, the swarm claims the shipyards (Heavy Industry, Orbital Works) straight after the military structures, ahead of every other producer (ThreatOccupation.claimRank). */
+	public static boolean occupationYardsNext()      { return b("threatinc_occupationYardsNext", true); }
+	/** The swarm also claims and consumes any other structure that raises the world's ground defence, a Planetary Shield (ThreatOccupation.military); its orbital station only with occupationConsumeStations. */
+	public static boolean occupationConsumeDefences() { return b("threatinc_occupationConsumeDefences", true); }
+	/** With occupationConsumeDefences, the orbital station is consumed too, while it cannot fight (ThreatOccupation.stationFights); off since 2026-12-15. */
+	public static boolean occupationConsumeStations() { return b("threatinc_occupationConsumeStations", false); }
+	/** An NPC core colony upgrades its station to a star fortress whatever its size, after every other build of the pass (ThreatCoreBuild.stationStep); off: battlestation from size 4, star fortress from 6. */
+	public static boolean coreStationLadder()        { return b("threatinc_coreStationLadder", true); }
+	/** A station the swarm has claimed stays disrupted until the claim is released (ThreatOccupation.holdDown); off: one repaired mid-way drops its claim and what was eaten. */
+	public static boolean occupationHoldsStationDown() { return b("threatinc_occupationHoldsStationDown", true); }
 	/** Days a gutted world is no strike's target and vanilla's deciv is held off after the swarm lifts off. */
 	public static float occupationGuttedDays() { return f("threatinc_occupationGuttedDays"); }
 	/** Days a notice stays in the Intel tab after it is posted (ThreatNotice.send, pruned daily by ThreatNotice.pruneExpired); 0 keeps none (the user, 2026-10-31; 60 -> 90 on 2026-12-09). */
@@ -498,6 +528,16 @@ public class ThreatIncConfig {
 	public static float onwardCoverDays()     { return fd("threatinc_onwardCoverDays", 3f); }
 	/** An NPC navy's offence is a typed expedition (siege, raid, bombing - ThreatSuppression) in place of the grand fleet. */
 	public static boolean npcNavyDoctrine()   { return b("threatinc_npcNavyDoctrine", true); }
+	/** Only the navy's muster base stocks for a mission; every other NPC base stocks a hunting force's needs and gives the rest (ThreatConvoys.siegeStock, the user 2026-12-15). */
+	public static boolean navyStagesAlone()   { return b("threatinc_navyStagesAlone", true); }
+	/** OFF (tried and failed, hw365c 2026-12-15: part raids spent the marines a siege waits for). On: an NPC navy launches the part of a raid its marines cover, or the sat bombs its fuel covers (ThreatGrandFleets.choose). */
+	public static boolean npcPartMissions()   { return b("threatinc_npcPartMissions", false); }
+	/** Fuel banks by the War footing: a colony its footing units, no faction cap, a forward base none; the footing adds no fuel demand on top (ThreatReserves.footingFuelUnits, the user 2026-12-15). */
+	public static boolean reserveFuelByFooting() { return b("threatinc_reserveFuelByFooting", true); }
+	/** The most expeditions an NPC navy has out at once (ThreatGrandFleets.musterDoctrine); 0: as many as its hulls and its bases' stock send; 1: one at a time, as before 2026-12-14. */
+	public static int navyExpeditionsAtOnce() { return Math.max(0, (int) fd("threatinc_navyExpeditionsAtOnce", 0f)); }
+	/** Days a prong of the offensive waits for its staging colony to hold its bill before it is dropped (ThreatOffensive.poll); 0: dropped on its day, as before 2026-12-14. */
+	public static float prongStagingDays()    { return fd("threatinc_prongStagingDays", 60f); }
 	/** A navy that has this share of the marines a higher mission takes waits for it instead of launching a lower one. */
 	public static float npcMissionWaitShare() { return fd("threatinc_npcMissionWaitShare", 0.6f); }
 	/** ... for at most this many days of muster against the same system. */
@@ -522,10 +562,12 @@ public class ThreatIncConfig {
 	public static float densitySelfWeight()   { return f("threatinc_densitySelfWeight"); }
 	/** Strata a world keeps from the hive's strikes and shifts (800: a seed's worth - never below size 2 by choice). */
 	public static float shiftFloorStrata()    { return f("threatinc_shiftFloorStrata"); }
-	/** Strata a structure the hive planner builds costs the building world (750: 250 FP at strataPerFP 3). */
+	/** Strata a structure the hive planner builds costs the building world (750: 150 FP at strataPerFP 5). */
 	public static float structureStrata()     { return f("threatinc_structureStrata"); }
 	/** Strata a seed is founded with, paid by its source beyond the Seeding Swarm's hulls (400: size 1; the carrier absorbed on landing makes 800, size 2). */
 	public static float seedStrata()          { return f("threatinc_seedStrata"); }
+	/** Fuel the swarm arrives with, banked once when its home chain is launched (ThreatFuel.grantArrival; 5,000: about a month of a first fuel plant). */
+	public static float arrivalFuel()         { return f("threatinc_arrivalFuel"); }
 	/** Strata a hive world moves a day, budding or absorbing, at least (400: 80 FP, the flow of a size-6 world or smaller). */
 	public static float strataFlowPerDay()    { return f("threatinc_strataFlowPerDay"); }
 	/** The flow as a fraction of the world's strata a day (0.02: a size-7 world moves 512, a fortress 1,024). */
@@ -536,6 +578,10 @@ public class ThreatIncConfig {
 	public static boolean fleetsNeedPort()    { return b("threatinc_fleetsNeedPort", true); }
 	/** Whether a hive system buds its defence when a hostile warfleet enters it, not when one stands over a world (ThreatBudding.pollEntry). */
 	public static boolean budOnSystemEntry()  { return b("threatinc_budOnSystemEntry", true); }
+	/** Whether a siege the swarm has seen bound for a hive system weighs as one in it: the system buds its defence from the sighting (ThreatBudding.pollEntry). */
+	public static boolean budOnSiegeSighted() { return b("threatinc_budOnSiegeSighted", true); }
+	/** Whether a hive with a siege seen bound for its system gives nothing out of it: no strike share, shift, relief swarm or seeding wave (ThreatBudding.holds). */
+	public static boolean holdOnSiegeSighted() { return b("threatinc_holdOnSiegeSighted", true); }
 	/** The smallest swarm a world is ordered to bud against intruders in its system (ThreatBudding.pollEntry), in fleet points. */
 	public static float entryBudMinFP()       { return fd("threatinc_entryBudMinFP", 100f); }
 	/** Strata a day of bombardment by one fleet point razes off a hive (1: 1,000 FP raze a size-5 hive's 6,400 in 7 days). */
@@ -815,6 +861,22 @@ public class ThreatIncConfig {
 	public static float reserveShortageCoverFraction() { return f("threatinc_reserveShortageCoverFraction"); }
 	/** Days one issue from the depot holds the colony's availability up; 0 = no covering (rule 3). */
 	public static float reserveShortageCoverDays() { return f("threatinc_reserveShortageCoverDays"); }
+	/** Whether a depot issues FUEL to cover its colony's fuel shortage (ThreatReserves.coverShortage); off since 2026-12-15, the user. */
+	public static boolean reserveShortageCoverFuel() { return b("threatinc_reserveShortageCoverFuel", false); }
+	/** SAVE, THEN SEND (the user, 2026-12-15; ThreatGrandFleets.musterSaving): an NPC navy's colonies ship nothing to its muster base until together they hold a mission's stock, then ship exactly that; off: the bases stock as before. */
+	public static boolean navySavesThenSends() { return b("threatinc_navySavesThenSends", true); }
+	/** What a funded mission's muster base is stocked to, as a multiple of the mission's needs (ThreatConvoys.stageForNavy). */
+	public static float navyStageMargin() { return fd("threatinc_navyStageMargin", 1.1f); }
+	/** The share of a mission's needs at which a saving navy holds its faction's other spending (ThreatGrandFleets.holding); over 1: only once funded. */
+	public static float navyHoldShare() { return fd("threatinc_navyHoldShare", 0.6f); }
+	/** The most days a navy holds its faction's other spending on one stretch; 0: no limit. */
+	public static float navyHoldDays() { return fd("threatinc_navyHoldDays", 180f); }
+	/** DEFENCE FIRST, FOR THE WORLDS THAT MATTER (the user, 2026-12-15): an NPC navy launches nothing new while a Threat army stands on a shipyard world, its muster base or its faction's largest colony (ThreatGrandFleets.vitalInvaded). */
+	public static boolean navyDefendsHome() { return b("threatinc_navyDefendsHome", true); }
+	/** THE HOME GUARD: the share of its whole navy (free and out) an NPC navy leaves at home when it launches; 0: every free hull may go. */
+	public static float navyHomeGuardShare() { return fd("threatinc_navyHomeGuardShare", 0.33f); }
+	/** Days of tactical bombardment over the landing world an NPC navy's expedition loads fuel for, past its passage and planned sat bombs (ThreatGrandFleets.fuelLoad); under 0: all the base holds. */
+	public static float navyLoadBombardDays() { return fd("threatinc_navyLoadBombardDays", 1f); }
 	/** Months of its own production a colony's floor and donor keep are measured against - not a ceiling (2026-09-29). */
 	public static float reserveCapMonths()    { return f("threatinc_reserveCapMonths"); }
 	/** Months of production each colony holds the moment its faction mobilises. */
@@ -829,6 +891,21 @@ public class ThreatIncConfig {
 	public static boolean baseRequiresWaystation() { return b("threatinc_baseRequiresWaystation", true); }
 	/** An NPC faction's mobilisation builds a Waystation at every military world with a spaceport. */
 	public static boolean mobilisationBuildsWaystation() { return b("threatinc_mobilisationBuildsWaystation", true); }
+	/**
+	 * REBUILD ONLY, a trial switch (the user, 2026-12-14): an NPC faction builds and upgrades nothing it did not have -
+	 * no yard, military ladder, station, producer or conversion (ThreatCoreBuild.poll), its
+	 * forward bases stand as founded (ThreatFrontlines.build) - and only restores what the swarm consumed
+	 * (restoreStep, a station at its old tier). HOME FIRST does not hold. Forward bases are still founded. The
+	 * mobilisation Waystation STAYS (ThreatReserves): a world is a base only with one (IncursionManager.isBase), and
+	 * hw349a/b, run with it blocked, launched no expedition in 3,800 days ("no known Threat world in reach of a base").
+	 */
+	public static boolean humansRebuildOnly() { return b("threatinc_humansRebuildOnly", true); }
+	/** The day on the war clock a war usually opens by; one that opens later gives the factions a head start (ThreatWarState.lateMonths). */
+	public static float lateWarFromDay() { return fd("threatinc_lateWarFromDay", 1200f); }
+	/** Months of banking and of yard output a mobilising faction starts with for each month the war opened late; 0 off. */
+	public static float lateWarBoostMult() { return fd("threatinc_lateWarBoostMult", 1f); }
+	/** The most months the late war's head start counts. */
+	public static float lateWarMaxMonths() { return fd("threatinc_lateWarMaxMonths", 36f); }
 	/** Exponent on every ground-war strength ratio: 1 = linear (default), 2 = Lanchester square law. */
 	public static float groundStrengthExponent() { return f("threatinc_groundStrengthExponent"); }
 	/** Fraction of the marines an expedition wants that its base must hold, or it waits. */
@@ -923,6 +1000,14 @@ public class ThreatIncConfig {
 	public static boolean intelFogOfWar()     { return b("threatinc_intelFogOfWar", true); }
 	/** Days in which a report's trust halves. */
 	public static float intelHalfLifeDays()   { return f("threatinc_intelHalfLifeDays"); }
+	/** How much of the earlier strikes' met-over-sized sums each new strike leaves (ThreatSwarmIntel.noteMet; 0.9: about ten strikes of memory). */
+	public static float responseKeep()        { return f("threatinc_responseKeep"); }
+	/** The most the learned answer multiplies a strike's expected defence by (ThreatSwarmIntel.responseRatio; 2, 0 = no cap). */
+	public static float responseRatioMax()    { return f("threatinc_responseRatioMax"); }
+	/** The swarm's figure for a faction's navy (ThreatSwarmIntel.knownNavyFP) counts a system's fleets once, not once a world of it (the user, 2026-12-15). */
+	public static boolean swarmNavyOncePerSystem() { return b("threatinc_swarmNavyOncePerSystem", true); }
+	/** ... and leaves out the forces the swarm sees bound for its hives: they answer no strike at home. */
+	public static boolean swarmNavyLessAttacks() { return b("threatinc_swarmNavyLessAttacks", true); }
 	/** The swarm's own fog of war: it knows humans only from its reports (ThreatSwarmIntel, docs/threat-fog.md); off = today's live reads. */
 	public static boolean swarmFogOfWar()     { return b("threatinc_swarmFogOfWar", true); }
 	/** Days a sighted human attack still counts toward a hive system's pressure after it was last seen. */
@@ -1086,8 +1171,22 @@ public class ThreatIncConfig {
 	public static float reliefFleetFP()       { return f("threatinc_reliefFleetFP"); }
 	/** Fleet points a relief brings per fleet point of swarm over an invaded world (2026-10-22, the user, after the siege's 1.5 held every relief for Sindria): the goal, the enough gate, the one-body build and a guard over a swarm-held orbit all read it. */
 	public static float reliefOrbitMargin()   { return f("threatinc_reliefOrbitMargin"); }
+	/** THE RELIEF OVER A WORLD FIGHTS AS ONE (the user, 2026-12-15): its fleets decide nothing alone; ThreatReliefMuster sums every fleet of ours on station against the Threat's and starts one battle for all of them at reliefOrbitMargin. Off: each fleet's own AI decides, as before. */
+	public static boolean reliefFightsTogether() { return b("threatinc_reliefFightsTogether", true); }
 	/** THE PLAYER AT THE WALL (2026-10-23, the user, Sindria): while the player's own guard or Defend fleets (or the player's fleet) stand over an invaded world, its owner and partners send what relief they can build, enough or not (ThreatFleetOrders.playerAtTheWall). */
 	public static boolean reliefFollowsPlayer() { return b("threatinc_reliefFollowsPlayer", true); }
+	/** The player's fleet points over an invaded world from which the player is at the wall (ThreatFleetOrders.playerAtTheWall; 2026-12-14, hw350b: any at all counted and a parked 35 FP fleet set off 754 tiny reliefs). */
+	public static float reliefPlayerMinFP() { return fd("threatinc_reliefPlayerMinFP", 100f); }
+	/** THE LEAST RELIEF (2026-12-14): a relief under this many points and short of the owed points is not sent (ThreatFleetOrders.reliefTooSmall). 0 off. */
+	public static float reliefMinFP() { return fd("threatinc_reliefMinFP", 100f); }
+	/** NO LANDING FOR NOTHING (2026-12-14): a strike puts a first landing only on a world with something to claim (ThreatStrikeFGI.doCustomRaidAction, ThreatOccupation.worthEating). */
+	public static boolean strikeLandsOnlyToEat() { return b("threatinc_strikeLandsOnlyToEat", true); }
+	/** Whether a strike makes no first landing on a world inside its gutted hold, whatever world of the system it was aimed at (ThreatStrikeFGI.doCustomRaidAction; 2026-12-15). */
+	public static boolean strikeSparesGutted() { return b("threatinc_strikeSparesGutted", true); }
+	/** YARDS FIRST, DEFENCES LAST (the user, 2026-12-14): what the swarm ate is restored shipyards first, the military last, the quickest within a class (ThreatCoreBuild.restoreStep); false: the quickest build first, as 2026-10-28. */
+	public static boolean restoreYardsFirst() { return b("threatinc_restoreYardsFirst", true); }
+	/** Whether an NPC faction restores what the swarm ate at no supplies, for the build time alone (the user, 2026-12-15; ThreatCoreBuild.restoreStep). */
+	public static boolean restoreFree() { return b("threatinc_restoreFree", true); }
 	/** RELIEF GOES WHERE THE SWARM IS (2026-10-23, the user, the Hegemony relief idling over Volturn while Sindria burned): a relief on station over a world with no Threat fleet moves to the owner's nearest invaded world where the swarm holds the orbit and it can outweigh it with the guards there, or the player is at the wall (ThreatFleetOrders.retaskReliefs). */
 	public static boolean reliefRetask() { return b("threatinc_reliefRetask", true); }
 	/** HOME WHEN THE SYSTEM IS QUIET (2026-10-24, the user): days a relief's system must hold no Threat fleet before the relief goes home; 0 holds it until the army on the ground is gone (ThreatFleetOrders.reliefQuiet). */
@@ -1146,6 +1245,8 @@ public class ThreatIncConfig {
 	public static float hullAidKeepFraction() { return f("threatinc_hullAidKeepFraction"); }
 	/** Credits a fleet point of ship hulls is worth to the player's aid contracts and standing; 0 = priced as the ships good, 200 items a unit (ThreatAid.valueAt). */
 	public static float hullCreditsPerFP()   { return f("threatinc_hullCreditsPerFP"); }
+	/** Credits a marine counts for in aid standing, sent or received; 0 = the receiving market's price (ThreatAid.standingValue). */
+	public static float aidCreditsPerMarine() { return f("threatinc_aidCreditsPerMarine"); }
 	/** Whether the player can send aid from their colonies and the capacity ledger applies. */
 	public static boolean aidEnabled()        { return b("threatinc_aidEnabled", true); }
 	/** Fleet points a player colony can have at sea at 100% fleet size. */

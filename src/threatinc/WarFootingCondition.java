@@ -37,7 +37,7 @@ public class WarFootingCondition extends BaseMarketConditionPlugin {
 				: Misc.ucFirst(faction.getDisplayNameWithArticle());
 		boolean backed = ThreatReserves.isBacked(market);
 		tooltip.addPara(who + " is mobilised against the Threat. Demand for marines, heavy "
-				+ "armaments, fuel and supplies is raised by %s here; "
+				+ (ThreatIncConfig.reserveFuelByFooting() ? "armaments and supplies" : "armaments, fuel and supplies") + " is raised by %s here; "
 				+ (backed ? "the resource stockpile is the war reserve."
 						: "the war reserve covers this colony's own shortages before anything sails."),
 				opad, h, units + (units == 1 ? " unit" : " units"));
@@ -98,6 +98,8 @@ public class WarFootingCondition extends BaseMarketConditionPlugin {
 		} else if (s.exhausted) {
 			tooltip.addPara(name + ": %s banked. Short %s; depot too low to issue.", pad, neg,
 					stock, units(s.localDeficit));
+		} else if (s.localDeficit > 0 && !ThreatReserves.coversShortage(c)) {
+			tooltip.addPara(name + ": %s banked. Short %s.", pad, h, stock, units(s.localDeficit));
 		} else if (s.localDeficit > 0) {
 			tooltip.addPara(name + ": %s banked. Short %s; cover due.", pad, h, stock,
 					units(s.localDeficit));

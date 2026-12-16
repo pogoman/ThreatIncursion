@@ -5,11 +5,16 @@
 # the launcher prefs, which each launch sets in turn. A game is launched and loaded in the foreground (about
 # 90 s each); after that no window needs the foreground.
 #
-# Fast-forward without the foreground: LWJGL keeps Left Shift down only while the SYSTEM reports it down
-# (WindowsKeyboard.poll: GetAsyncKeyState), so a Shift posted to a window alone is dropped at once (trial
-# sbs1: 7 days a minute against 215). The script holds Left Shift system-wide and posts the key-down to every
-# game window four times a second. While it is held, typing on this machine is shifted: the moment keyboard
-# or mouse is touched it lets go and waits for -IdleSeconds of quiet (the games run on at normal speed).
+# Fast-forward with nothing held (2026-12-14, the user works on this machine while batches run): the games are
+# started with speed-up as a TOGGLE (the gameplay setting speedupToggle, which the launcher reads from the
+# gameplaySettings pref; CampaignState then flips its fastForward on the key EVENT instead of following the key's
+# state), so one Shift posted to each window turns it on and the keyboard is left alone. The toggle cannot be
+# read back: the clock is the check - a game advancing under -SlowRate days a minute gets the Shift again.
+# -HoldShift is the way before it: LWJGL keeps Left Shift down only while the SYSTEM reports it down
+# (WindowsKeyboard.poll: GetAsyncKeyState), so with speed-up on hold a Shift posted to a window alone is dropped
+# at once (trial sbs1: 7 days a minute against 215). The script then holds Left Shift system-wide and posts the
+# key-down to every game window four times a second; typing on this machine is shifted meanwhile, so the moment
+# keyboard or mouse is touched it lets go and waits for -IdleSeconds of quiet (the games run on at normal speed).
 #
 #   sbs.ps1 -Tags hw6a,hw6b,hw6c -Days 3750                       three runs on shipped defaults
 #   sbs.ps1 -Tags a,b -Knobs "b:threatinc_someKnob=2;threatinc_other=true"   a knob set for one run only - ONLY a knob with a
@@ -35,7 +40,8 @@
 # Otherwise never saves a game. Run with no game open; it kills any that is.
 param([Parameter(Mandatory = $true)][string[]]$Tags, [int]$Days = 3750, [int]$TrialSeconds = 0,
   [string]$Knobs = "", [int]$IdleSeconds = 60, [int]$MaxMinutes = 240, [switch]$KeepSettings,
-  [string]$Base = "", [string]$Bases = "", [string]$Checkpoint = "", [int]$SaveEvery = 60, [int]$Snapshots = 0, [string]$Resolution = "1600x900")
+  [string]$Base = "", [string]$Bases = "", [string]$Checkpoint = "", [int]$SaveEvery = 60, [int]$Snapshots = 0, [string]$Resolution = "1600x900",
+  [switch]$HoldShift, [int]$SlowRate = 12)
 $star = 'C:\Program Files (x86)\Fractal Softworks\Starsector'
 $core = "$star\starsector-core"; $saves = "$star\saves"; $root = "$saves\_sbs"
 $mod = "$star\mods\ThreatIncursion"; $h = "$mod\tools\test-harness"; $ff = "$h\fastforward"
@@ -82,6 +88,11 @@ public class SBS {
 function UI { powershell -NoProfile -ExecutionPolicy Bypass -File "$h\ui.ps1" @args }
 # topmost while a game is launched (its clicks must land on it whatever else is open), not after
 function Place($hwnd, $x, $y) { powershell -NoProfile -ExecutionPolicy Bypass -File "$h\place.ps1" -X $x -Y $y -Hwnd $hwnd | Out-Null }
+# A PAUSED campaign whose window is not the active one sleeps and reads no key (BaseGameState.traverse, core setting
+# idleWhileWindowNotVisible): a Space posted to it does nothing until the window is active again (hw343b, 2026-12-14:
+# the user at work took the foreground during the load, and minimised the window). So before any key meant for a
+# paused game the window is put on top and its title bar clicked; an unpaused game needs none of this
+function Wake($hwnd, $x, $y) { Place $hwnd $x $y; UI -Action click -Hwnd $hwnd -X 300 -Y -14 | Out-Null; Start-Sleep -Milliseconds 400 }
 function Idle { (([long][BitConverter]::ToUInt32([BitConverter]::GetBytes([Environment]::TickCount), 0)) - [long][SBS]::LastInput()) / 1000 }
 function Games { Get-CimInstance Win32_Process -Filter "Name = 'java.exe'" | Where-Object { $_.CommandLine -like '*com.fs.starfarer.StarfarerLauncher*' } }
 function KillGames { Games | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep 3 }
@@ -112,6 +123,17 @@ KillGames
 # the run settings into the shared store (resolution, autosave off, Shift at 48x, the debug switches); every
 # game's own copy of saves\common is taken after, so restore.ps1 at the end leaves the user's as it was
 powershell -NoProfile -ExecutionPolicy Bypass -File "$ff\run-settings.ps1" -Save $base -Resolution $Resolution | Out-Null
+# speed-up as a toggle for these games (on hold with -HoldShift). The pref is one JSON string, each capital
+# spelt /X; a machine that never changed its gameplay settings has none, and the launcher reads every key it
+# does not find at its default. restore.ps1 puts the user's value back (or takes the value away again)
+$gs = (Get-ItemProperty $key).'gameplay/Settings'
+$tog = if ($HoldShift) { 'false' } else { 'true' }
+if ($gs -match '"speedup/Toggle":(true|false)') { $gs = $gs -replace '"speedup/Toggle":(true|false)', ('"speedup/Toggle":' + $tog) }
+elseif (-not $HoldShift) {
+  if (-not $gs -or $gs -match '^\s*\{\s*\}\s*$') { $gs = '{"speedup/Toggle":true,"autosave/On":false}' }
+  else { $gs = '{"speedup/Toggle":true,' + $gs.TrimStart().Substring(1) }
+}
+if ($gs) { Set-ItemProperty $key -Name 'gameplay/Settings' -Value $gs }
 # not $knobs: PowerShell names ignore case, and that is the -Knobs string itself
 $knobOf = @{}
 foreach ($part in ($Knobs -split '\|' | Where-Object { $_ })) { $t, $kv = $part -split ':', 2; $knobOf[$t] = $kv }
@@ -195,8 +217,9 @@ while ($queue.Count -gt 0) {
   do { Start-Sleep 3 } while ((Hits $log "Reading save data from") -lt 1 -and (Get-Date) -lt $deadline)
   Start-Sleep 8
   $loaded = $false
-  # Continue on the main menu: the 1600x900 set, or 1920x1080's (1350,372 on the laptop panel, 1392,372 docked - testing-harness.md)
-  $continues = if ($Resolution -eq "1920x1080") { @(@(1350, 372), @(1392, 372), @(1350, 372)) } else { @(@(1290, 256), @(1290, 256), @(1190, 282)) }
+  # Continue on the main menu: the 1600x900 set, or 1920x1080's. 0.98.5a-RC10 (shot 2026-12-13, 3440x1440 monitor): Continue spans
+  # x 1338-1635, y 295-335; RC8's 1350,372 / 1392,372 now land on Tutorials
+  $continues = if ($Resolution -eq "1920x1080") { @(@(1486, 315), @(1486, 315), @(1546, 315)) } else { @(@(1232, 282), @(1290, 256), @(1190, 282)) }  # 1232,282 first: 0.98.5a-RC10's menu (2026-12-12)
   foreach ($xy in $continues) {
     $hwnd = [SBS]::Find($procId, "Starsector")
     UI -Action click -Hwnd $hwnd -X $xy[0] -Y $xy[1] | Out-Null
@@ -210,6 +233,7 @@ while ($queue.Count -gt 0) {
   $running = $false
   foreach ($try in 1..2) {
     $c0 = Hits "$d\ti-$tag.txt" '^Clock: day'
+    Wake $hwnd $x $y
     Post $hwnd 0x20 0x39
     Start-Sleep 28
     if ((Hits "$d\ti-$tag.txt" '^Clock: day') -gt $c0) { $running = $true; break }
@@ -217,32 +241,39 @@ while ($queue.Count -gt 0) {
   [SBS]::SetWindowPos($hwnd, [IntPtr](-2), 0, 0, 0, 0, 0x13) | Out-Null
   Say ("$tag loaded, pid $procId, clock " + $(if ($running) { "running" } else { "NOT RUNNING" }))
   $g += [pscustomobject]@{ Tag = $tag; ProcId = $procId; Hwnd = $hwnd; Inst = $inst; Done = $false; Last = -1; LastAt = (Get-Date); Nudged = 0
-    Base = $b; LastSaveWar = -1; LaunchWar = -1 }
+    Base = $b; LastSaveWar = -1; LaunchWar = -1; X = $x; Y = $y; RateDay = 0; RateAt = (Get-Date); TogRate = -1.0; NoTogUntil = (Get-Date) }
 }
 
 if ($g.Count -gt 0) {
   $down = [IntPtr]0x002A0001
   $held = $false; $mark = 0; $t0 = Get-Date; $next = $t0; $ffSeconds = 0.0; $tick = Get-Date
   $start = @{}; foreach ($x in $g) { $c = Day $x.Tag; $start[$x.Tag] = if ($c) { $c.Run } else { 0 } }
-  Say ("fast-forward: " + ($g | ForEach-Object { $_.Tag }) -join ', ')
+  Say ("fast-forward: " + (($g | ForEach-Object { $_.Tag }) -join ', ') + $(if ($HoldShift) { " (Shift held)" } else { " (speed-up toggled, nothing held)" }))
+  if (-not $HoldShift) {
+    # one Shift, down and up, posted to each window: the toggle goes on
+    foreach ($x in $g) { Post $x.Hwnd 0x10 0x2A; $x.RateDay = $start[$x.Tag]; $x.RateAt = Get-Date }
+  }
   try {
     while ($true) {
       $now = Get-Date
-      if (-not $held) {
-        # hold Left Shift system-wide; what the hold itself stamps as the last input is the mark to compare with
-        [SBS]::keybd_event(0xA0, 0x2A, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 150
-        $held = $true; $mark = [SBS]::LastInput(); $tick = Get-Date
-      } elseif ([SBS]::LastInput() -ne $mark) {
-        # someone is at the machine: let go, and wait for it to fall quiet
-        [SBS]::keybd_event(0xA0, 0x2A, 2, [UIntPtr]::Zero); $held = $false
-        $ffSeconds += ((Get-Date) - $tick).TotalSeconds
-        Say "keyboard or mouse touched: Shift released, waiting for $IdleSeconds s of quiet"
-        do { Start-Sleep 5; $idle = Idle } while ($idle -lt $IdleSeconds -and ((Get-Date) - $t0).TotalMinutes -lt $MaxMinutes)
-        foreach ($x in $g) { $x.LastAt = Get-Date }
-        continue
+      if (-not $HoldShift) { Start-Sleep -Milliseconds 1000 }
+      else {
+        if (-not $held) {
+          # hold Left Shift system-wide; what the hold itself stamps as the last input is the mark to compare with
+          [SBS]::keybd_event(0xA0, 0x2A, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 150
+          $held = $true; $mark = [SBS]::LastInput(); $tick = Get-Date
+        } elseif ([SBS]::LastInput() -ne $mark) {
+          # someone is at the machine: let go, and wait for it to fall quiet
+          [SBS]::keybd_event(0xA0, 0x2A, 2, [UIntPtr]::Zero); $held = $false
+          $ffSeconds += ((Get-Date) - $tick).TotalSeconds
+          Say "keyboard or mouse touched: Shift released, waiting for $IdleSeconds s of quiet"
+          do { Start-Sleep 5; $idle = Idle } while ($idle -lt $IdleSeconds -and ((Get-Date) - $t0).TotalMinutes -lt $MaxMinutes)
+          foreach ($x in $g) { $x.LastAt = Get-Date }
+          continue
+        }
+        foreach ($x in $g) { if (-not $x.Done) { [SBS]::PostMessage($x.Hwnd, 0x100, [IntPtr]0x10, $down) | Out-Null } }
+        Start-Sleep -Milliseconds 250
       }
-      foreach ($x in $g) { if (-not $x.Done) { [SBS]::PostMessage($x.Hwnd, 0x100, [IntPtr]0x10, $down) | Out-Null } }
-      Start-Sleep -Milliseconds 250
       if ($now -lt $next) { continue }
       $next = $now.AddSeconds(20)
       foreach ($x in $g) {
@@ -254,8 +285,25 @@ if ($g.Count -gt 0) {
         elseif (($now - $x.LastAt).TotalSeconds -gt 60 -and $x.Nudged -lt 3) {
           # the clock stands: a dialog (Enter, Escape), then a pause (Space)
           $x.Nudged++; $x.LastAt = $now
+          Wake $x.Hwnd $x.X $x.Y
           if ($x.Nudged -eq 2) { Post $x.Hwnd 0x20 0x39 } else { Post $x.Hwnd 0x0D 0x1C; Start-Sleep 1; Post $x.Hwnd 0x1B 0x01 }
+          Start-Sleep 2; [SBS]::SetWindowPos($x.Hwnd, [IntPtr](-2), 0, 0, 0, 0, 0x13) | Out-Null
           Say "$($x.Tag) clock stands at day ${run}: nudge $($x.Nudged)"
+          $x.RateDay = $run; $x.RateAt = $now
+        }
+        if (-not $HoldShift -and ($now - $x.RateAt).TotalSeconds -ge 40) {
+          # the toggle cannot be read back, so the clock is the check: a game that advances, but slower than any
+          # speed-up would, has it off (the Shift was dropped, or something turned it off) and gets the Shift
+          # again. A game slower AFTER a Shift had it on and lagging: one more Shift, then left for 15 minutes
+          $rate = ($run - $x.RateDay) * 60 / ($now - $x.RateAt).TotalSeconds
+          if ($x.TogRate -ge 0 -and $rate -gt 0 -and $rate -lt $x.TogRate * 0.8) {
+            Post $x.Hwnd 0x10 0x2A; $x.NoTogUntil = $now.AddMinutes(15); $x.TogRate = -1.0
+            Say ("$($x.Tag) slower after the Shift ({0:0} days a minute): toggled back, left for 15 minutes" -f $rate)
+          } elseif ($rate -gt 0 -and $rate -lt $SlowRate -and $now -ge $x.NoTogUntil) {
+            Post $x.Hwnd 0x10 0x2A; $x.TogRate = $rate
+            Say ("$($x.Tag) at {0:0} days a minute: Shift posted to turn speed-up on" -f $rate)
+          } else { $x.TogRate = -1.0 }
+          $x.RateDay = $run; $x.RateAt = $now
         }
         if (($Checkpoint -or $Snapshots -gt 0) -and $c) {
           $war = $c.War
@@ -267,9 +315,11 @@ if ($g.Count -gt 0) {
             Say "$($x.Tag) WAR OPENED at war day $war; last save at war day $($x.LastSaveWar)"
           } elseif ($war - $x.LastSaveWar -ge $every) {
             # F5 with Shift let go; the save has landed when the clone's descriptor is rewritten
-            [SBS]::keybd_event(0xA0, 0x2A, 2, [UIntPtr]::Zero); $held = $false
-            $ffSeconds += ((Get-Date) - $tick).TotalSeconds
-            Start-Sleep -Milliseconds 400
+            if ($HoldShift) {
+              [SBS]::keybd_event(0xA0, 0x2A, 2, [UIntPtr]::Zero); $held = $false
+              $ffSeconds += ((Get-Date) - $tick).TotalSeconds
+              Start-Sleep -Milliseconds 400
+            }
             $desc = "$($x.Inst)\saves\$($x.Base)sbs$($x.Tag)\descriptor.xml"
             $before = (Get-Item $desc -ErrorAction SilentlyContinue).LastWriteTime
             Post $x.Hwnd 0x74 0x3F
@@ -291,6 +341,8 @@ if ($g.Count -gt 0) {
             }
             else { Say "$($x.Tag) QUICKSAVE NOT SEEN at war day $war (descriptor unchanged)" }
             $x.LastAt = Get-Date
+            # the save stood the clock: the speed check starts over from here
+            $c2 = Day $x.Tag; $x.RateDay = if ($c2) { $c2.Run } else { $run }; $x.RateAt = Get-Date
           }
         }
         if ($TrialSeconds -le 0 -and $run -ge $Days) {
@@ -305,8 +357,9 @@ if ($g.Count -gt 0) {
       if ($el / 60 -ge $MaxMinutes) { Say "MAX MINUTES"; break }
     }
   } finally {
-    [SBS]::keybd_event(0xA0, 0x2A, 2, [UIntPtr]::Zero)
+    if ($HoldShift) { [SBS]::keybd_event(0xA0, 0x2A, 2, [UIntPtr]::Zero) }
     if ($held) { $ffSeconds += ((Get-Date) - $tick).TotalSeconds }
+    if (-not $HoldShift) { $ffSeconds = ((Get-Date) - $t0).TotalSeconds }
   }
   foreach ($x in $g) {
     $c = Day $x.Tag

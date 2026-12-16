@@ -1236,7 +1236,7 @@ public class ThreatPosture {
 			StarSystemAPI s = c.getStarSystem();
 			if (s == null || s == home || c.getPrimaryEntity() == null || fighting.contains(s)) continue;
 			if (sieged.containsKey(c.getId()) || ThreatGroundFronts.hasFront(c)
-					|| ThreatGroundFronts.hostilePointsNear(Factions.THREAT, c) > 0f) {
+					|| ThreatGroundFronts.hostilePointsNear(Factions.THREAT, c) > 0f || ThreatBudding.holds(c)) {
 				fighting.add(s);
 				bySystem.remove(s);
 				continue;
@@ -1277,9 +1277,10 @@ public class ThreatPosture {
 	protected static float boundFromAfar(MarketAPI world) {
 		float fp = 0f;
 		if (world == null || world.getPrimaryEntity() == null) return fp;
-		for (CampaignFleetAPI f : ThreatIncData.reinforcementFleets().values()) {
-			if (f == null || !f.isAlive() || f.isExpired()) continue;
-			if (f.getContainingLocation() == world.getPrimaryEntity().getContainingLocation()) continue;
+		for (CampaignFleetAPI f : ThreatColonyManager.reinforcementsInFlight()) {
+			boolean offline = ThreatColonyManager.isOffline(f);
+			if (!offline && f.isExpired()) continue;
+			if (!offline && f.getContainingLocation() == world.getPrimaryEntity().getContainingLocation()) continue;
 			if (world.getId().equals(f.getMemoryWithoutUpdate().getString(ThreatColonyManager.REINFORCE_TARGET_KEY))) {
 				fp += f.getFleetPoints();
 			}
@@ -1458,8 +1459,7 @@ public class ThreatPosture {
 	/** Fleet points of reinforcements flying to this colony. */
 	protected static float inboundFP(String marketId) {
 		float fp = 0f;
-		for (CampaignFleetAPI f : ThreatIncData.reinforcementFleets().values()) {
-			if (f == null || !f.isAlive()) continue;
+		for (CampaignFleetAPI f : ThreatColonyManager.reinforcementsInFlight()) {
 			if (marketId.equals(f.getMemoryWithoutUpdate().getString(ThreatColonyManager.REINFORCE_TARGET_KEY))) {
 				fp += f.getFleetPoints();
 			}

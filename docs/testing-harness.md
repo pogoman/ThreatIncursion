@@ -344,7 +344,33 @@ stall nudges and the pause for a user.
   set to `..\saves\_sbs\<tag>\saves\<clone>` (the game takes a path into another saves folder), the window is
   found by its process (`ui.ps1 -Hwnd`, `place.ps1 -Hwnd`), Play and Continue are clicked, and a Space POSTED
   to the window starts the clock. From then on no window needs the foreground.
-- **Fast-forward needs Shift held system-wide.** A Shift posted to the window alone does nothing (trial
+- **Fast-forward holds nothing since 2026-12-14 (run: hw343c, the toggle took on the first Shift; 36 days a
+  minute from war day 3,188 with the window minimised, as fast as hw342b under the held Shift).** The
+  user works on this machine while batches run, so `sbs.ps1` starts the games with speed-up as a toggle and
+  posts one Shift (down and up) to each window. The setting is `speedupToggle`, one key of the JSON string in
+  the Java pref `gameplaySettings` (registry value `gameplay/Settings`, key spelt `"speedup/Toggle"`;
+  `launcher/C.class` reads it with `optBoolean(..., false)` and every key it does not find at its default, so
+  a machine with no such value gets `{"speedup/Toggle":true,"autosave/On":false}`). With it on,
+  `CampaignState.processInput` flips its `fastForward` field on the key EVENT - the same event test that takes
+  the posted Space - and never reads the key's state; only that event changes the field, a pause does not.
+  The toggle cannot be read back, so the clock is the check: every 40 s a game that advances under `-SlowRate`
+  12 days a minute (normal speed is 7, speed-up 60) gets the Shift again, and a game that got slower after a
+  Shift gets one more and is left for 15 minutes; each is a status line (`Shift posted to turn speed-up on`),
+  so a batch whose status repeats that line every 40 s has a toggle that does not take - rerun with
+  `-HoldShift`. `restore.ps1` puts the user's gameplay settings back (or removes the value). The launch still
+  takes the foreground, about 70 s a game (the bullet above). What follows is `-HoldShift`, the way before:
+- **A paused game that is not the active window reads no key (hw343b, 2026-12-14).** `BaseGameState.traverse`:
+  with core `idleWhileWindowNotVisible` true (it is), a `CampaignState` that is paused, its fader idle, not in
+  dev mode and `!Display.isActive()` sleeps 50 ms and loops on `Display.processMessages()` alone - no frame, no
+  input, 0% CPU, the log silent after `Loading stage 39 - last` (no campaign-music line). Keys posted meanwhile
+  wait in the queue and are all taken at once when the window is next active. An UNPAUSED game runs on
+  whatever is in front, minimised too. The user took the foreground during hw343b's load and minimised the
+  window: "clock NOT RUNNING", three nudges unanswered, started when the window was brought up again. So
+  `Wake` (window on top, one click on its title bar) comes before the Space that starts the clock and before
+  each nudge - built after hw343's launch, not yet run. Do not minimise a game before its "clock running" line.
+  A dialog that pauses a game in mid-run still needs the nudge to reach it; setting the key false from the mod
+  under a test switch would end the idling for harness games (not built).
+- **(`-HoldShift`) Fast-forward with speed-up on hold needs Shift held system-wide.** A Shift posted to the window alone does nothing (trial
   `sbs1`: 7 days a minute, the same as no key): LWJGL's `WindowsKeyboard.poll` lets go of Left Shift whenever
   `GetAsyncKeyState` says the key is not physically down. That test is system-wide and not tied to the
   foreground, so the script holds Left Shift with `keybd_event` and posts the key-down to every game window four
@@ -491,6 +517,24 @@ a day takes several seconds at 1x on the 256-hive save, so wait 20 s before judg
 a second space re-pauses it. A Hegemony AI investigation stopped the clock on day 28: turn on Fleets Ignore
 You (`threatinc_debugPlayerIgnored`) before a long watch.
 
+**Desktop (3440x1440 monitor), 2026-12-13: solved - a scheduled task, and 1920x1080.** Started through a
+one-shot scheduled task (`sbs.ps1` from `launch-seeds-NN.cmd`) the RC10 launcher lists all 23 resolutions up
+to 3440x1440 and Play works; only a launch from a session's own shell crashes. Three things were in the way of
+`sbs.ps1`:
+
+- This monitor has no 1600x900 mode (1440x900 and 1600x1200 are the neighbours), so a 1600x900 pref is
+  dropped and the game opens at 3440x1440 (`NO GAME WINDOW ... client 3440x1440`). Use `-Resolution 1920x1080`.
+- RC10's main menu at 1920x1080: Continue spans x 1338-1635, y 295-335 (centre 1546,315); Tutorials 356-396,
+  Missions 401-441, New Game 447-487, Load Game 493-533. RC8's Continue clicks (1350,372 / 1392,372) land on
+  Tutorials. `sbs.ps1` clicks 1486,315 since this date.
+- First run on a machine: `backup-settings.ps1` once, and the pristine saves copied from
+  `tools/test-harness/saves` into the game's `saves` folder (only AmaruDugas and AphelionDysnomia are in the
+  repository; OceanPena, ZhiFarah, PoseidonDeimos and AresDaniels exist on the other machine alone).
+
+The 0.98a-RC8 pristine saves load on RC10 (AmaruDugas: 646 days in a 150 s trial, 241 a minute alone, 0
+exceptions). The launcher writes the resolution it actually used back to the pref on Play, so a dropped
+pref reads as the native one afterwards. One game holds a 2.7 GB working set; this machine (16 GB) runs two side by side, not three.
+
 ## A stocked staging colony (2026-12-12)
 
 To test expeditions without waiting for stock, mark the save: in its `campaign.xml`, just before the
@@ -540,3 +584,11 @@ virtual-key code (Space 0x20 pause, F5 0x74 quicksave, E 0x45, Esc 0x1B).
 - An eighth field in the debug Attack line (`siege`, `raid`, `bombing`) forces the mission whatever
   `ThreatSuppression.assess` says; the line `would be a ...` logs the assessment either way.
 - Perl is on Git Bash's path, not PowerShell's: edit the save from Bash.
+
+## Profiling a run (2026-12-15)
+
+`tools/test-harness/profile/`: `prof.sh <tag>` (run beside a harness game; Java Flight Recorder, 180 s at
+war day 1,500 and 2,300, files `%TEMP%\threatinc-tests\jfr-<tag>-early|late.jfr`), `jfrtop.pl <file.jfr> [n]`
+(inclusive and self shares; writes `<file>.tsv`), `jfrcmp.pl <early.tsv> <late.tsv> <sec/day early>
+<sec/day late> [regex]` (ms of CPU a game day, biggest growth first). The recorder costs a few percent;
+reading a recording takes seconds. First reading: `facts.md`, "WHY DOES THE GAME SLOW IN THE LATE WAR".

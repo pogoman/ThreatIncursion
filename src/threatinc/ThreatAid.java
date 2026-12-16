@@ -1052,6 +1052,18 @@ public class ThreatAid {
 		return perUnit * quantity;
 	}
 
+	/**
+	 * What an amount of a good counts for in standing: {@link #valueAt}, but marines at aidCreditsPerMarine
+	 * each wherever that is above 0 (the user, 2026-12-15) - at the market's price, about 200, 1,484 marines
+	 * earned 5 where 500 FP of hulls cost 7, and a faction needs 40-110 days for the one, 8-14 for the other.
+	 * Standing only: a contract's credits stay valueAt.
+	 */
+	public static float standingValue(MarketAPI market, String commodityId, float quantity) {
+		float perMarine = ThreatIncConfig.aidCreditsPerMarine();
+		if (perMarine > 0f && quantity > 0f && Commodities.MARINES.equals(commodityId)) return quantity * perMarine;
+		return valueAt(market, commodityId, quantity);
+	}
+
 	/** Standing with the faction: points are hundredths of the -1..1 scale. */
 	public static void rep(String factionId, float points, TextPanelAPI text) {
 		if (factionId == null || points <= 0f) return;
@@ -1071,7 +1083,7 @@ public class ThreatAid {
 	 * requesting" - 12,900 hulls sent read +10, the per-delivery cap, while 700 received cost 15 at
 	 * the Max rate a unit): the points an amount of a good is worth at the market, earned when the
 	 * player's aid lands there and charged when a faction's aid lands at the player's - its value
-	 * there (valueAt) over aidRepPerCredits, no tier multiplier, no purpose weight. A defence fleet
+	 * there (standingValue) over aidRepPerCredits, no tier multiplier, no purpose weight. A defence fleet
 	 * (amount = fleet points) is its fleet points of ship hulls at the market (ThreatHulls.unitFP FP
 	 * a unit - a fleet sent earns what the same hulls sent as cargo would), aidRepGuardArrived at
 	 * least: it was aidRepGuardArrived flat whatever the size until 2026-10-31 (the user, of a
@@ -1082,7 +1094,7 @@ public class ThreatAid {
 	 * power aidRepCurve, 0.5): a linear rate could not serve both ends of a 60x range of deliveries -
 	 * at 10,000 credits a point 4,100 FP of hulls read +410 (the user: "YOU HAVE GOT TO BE FUCKING
 	 * JOKING"), at a rate that read that sanely a 2,000-fuel convoy earned nothing. The root: 2,000
-	 * fuel +3, 12,000 fuel +7, 2,375 marines +7, 1,944 armaments +10, a 590 FP hull offer 8 charged,
+	 * fuel +3, 12,000 fuel +7, 2,375 marines +7 (+21 since 2026-12-15, standingValue), 1,944 armaments +10, a 590 FP hull offer 8 charged,
 	 * a 3,214 FP fleet +18, 4,100 FP of hulls +20 - vanilla's scale, the big favours still the biggest.
 	 */
 	public static float standingFor(MarketAPI market, String good, float amount) {
@@ -1094,7 +1106,7 @@ public class ThreatAid {
 			return Math.max(floor, points);
 		}
 		if (market == null) return 0f;
-		return pointsFor(valueAt(market, good, amount));
+		return pointsFor(standingValue(market, good, amount));
 	}
 
 	/** Standing points for a delivery's value in credits: (value / aidRepPerCredits) to the power aidRepCurve (0.5 - the square root), capped only when aidRepMaxPerDelivery is above 0. */
@@ -1112,7 +1124,7 @@ public class ThreatAid {
 		for (int i = 0; i < ThreatReserves.AID_COMMODITIES.length; i++) {
 			float q = load != null && i < load.length ? Math.max(0f, load[i]) : 0f;
 			if (i == ThreatReserves.AID_COMMODITIES.length - 1 && hullUnits > 0) q += hullUnits;
-			if (q > 0f) value += valueAt(market, ThreatReserves.AID_COMMODITIES[i], q);
+			if (q > 0f) value += standingValue(market, ThreatReserves.AID_COMMODITIES[i], q);
 		}
 		return pointsFor(value);
 	}
@@ -1155,7 +1167,7 @@ public class ThreatAid {
 		if (Factions.PLAYER.equals(recipientFactionId)) return;
 		float[] load = {marines, armaments, fuel, supplies, ships};
 		float value = 0f;
-		for (int i = 0; i < load.length; i++) if (load[i] > 0f) value += valueAt(base, ThreatReserves.AID_COMMODITIES[i], load[i]);
+		for (int i = 0; i < load.length; i++) if (load[i] > 0f) value += standingValue(base, ThreatReserves.AID_COMMODITIES[i], load[i]);
 		float points = standingFor(base, load, 0);
 		rep(recipientFactionId, points, text);
 		if (viaFleet) {

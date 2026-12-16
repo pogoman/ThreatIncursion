@@ -134,6 +134,11 @@
 	# false: a system's spare swarms muster, and the recall above.
 	"threatinc_strikeStaged": true,
 	"threatinc_strikeStagedMargin": 1.5,
+	# A RICH SWARM SENDS MORE (2026-12-15): while the strike fund holds more than offensiveRichMonths of its income, a
+	# campaign's strikes are scaled up together, to offensiveRichMaxScale x at most, until it spends the fund above that
+	# reserve; only a size the fuel in stock and the supplies away pay today. offensiveRichMonths 0 = off.
+	"threatinc_offensiveRichMonths": 6,
+	"threatinc_offensiveRichMaxScale": 3,
 	# ...and takes the spare Defense Swarms of the hive's systems first (those
 	# within GatherLY of the staging system; 0 = all), the banks building only
 	# what is missing. With the offensive a prong takes the spare up to its need
@@ -285,6 +290,13 @@
 	# stands and orders it on again (hw101a: swarms sat a year in their source
 	# system while their targets fell). 0 = never
 	"threatinc_reinforcementOverdueDays": 90,
+	# REINFORCEMENTS FLY OFFLINE (2026-12-15): a reinforcement swarm outside its
+	# target's system, with the player more than reinforcementOfflineLY away, is
+	# taken off the map and arrives after the days its burn takes; it comes back
+	# onto the map where it has got to when the player comes within that range.
+	# false: every reinforcement is a live fleet the whole way, as before.
+	"threatinc_reinforcementsOffline": false,  # OFF 2026-12-15 16:30 (the user: "turn back on online reinforcements"): hw367c showed no speed gain
+	"threatinc_reinforcementOfflineLY": 3,
 	# Stance: each posture pass the hive decides what its surplus is for.
 	# PRESS - it holds stancePressRatio times a rival's force in reach, knows a
 	# world of that rival whose defence is at most stanceWeakOdds of what it
@@ -510,6 +522,17 @@
 	"threatinc_grandFleetOrdnanceMargin": 2,
 	"threatinc_grandFleetOutweigh": 1,
 	"threatinc_grandFleetRetryDays": 60,
+	# SEVERAL EXPEDITIONS AT ONCE (the user, 2026-12-14: navies stood at 56-150k FP with one 3,000-FP expedition out):
+	# a navy musters its next expedition while others are out, at a system none of them is bound for, on the hulls
+	# they do not hold. The most out at once; 0: as many as its hulls and its bases' fuel and supplies send; 1: one at a time
+	"threatinc_navyExpeditionsAtOnce": 0,
+	# WHAT THE MISSION NEEDS (the user, 2026-12-15): an NPC navy's expedition loads its passage, its planned sat
+	# bombs and this many days of tactical bombardment over the landing world, and leaves the rest of the base's
+	# fuel for the next muster (-1: every unit the base holds, as before)
+	"threatinc_navyLoadBombardDays": 1,
+	# days a prong of the swarm's offensive waits for its staging colony to hold its bill, asked daily, before it is
+	# dropped (68-86% of prongs were dropped on their day with the staging still budding). 0: dropped on its day
+	"threatinc_prongStagingDays": 60,
 	# an NPC siege expedition off-screen runs its siege a day at a time - the
 	# fight with the swarms over the world, the bombardment, the landing - and
 	# goes home when outmatched, instead of resolving it all in one frame a day
@@ -567,6 +590,50 @@
 	# 15. An industry pays the same troops in all, as it is eaten, so the stream runs at the same speed. 0 off
 	"threatinc_occupationEatTroopsPerSize": 400,
 	"threatinc_occupationConsumeMilitary": true,
+	# GROUND DEFENCE FIRST (the user, 2026-12-14): the swarm claims the structure that raises the world's ground
+	# defence most first - Heavy Batteries, a Star Fortress, a Planetary Shield (x3), Ground Defenses, a Battlestation
+	# (x2), an Orbital Station (x1.5), High Command, Military Base, Patrol HQ - then the rest, easiest to consume first.
+	# false: easiest first throughout
+	"threatinc_occupationDefenceFirst": true,
+	# then any other military structure, then the shipyards (Heavy Industry, Orbital Works) ahead of every other
+	# producer (the user, 2026-12-14: the navies come from the yards). false: the yards rank with the producers
+	"threatinc_occupationYardsNext": true,
+	# the swarm also consumes the Planetary Shield and, with occupationConsumeStations, the orbital station - only while
+	# it cannot fight: disrupted (beaten and under repair) or still being built. Stations are off since 2026-12-15 (the
+	# user): a world with nothing but a station left has nothing to eat, and the swarm lifts off
+	"threatinc_occupationConsumeDefences": true,
+	"threatinc_occupationConsumeStations": false,
+	# a station the swarm has claimed stays down (its repairs cannot finish) until the claim is released by a
+	# district retaken. false: a station repaired mid-way drops the claim and is whole again
+	"threatinc_occupationHoldsStationDown": true,
+	# in answer, an NPC core colony upgrades its station to a star fortress whatever its size, once its other
+	# builds are done (false: battlestation from size 4, star fortress from size 6)
+	"threatinc_coreStationLadder": true,
+	# THE LATE WAR'S HEAD START (the user, 2026-12-15): a war that opens after lateWarFromDay on the war clock gives
+	# every mobilising faction lateWarBoostMult months of its banking and of its yards' output for each month
+	# late, lateWarMaxMonths at most (hw360a opened at day 1,707 against 167 hives; nine other games at 1,124-1,348)
+	"threatinc_lateWarFromDay": 1200,
+	"threatinc_lateWarBoostMult": 1.0,
+	"threatinc_lateWarMaxMonths": 36,
+	# REBUILD ONLY, THE RULE since 2026-12-15 (the user: "i wanted rebuild only to stay on"; a trial switch on
+	# 2026-12-14): NPC factions build and upgrade nothing they did not have
+	# - no yards, military ladder, stations, producers, conversions; forward bases stand as founded - and only
+	# restore what the swarm consumed. The mobilisation Waystation stays: no world is a base without one
+	"threatinc_humansRebuildOnly": true,
+	# YARD, MILITARY, REST (the user, 2026-12-15; 2026-12-14 had the military last): what the swarm ate is restored
+	# shipyards first, then the Patrol HQ / Military Base / High Command that makes the world a base, the other
+	# military, then the rest, the quickest within a class (false: the quickest build first, which never reached
+	# a yard in hw350a/b - and only yards make supplies)
+	"threatinc_restoreYardsFirst": true,
+	# FREE RESTORE (the user, 2026-12-15): an NPC faction restores what the swarm ate for its build time alone, no
+	# supplies; every gutted world restores at once, one structure at a time (false: paid like any structure)
+	"threatinc_restoreFree": true,
+	# NO LANDING FOR NOTHING (2026-12-14, hw350a: 74 of 238 landings found nothing to claim): a strike puts a first
+	# landing only on a world with something to claim
+	"threatinc_strikeLandsOnlyToEat": true,
+	# THE GUTTED HOLD COVERS THE LANDING (2026-12-15, hw360a: 33 of 141 occupations began inside the 180-day hold): a
+	# strike aimed at another world of the system makes no first landing on a world the swarm ate bare and left
+	"threatinc_strikeSparesGutted": true,
 	"threatinc_occupationGuttedDays": 180,
 
 	# Days a notification stays in the Intel tab (Major events, and the factions it names) after it is posted,
@@ -589,8 +656,9 @@
 	# hive's strikes.
 	"threatinc_strataSizeBase": 400,
 	"threatinc_strataSizeRatio": 2,
-	# 3 since 2026-12-09 (5 before; the user: "bud 3:1, absorb 3:1") - one figure both ways
-	"threatinc_strataPerFP": 3,
+	# 5 again since 2026-12-13 (the user: "Put strata per fp back to 5"; 3 from 2026-12-09, when the same strata
+	# budded 1.67x the fleet points and hw339's swarms held 1M FP in fleets) - one figure both ways
+	"threatinc_strataPerFP": 5,
 	"threatinc_coreStrataPerSizeMonth": 200,
 	"threatinc_coreInputPerSize": 1,
 	# a hive industry produces at its size (the user, 2026-10-26): vanilla mines rare ore and volatiles at size + deposit - 2,
@@ -654,6 +722,23 @@
 	# (the marines for every port), bombing (the fuel for a sat bomb on every world, no marines). With WaitShare
 	# of the marines a higher mission takes it waits for that one, WaitDays at most
 	"threatinc_npcNavyDoctrine": true,
+	# ONLY THE NAVY'S MUSTER BASE STOCKS FOR A MISSION (2026-12-15): every other
+	# NPC base stocks a hunting force's needs and its convoys give the rest.
+	# false: each base nearest a hive banks that hive's siege, as before.
+	"threatinc_navyStagesAlone": true,
+	# PART MISSIONS - OFF. Tried 2026-12-15 (hw365c) and failed: a raid left the
+	# day one port's party was aboard, the marines never built up to a siege, and
+	# hives eradicated fell from 46 to 9. The user: "part raids off. the
+	# expedition goes when they have enough to siege and bomb the rest or siege
+	# and raid the rest or combination of the two". true: the navy raids the ports
+	# its marines cover and sat bombs what its spare fuel pays.
+	"threatinc_npcPartMissions": false,
+	# FUEL BANKS BY THE WAR FOOTING (2026-12-15): a colony banks its footing
+	# units of fuel (warFootingDemandUnits: 1 at sizes 3-5, 2 at 6-8; 1,500 a
+	# month each) in the share of its fuel demand it is supplied, a forward base
+	# none, with no faction cap - and the footing adds no fuel demand on top of
+	# the colony's own. false: all its availability, cut to one exporter a faction.
+	"threatinc_reserveFuelByFooting": true,
 	"threatinc_npcMissionWaitShare": 0.6,
 	"threatinc_npcMissionWaitDays": 90,
 	# THE MISSION (ThreatSuppression): an attack with marines is a siege when its fleet covers GroupMargin x the
@@ -675,6 +760,9 @@
 	# anywhere on the hive: no stock, no upkeep, no founding kit, no forge, no Domain items.
 	"threatinc_structureStrata": 750,
 	"threatinc_seedStrata": 400,
+	# the swarm arrives with this much fuel banked (the user, 2026-12-13; ThreatFuel.grantArrival): no wave is sent
+	# on an empty stock, and a home with no fuel plant in its first four slots never filled it (hw338a). 0: none.
+	"threatinc_arrivalFuel": 5000,
 	# phase C (2026-10-25): no garrison stands - a hive world buds a fleet on a trigger (a hostile holding
 	# its orbit), moving this fraction of its strata a day into the pool, at least strataFlowPerDay, and
 	# spawns it whole; the fleet lingers defendLingerDays after the orbit clears and is absorbed at the
@@ -688,6 +776,11 @@
 	# the hive system buds its defence when a hostile warfleet enters the system (sized to it, each world
 	# its share, held over itself), not when one stands over a world. false: the old 1,500-unit trigger alone
 	"threatinc_budOnSystemEntry": true,
+	# a siege the swarm has SEEN bound for a hive system and still coming (the user, 2026-12-14): the system buds
+	# its defence from the sighting, as if the siege had entered (budOnSiegeSighted), and its worlds give nothing
+	# out of it meanwhile - no strike share, shift, relief swarm or seeding wave (holdOnSiegeSighted)
+	"threatinc_budOnSiegeSighted": true,
+	"threatinc_holdOnSiegeSighted": true,
 	"threatinc_entryBudMinFP": 100,
 	# phase D (2026-10-25): bombardment on a hive is a strata exchange - a day by F fleet points razes
 	# bombardStrataPerFPDay x F strata for bombardFuelPerStratum fuel each, no return fire, no
@@ -966,7 +1059,29 @@
 	# whole units. When the stock cannot buy one unit the shortage stands and
 	# the war board says so. 0 days turns covering off.
 	"threatinc_reserveShortageCoverFraction": 0.5,
-	"threatinc_reserveShortageCoverDays": 30,
+	# NO COVER AT ALL (the user, 2026-12-15: "turn off shortage covering across all resource types"): 0 days - no depot,
+	# the player's included, issues stock against its colony's shortage; the colony shows vanilla's shortage. Was 30
+	"threatinc_reserveShortageCoverDays": 0,
+	# NO FUEL COVER (the user, 2026-12-15): the depot no longer issues fuel against its colony's fuel shortage -
+	# it took 25-41% of all the fuel the sector banked and banked nothing back. The colony shows the shortage
+	"threatinc_reserveShortageCoverFuel": false,
+	# SAVE, THEN SEND (the user, 2026-12-15): an NPC navy's colonies ship nothing to its muster base until together
+	# (the base and every colony whose stock reaches it) they hold a mission's stock; then they ship exactly that x
+	# navyStageMargin, each giving all it holds above its garrison floor, and the navy launches when the base holds it.
+	# While a mission is funded, or the stock stands within navyHoldShare of one, the faction spends on nothing else -
+	# no task forces, hunts, scouts, garrisons, outposts, depot or aid convoys - for navyHoldDays at most (0: no limit),
+	# and never while an own world stands under a Threat army. Upkeep and a front's supply runs are never held
+	"threatinc_navySavesThenSends": true,
+	"threatinc_navyStageMargin": 1.1,
+	"threatinc_navyHoldShare": 0.6,
+	"threatinc_navyHoldDays": 180,
+	# DEFENCE FIRST, FOR THE WORLDS THAT MATTER (the user, 2026-12-15): no new expedition while a Threat army stands on
+	# a world with a shipyard, on the navy's muster base or on the faction's largest colony; a small world's invasion
+	# stops nothing. navyHomeGuardShare: the share of the whole navy that stays home for relief at every launch -
+	# THE DIAL FOR SIEGES AGAINST DEFENCE (0 = every free hull may go; first trial at a third)
+	"threatinc_reliefFightsTogether": true,  # 2026-12-15: relief fleets over one world are weighed together and share one battle (ThreatReliefMuster)
+	"threatinc_navyDefendsHome": true,
+	"threatinc_navyHomeGuardShare": 0.33,
 	# a colony banks everything it makes (2026-09-29: no ceiling); the floor
 	# and donor keep are measured in reserveCapMonths of its production, and it
 	# starts with reserveInitialMonths of it the moment its faction mobilises
@@ -1191,6 +1306,32 @@
 	# intelHalfLifeDays. false = the old exact remote read.
 	"threatinc_intelFogOfWar": true,
 	"threatinc_intelHalfLifeDays": 30,
+	# THE LEARNED ANSWER, STEADIED (the user, 2026-12-13; ThreatSwarmIntel.responseRatio): what a faction's worlds
+	# met the swarm's strikes with over what they were sized for multiplies the next strike's expected defence.
+	# responseKeep is how much of the earlier strikes each new one leaves standing (0.9: about ten strikes of
+	# memory; 0.7 before, about three, and one strike swung the ratio between 0.04 and 5.81 in hw339);
+	# responseRatioMax caps it (2; 0 = no cap).
+	"threatinc_responseKeep": 0.9,
+	"threatinc_responseRatioMax": 2,
+	# THE SWARM'S FIGURE FOR A FACTION'S NAVY (the user, 2026-12-15, after ~19,000 FP came at an undefended Agiel):
+	# a system's fleets count once, not once a world of it; a force seen bound for a hive is not counted at home
+	"threatinc_swarmNavyOncePerSystem": true,
+	"threatinc_swarmNavyLessAttacks": true,
+	# strikeHomeAlone: a spawned strike that has finished its attack ends at once and every fleet flies home on its
+	# own, despawns and re-banks (2026-12-14, hw341a: vanilla's formation leg home ends only with every fleet within
+	# 500 units of the world on one check, and groups of 12-36 swarms stood over their staging for 1,000+ days).
+	"threatinc_strikeHomeAlone": true,
+	# strikeStagedHeld: the points staged for a standing strike order are spent by that strike and the world's own
+	# defence alone (2026-12-14, hw340b: the staging hive's Seeding Swarms spent them, the first strike 640 days late).
+	"threatinc_strikeStagedHeld": true,
+	# goSlowReset: a mod fleet not asked to go slow has the go-slow speed limit lifted (2026-12-14, hw342: on
+	# speed-up vanilla lifts it only in one location in N, and fleets crawled at burn 2 for months - ThreatGoSlowReset).
+	"threatinc_goSlowReset": true,
+	# strikeGiversNearest: a strike's bill is called from the nearest quiet worlds, each for all it can give up to
+	# strikeShiftMaxFP a swarm and no more than the free fuel pays (2026-12-14, hw342: a share from every hive was
+	# 175 swarms of 658 FP for one order, and 3,633 orders were placed with no fuel and dropped).
+	"threatinc_strikeGiversNearest": true,
+	"threatinc_strikeShiftMaxFP": 2000,
 	# FOG OF WAR for the swarm (docs/threat-fog.md): the swarm knows human
 	# attacks, bases and defences only as it saw them - by eyes (a hive, a
 	# Threat fleet or front in the system; exact) and by its Scouting Swarms.
@@ -1307,6 +1448,11 @@
 	# player's fleet) stand over an invaded world, its owner and its partners send what relief they can build,
 	# enough or not - the player judges the odds and withdraws to stop them
 	"threatinc_reliefFollowsPlayer": true,
+	# WITH REAL WEIGHT (2026-12-14, hw350b): the player is at the wall from this many fleet points of theirs over
+	# the world (any at all counted: a parked 35 FP fleet set off 754 reliefs of 14-23 FP), and no relief under
+	# reliefMinFP is sent unless it covers what is owed (0 off)
+	"threatinc_reliefPlayerMinFP": 100,
+	"threatinc_reliefMinFP": 100,
 	# RELIEF GOES WHERE THE SWARM IS (2026-10-23, the user: a Hegemony relief sat over Volturn, no Threat fleet
 	# there, while Sindria burned): a relief on station over a quiet world moves to the owner's nearest invaded
 	# world where the swarm holds the orbit and it can outweigh it with the guards there, or the player is at the wall
@@ -1461,6 +1607,10 @@
 	# read it sanely. 0.5, the square root, at 10,000 credits a unit: 2,000 fuel +3, 12,000 fuel +7, 2,375 marines
 	# +7, 1,944 armaments +10, a 590 FP hull offer 8 charged, a 3,214 FP task force +18, 4,100 FP of hulls +20.
 	"threatinc_aidRepCurve": 0.5,
+	# aidCreditsPerMarine (the user, 2026-12-15): what a marine counts for in standing, sent or received, whatever the
+	# market asks. By production a marine is about 1.8 FP of hulls (hullCreditsPerFP 1,000): six factions make 9,500 FP
+	# and 5,030 marines a month. 1,484 marines +16 (+5 at the market's 200). 0 = the market's price. Standing only.
+	"threatinc_aidCreditsPerMarine": 1800,
 	"threatinc_aidRepGuardArrived": 3,
 	"threatinc_aidRepGuardCompleted": 2,
 	"threatinc_aidRepFrontTotal": 5,

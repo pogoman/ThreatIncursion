@@ -547,7 +547,11 @@ public class ThreatGroundFronts {
 		if (wantsCard && !hasCard) market.addIndustry(ThreatInfestation.ID);
 		if (!wantsCard && hasCard) market.removeIndustry(ThreatInfestation.ID, null, false);
 		if (wantsCondition && !hasCondition) market.addCondition(ThreatGroundWarCondition.ID);
-		if (!wantsCondition && hasCondition) market.removeCondition(ThreatGroundWarCondition.ID);
+		if (!wantsCondition && hasCondition) {
+			market.removeCondition(ThreatGroundWarCondition.ID);
+			// the x0 on what the swarm had claimed goes with it (hw362b: a landing bombarded out left the yard dead)
+			ThreatGroundWarCondition.dropCuts(market);
+		}
 		return true;
 	}
 
@@ -2778,8 +2782,10 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 
 	/**
 	 * Keeps each relief with no term on its orbit (a battle can empty its
-	 * queue) and fighting the swarm there: the leash's hold-station blinders
-	 * come off while Threat fleets are over the world (ThreatFleetOrders.enforceLeash).
+	 * queue). With reliefFightsTogether it keeps its hold-station blinders and
+	 * {@link ThreatReliefMuster} decides the fight for every fleet over the world at once;
+	 * without, the blinders come off while Threat fleets are over the world
+	 * (ThreatFleetOrders.enforceLeash) and each fleet's own AI decides.
 	 */
 	protected static void tickRelief() {
 		for (ThreatFleetOrders.Order o : ThreatFleetOrders.all()) {
@@ -2787,7 +2793,8 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 			MarketAPI market = o.targetId != null ? Global.getSector().getEconomy().getMarket(o.targetId) : null;
 			if (market == null || market.getPrimaryEntity() == null) continue;
 			ThreatSwarmDefend.holdOrbit(o.fleet, market, o.task());
-			ThreatFleetOrders.fightOrbit(o.fleet, threatOverWorld(market));
+			// fighting as one (ThreatReliefMuster), no relief fleet decides alone: the blinders stay on
+			ThreatFleetOrders.fightOrbit(o.fleet, !ThreatIncConfig.reliefFightsTogether() && threatOverWorld(market));
 		}
 	}
 

@@ -457,6 +457,26 @@ it, which is why the whole system is suppressed first.
 unsealed world its share, held over itself. When the intruder comes over a world, that world's rally
 calls the others' swarms (`ThreatPosture.rally`). The swarms stand while the intruder is in the system.
 
+**From the sighting (the user, 2026-12-14; jar 14:36:20; run once, hw344a - `game-runs-2.md` s101: it holds a system warned 7+ days ahead with the mass, and 11 of 17 sieges were first seen on arrival).** A hive under 20,000 strata
+buds 80 FP a day and is sealed about five days after the navy arrives, so a system that waits for the
+entry raises 400 FP; and hw343a's Meros shipped 751 FP to a strike staging five days before a siege it
+had watched for 52 days arrived (`facts.md`, "WHY DO THE SMALL HIVES NOT BUD A DEFENCE"). Two rules,
+both read from the swarm's own contacts (`ThreatSwarmIntel.siegesBound`: every siege it has a contact
+on, however old, that has not ended, aborted or turned for home; fogged games only):
+
+- `ThreatBudding.pollEntry` weighs a siege seen bound for the system as one in it - the larger of the
+  two readings - so the Defend orders go out at the sighting and the swarms stand until the siege is
+  gone. `systemDefenceOnlyIfEnough` still applies. Knob `threatinc_budOnSiegeSighted`.
+- `ThreatBudding.holds(world)`: a world of that system gives nothing out of it - no strike share
+  (`ThreatColonyManager.strikeGivable`, so its spare leaves the strike fund too), no stance or staging
+  shift (`ThreatBudding.shift`; `pollSighted` drops one already budding and settles its pool), no spare
+  swarm to another system's rally (`ThreatPosture.regionalPool`), no seeding wave
+  (`ThreatColonyManager` beside `seedReady`). Inside its own system it gives as before. Knob
+  `threatinc_holdOnSiegeSighted`.
+
+To watch in the next run: a siege seen at launch is 50-80 days out, and the system's worlds stand
+budded down to their floor stratum for all of it.
+
 **The split** (`ThreatPurgeFGI.split`, `tendGroups`, `release`). World by world took ten weeks over
 Harkad's eight and the landing never came (`facts.md`, "THE SEQUENTIAL SUPPRESSION RUN"). In the
 target system the expedition divides: the body to the landing world, a task group to every other

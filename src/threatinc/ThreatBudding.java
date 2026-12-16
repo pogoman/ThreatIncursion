@@ -72,6 +72,8 @@ public class ThreatBudding {
 	public static final String KEY_LOSS_RATE = "$threatinc_strataLossRate";
 	/** Market memory: a strike order at the staging colony - its fleet points wanted. */
 	public static final String KEY_STRIKE_WANT = "$threatinc_strikeBudWant";
+	/** Colony memory: of its staged points, the fleet points staged for the standing strike order (strikeHeld). */
+	public static final String KEY_STRIKE_HELD = "$threatinc_strikeBudHeld";
 	/** Market memory: the strike's target market id. */
 	public static final String KEY_STRIKE_TARGET = "$threatinc_strikeBudTarget";
 	/** Market memory: the day the strike order was last refreshed. */
@@ -142,7 +144,8 @@ public class ThreatBudding {
 	public static float buddableFP(MarketAPI market, boolean forDefence) {
 		if (market == null || market.getPrimaryEntity() == null || sealed(market)) return 0f;
 		float floor = forDefence ? ThreatStrata.sizeAt(1) : ThreatColonyManager.keepStrata(market);
-		return ThreatColonyManager.staged(market.getId()) + ThreatStrata.fpOf(Math.max(0f, ThreatStrata.of(market) - floor));
+		return ThreatColonyManager.staged(market.getId()) - (forDefence ? 0f : strikeHeld(market))
+				+ ThreatStrata.fpOf(Math.max(0f, ThreatStrata.of(market) - floor));
 	}
 
 	/** Fleet points the system's worlds can bud for the defence of one of them (the only-if-enough rule's figure). */
@@ -325,6 +328,50 @@ public class ThreatBudding {
 		mem.unset(KEY_STRIKE_WANT);
 		mem.unset(KEY_STRIKE_TARGET);
 		mem.unset(KEY_STRIKE_SINCE);
+		mem.unset(KEY_STRIKE_HELD);
+	}
+
+	/**
+	 * STAGED POINTS ARE THE STRIKE'S (2026-12-14, hw340b): of the colony's staged points, those its standing strike
+	 * order staged. ThreatColonyManager.chargeFP spends staged points first for any bill, so the staging hive's own
+	 * Seeding Swarms ate the order (Ogre: 2,009 FP staged, nine swarms took 1,477 in 31 days, the order refilled from
+	 * Ogre's strata under the strike's floor - size 7 to 3 - and the first strike launched 640 days after the first
+	 * offensive). No bill but the world's own defence spends them while the order stands; the launch clears the
+	 * order first (clearStrike), so its draw takes them, and a lapsed order leaves them to the colony's bank.
+	 */
+	public static float strikeHeld(MarketAPI colony) {
+		if (colony == null || !ThreatIncConfig.strikeStagedHeld()) return 0f;
+		MemoryAPI mem = colony.getMemoryWithoutUpdate();
+		if (!mem.contains(KEY_STRIKE_WANT) || !mem.contains(KEY_STRIKE_HELD)) return 0f;
+		return Math.max(0f, Math.min(mem.getFloat(KEY_STRIKE_HELD), ThreatColonyManager.staged(colony.getId())));
+	}
+
+	/** Stages fleet points at the colony for its strike order: they are held for it (strikeHeld). */
+	protected static void stageForStrike(MarketAPI colony, float fp) {
+		if (colony == null || fp <= 0f) return;
+		ThreatColonyManager.stage(colony, fp);
+		holdForStrike(colony, fp);
+	}
+
+	/** Marks fleet points already staged at the colony as its strike order's. */
+	protected static void holdForStrike(MarketAPI colony, float fp) {
+		if (colony == null || fp <= 0f) return;
+		MemoryAPI mem = colony.getMemoryWithoutUpdate();
+		if (!mem.contains(KEY_STRIKE_WANT)) return;
+		mem.set(KEY_STRIKE_HELD, (mem.contains(KEY_STRIKE_HELD) ? mem.getFloat(KEY_STRIKE_HELD) : 0f) + fp);
+	}
+
+	/** After a charge that spent held points (the world's defence): the held figure never stands above what is staged. */
+	public static void capStrikeHeld(MarketAPI colony) {
+		if (colony == null) return;
+		MemoryAPI mem = colony.getMemoryWithoutUpdate();
+		if (!mem.contains(KEY_STRIKE_HELD)) return;
+		mem.set(KEY_STRIKE_HELD, Math.min(mem.getFloat(KEY_STRIKE_HELD), ThreatColonyManager.staged(colony.getId())));
+	}
+
+	/** The bill of the colony's standing strike order, or 0 with none. */
+	public static float strikeWant(MarketAPI colony) {
+		return hasStrikeOrder(colony) ? colony.getMemoryWithoutUpdate().getFloat(KEY_STRIKE_WANT) : 0f;
 	}
 
 	public static boolean hasStrikeOrder(MarketAPI colony) {
@@ -380,6 +427,45 @@ public class ThreatBudding {
 		return v != null ? v : 0f;
 	}
 
+	/** Fleet points of the sieges seen bound for each hive system at this poll (ThreatSwarmIntel.siegesBound), by system id; not saved. */
+	private static final Map<String, Float> SIGHTED = new java.util.HashMap<String, Float>();
+
+	/** Fleet points of the sieges the swarm has seen bound for the world's system and still coming, at the last poll; 0 with none. */
+	public static float siegeSeen(MarketAPI market) {
+		if (market == null || market.getStarSystem() == null) return 0f;
+		Float v = SIGHTED.get(market.getStarSystem().getId());
+		return v != null ? v : 0f;
+	}
+
+	/**
+	 * A HIVE WITH A SIEGE SEEN COMING GIVES NOTHING AWAY (the user, 2026-12-14: hw343a's Meros budded 751 FP to a
+	 * strike staging 26 ly off five days before the siege it had watched for 52 days arrived, and could then raise
+	 * 396 FP against 825): no strike share (ThreatColonyManager.strikeGivable), no shift out of its system (shift,
+	 * pollEntry drops one already budding), no spare swarm to another system's rally (ThreatPosture.regionalPool),
+	 * no seeding wave. Inside its own system it gives as before. Knob: holdOnSiegeSighted.
+	 */
+	public static boolean holds(MarketAPI market) {
+		return ThreatIncConfig.holdOnSiegeSighted() && siegeSeen(market) > 0f;
+	}
+
+	/** Reads the sieges seen coming (SIGHTED) and drops the shifts budding out of the systems they are bound for: the pool settles, the order goes. */
+	protected static void pollSighted() {
+		SIGHTED.clear();
+		if (!ThreatIncConfig.holdOnSiegeSighted() && !ThreatIncConfig.budOnSiegeSighted()) return;
+		SIGHTED.putAll(ThreatSwarmIntel.siegesBound());
+		if (SIGHTED.isEmpty() || !ThreatIncConfig.holdOnSiegeSighted()) return;
+		for (MarketAPI c : ThreatIncData.getAllLiveColonyMarkets()) {
+			if (!SHIFT.equals(kind(c)) || !holds(c)) continue;
+			MarketAPI to = receiverOf(c);
+			if (to != null && to.getStarSystem() == c.getStarSystem()) continue;
+			float pool = pool(c);
+			if (pool > 0.5f) ThreatStrata.add(c, ThreatStrata.strataOf(pool), "Absorbed into", null);
+			ThreatIncConfig.log("Budding: " + c.getName() + " drops its shift" + (to != null ? " to " + to.getName() : "") + ", a siege of "
+					+ (int) siegeSeen(c) + " FP seen bound for its system (" + (int) want(c) + " FP wanted, " + (int) pool + " pooled)");
+			clear(c);
+		}
+	}
+
 	/** A fleet that weighs in a system's defence either way: armed, no trader, smuggler or scavenger, not running (ThreatGroundFronts.countsNear's filter without its range). */
 	protected static boolean warfleet(CampaignFleetAPI fleet) {
 		if (fleet == null || !fleet.isAlive() || fleet.isExpired()) return false;
@@ -400,9 +486,13 @@ public class ThreatBudding {
 	 * world and flies to the one the intruder comes over when that world rallies (ThreatPosture.rally). Nothing
 	 * when all the system could raise would not outweigh them (systemDefenceOnlyIfEnough, the rally's rule).
 	 * The swarms stand while a hostile warfleet is in the system (poll: no drain, no lingering absorb).
+	 * FROM THE SIGHTING (the user, 2026-12-14: at 80 FP a day and five days to the seal, a hive that waits for the
+	 * entry raises 400 FP): a siege the swarm has seen bound for the system and still coming (siegeSeen) weighs as
+	 * one in it - the larger of the two readings, they are the same force once it arrives. Knob: budOnSiegeSighted.
 	 */
 	protected static void pollEntry() {
 		INTRUDERS.clear();
+		pollSighted();
 		if (!ThreatIncConfig.budOnSystemEntry()) return;
 		Map<StarSystemAPI, List<MarketAPI>> bySystem = new java.util.LinkedHashMap<StarSystemAPI, List<MarketAPI>>();
 		for (MarketAPI m : ThreatIncData.getAllLiveColonyMarkets()) {
@@ -427,6 +517,13 @@ public class ThreatBudding {
 				if (s != null) sieges += s;
 			}
 			if (sieges > hostile) hostile = sieges;
+			Float sighted = ThreatIncConfig.budOnSiegeSighted() ? SIGHTED.get(system.getId()) : null;
+			// "entered", or "seen bound for" while the sighting is the larger reading: the siege is still on its way
+			String how = "entered";
+			if (sighted != null && sighted > hostile) {
+				hostile = sighted;
+				how = "seen bound for";
+			}
 			if (hostile <= 0f) continue;
 			INTRUDERS.put(system.getId(), hostile);
 			if (standing >= hostile) continue;
@@ -449,7 +546,7 @@ public class ThreatBudding {
 			if (need <= 0.5f || can <= 0f) continue;
 			if (ThreatIncConfig.systemDefenceOnlyIfEnough() && standing + pending + can < hostile) {
 				ThreatIncConfig.logQuiet("entryno:" + system.getId(), "Budding: " + system.getName() + " buds no defence - " + (int) (standing + pending + can)
-						+ " FP could stand against the " + (int) hostile + " FP that entered");
+						+ " FP could stand against the " + (int) hostile + " FP " + ("entered".equals(how) ? "that entered" : "seen bound for it"));
 				continue;
 			}
 			float give = Math.min(need, can);
@@ -457,11 +554,11 @@ public class ThreatBudding {
 			for (Map.Entry<MarketAPI, Float> g : givers.entrySet()) {
 				float share = give * g.getValue() / can;
 				if (share < Math.max(1f, ThreatIncConfig.entryBudMinFP())) continue;
-				order(g.getKey(), DEFEND, share, null, (int) hostile + " FP entered " + system.getName() + ", " + (int) standing + " FP standing");
+				order(g.getKey(), DEFEND, share, null, (int) hostile + " FP " + how + " " + system.getName() + ", " + (int) standing + " FP standing");
 				worlds++;
 			}
 			if (worlds > 0) {
-				ThreatIncConfig.log("Budding: " + system.getName() + " buds its defence - " + (int) hostile + " FP entered, " + (int) standing
+				ThreatIncConfig.log("Budding: " + system.getName() + " buds its defence - " + (int) hostile + " FP " + ("entered".equals(how) ? "entered" : "seen bound for it") + ", " + (int) standing
 						+ " FP standing, " + (int) pending + " FP budding; " + (int) give + " FP ordered at " + worlds + " worlds (" + (int) can + " FP could bud)");
 			}
 		}
@@ -596,7 +693,7 @@ public class ThreatBudding {
 		String id = market.getId();
 		float have = ThreatColonyManager.staged(id);
 		float fromStaged = Math.min(have, fp);
-		if (fromStaged > 0f) ThreatColonyManager.chargeFP(market, fromStaged);
+		if (fromStaged > 0f) ThreatColonyManager.chargeFP(market, fromStaged, false, true);
 		float rest = fp - fromStaged;
 		if (rest <= 0f) return fromStaged;
 		float take = Math.min(ThreatStrata.strataOf(rest), Math.max(0f, ThreatStrata.of(market) - ThreatStrata.sizeAt(1)));
@@ -763,6 +860,10 @@ public class ThreatBudding {
 		float inbound = strikeInbound(colony);
 		float open = want - staged - inbound;
 		if (open <= 0.5f) return;
+		if (ThreatIncConfig.strikeGiversNearest()) {
+			advanceStrikeNearest(colony, want, staged, inbound, open, elapsedDays);
+			return;
+		}
 		// the givers: the staging system's worlds bud in place, the rest fly; a far giver's share is a
 		// whole swarm of at least a seed's worth (shiftFloorStrata), no drip of tiny fleets across the sector
 		float farMin = ThreatStrata.fpOf(Math.max(ThreatStrata.sizeAt(1), ThreatIncConfig.shiftFloorStrata()));
@@ -797,7 +898,7 @@ public class ThreatBudding {
 			if (bite <= 0.5f) continue;
 			float got = ThreatColonyManager.takeStrikeFP(g, bite);
 			if (got <= 0f) continue;
-			ThreatColonyManager.stage(colony, got);
+			stageForStrike(colony, got);
 			took += got;
 			visual(g, "Swarm rising", got, true);
 		}
@@ -811,6 +912,78 @@ public class ThreatBudding {
 			order(g, SHIFT, share, colony, "the strike staging at " + colony.getName());
 			orders++;
 			ordered += share;
+		}
+		if (took > 0.5f || orders > 0) {
+			ThreatIncConfig.logQuiet("strikebud:" + colony.getId(), "Budding: the strike at " + colony.getName() + " (" + (int) want
+					+ " FP) buds at " + near.size() + " world(s) of its system and " + orders + " beyond: " + (int) took
+					+ " FP staged this poll, " + (int) ordered + " FP ordered to fly in; " + (int) (staged + took) + " staged, "
+					+ (int) (inbound + ordered) + " on the way");
+		}
+	}
+
+	/** Days of its own flow a staging system's worlds are counted on for before the rest of a strike's bill is called in from beyond. */
+	protected static final float STRIKE_NEAR_DAYS = 30f;
+
+	/**
+	 * THE NEAREST GIVE FIRST, WHOLE, AND ONLY WHAT THE FUEL PAYS (2026-12-14, hw342; strikeGiversNearest). Before,
+	 * the open bill was shared among every hive with strata to spare in proportion: hw342b placed one order of
+	 * 115,235 FP on 175 worlds (658 FP a swarm, 3,946 staged swarms a game at a median 288 FP), 592 Shifting Swarms
+	 * were in flight at the end, and 3,633 of 3,675 dropped shift orders were placed with no free fuel at all.
+	 * Now the staging system's worlds are counted on for STRIKE_NEAR_DAYS of their flow, and the rest is called
+	 * from the nearest quiet worlds beyond, each for all it can give up to strikeShiftMaxFP a swarm and no more
+	 * than the free fuel pays today (fuelAffordFP reads each earlier call's booking), until the bill is covered.
+	 * A remainder under a swarm's worth is called as one swarm's worth: the bill is never left a sliver short.
+	 */
+	protected static void advanceStrikeNearest(final MarketAPI colony, float want, float staged, float inbound, float open, float elapsedDays) {
+		float farMin = ThreatStrata.fpOf(Math.max(ThreatStrata.sizeAt(1), ThreatIncConfig.shiftFloorStrata()));
+		float farMax = Math.max(farMin, ThreatIncConfig.strikeShiftMaxFP());
+		List<MarketAPI> near = new ArrayList<MarketAPI>(), far = new ArrayList<MarketAPI>();
+		float nearClaim = 0f;
+		for (MarketAPI g : ThreatIncData.getAllLiveColonyMarkets()) {
+			if (g.getPrimaryEntity() == null || g.getStarSystem() == null) continue;
+			float give = ThreatColonyManager.strikeGivable(g);
+			if (give <= 0f) continue;
+			if (g.getStarSystem() == colony.getStarSystem()) {
+				near.add(g);
+				nearClaim += Math.min(give, flowFP(g) * STRIKE_NEAR_DAYS);
+			} else {
+				if (give < farMin || hasOrder(g) || ThreatPosture.underAttack(g.getStarSystem())
+						|| ThreatGroundFronts.hostilePointsNear(Factions.THREAT, g) > 0f) continue;
+				far.add(g);
+			}
+		}
+		float left = open, took = 0f;
+		for (MarketAPI g : near) {
+			float bite = Math.min(left, Math.min(ThreatColonyManager.strikeGivable(g), flowFP(g) * elapsedDays));
+			if (bite <= 0.5f) continue;
+			float got = ThreatColonyManager.takeStrikeFP(g, bite);
+			if (got <= 0f) continue;
+			stageForStrike(colony, got);
+			took += got;
+			left -= got;
+			visual(g, "Swarm rising", got, true);
+		}
+		java.util.Collections.sort(far, new java.util.Comparator<MarketAPI>() {
+			public int compare(MarketAPI a, MarketAPI b) {
+				return Float.compare(ThreatFuel.ly(a.getStarSystem(), colony.getStarSystem()),
+						ThreatFuel.ly(b.getStarSystem(), colony.getStarSystem()));
+			}
+		});
+		float farOpen = open - nearClaim;
+		int orders = 0;
+		float ordered = 0f;
+		for (MarketAPI g : far) {
+			if (farOpen <= 0.5f) break;
+			// the fuel left after the calls already placed; a world farther out pays more a point, so the first refusal ends the pass
+			float afford = fuelAffordFP(g, colony, 0f);
+			if (afford < farMin) break;
+			float share = Math.min(Math.max(farOpen, farMin), Math.min(ThreatColonyManager.strikeGivable(g), Math.min(farMax, afford)));
+			if (share < farMin) continue;
+			g.getMemoryWithoutUpdate().set(KEY_FOR_STRIKE, colony.getId());
+			order(g, SHIFT, share, colony, "the strike staging at " + colony.getName());
+			orders++;
+			ordered += share;
+			farOpen -= share;
 		}
 		if (took > 0.5f || orders > 0) {
 			ThreatIncConfig.logQuiet("strikebud:" + colony.getId(), "Budding: the strike at " + colony.getName() + " (" + (int) want
@@ -835,7 +1008,7 @@ public class ThreatBudding {
 			ThreatIncData.garrisonsFor(colony.getId()).remove(f);
 			ThreatSwarmDefend.release(f);
 			f.despawn();
-			ThreatColonyManager.stage(colony, fp);
+			stageForStrike(colony, fp);
 			got += fp;
 			visual(colony, "Swarm staged", fp, false);
 			ThreatIncConfig.log("Budding: " + colony.getName() + " stages " + (int) fp + " FP of " + f.getName() + " for its strike; "
@@ -852,8 +1025,7 @@ public class ThreatBudding {
 			if (c == colony || !SHIFT.equals(kind(c))) continue;
 			if (colony.getId().equals(c.getMemoryWithoutUpdate().getString(KEY_FOR_STRIKE))) fp += want(c);
 		}
-		for (CampaignFleetAPI f : ThreatIncData.reinforcementFleets().values()) {
-			if (f == null || !f.isAlive()) continue;
+		for (CampaignFleetAPI f : ThreatColonyManager.reinforcementsInFlight()) {
 			if (colony.getId().equals(f.getMemoryWithoutUpdate().getString(FOR_STRIKE))) fp += f.getFleetPoints();
 		}
 		return fp;
@@ -1011,6 +1183,7 @@ public class ThreatBudding {
 			if (c.getStarSystem() == receiver.getStarSystem() || hasOrder(c)) continue;
 			if (stagingSystems.contains(c.getStarSystem().getId())) continue;
 			if (ThreatPosture.underAttack(c.getStarSystem()) || ThreatGroundFronts.hostilePointsNear(Factions.THREAT, c) > 0f) continue;
+			if (holds(c)) continue;
 			// what it can give: its buddable mass, at most the swarm whose passage the fuel pays (fuelAffordFP)
 			float can = Math.min(buddableFP(c, false), fuelAffordFP(c, receiver, 0f));
 			if (can < min) continue;

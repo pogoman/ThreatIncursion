@@ -347,3 +347,30 @@ What it does not do: the on-call guard. A detected strike still draws `strikesWe
 (1.25) of guards to the base if the faction has the hulls, so a bigger strike meets a bigger guard; what bounds the
 guard is the faction's free hulls, not the strike. The trial (hw155, from hw154a's d2538 snapshot) reads base
 strikes sized / met / bases destroyed against hw154a's 14 / 4 of 61.
+
+## A prong waits for its staging (2026-12-14; jar 16:09:18, not run in game)
+
+`ThreatOffensive.poll` used to take a held prong off the schedule on its day and try `launchStrike` once. With
+the staging colony's staged points under the bill, `launchStrike` places the order (`ThreatBudding.orderStrike`)
+and returns null; the prong was gone, and the order lapsed 60 days later with nobody asking. Prongs sailed /
+dropped: hw342a 59 / 127, hw342b 25 / 150, hw343a 13 / 60, hw343b 9 / 27 - a prong's day is 1-5 days after
+the launch and a staging fills at 80 FP a day a world.
+
+Now a prong held to stage goes back on the schedule in its own slot, its entry extended with
+`|heldSinceDay|fundEscrow`. Each day `poll` releases its means, asks `launchStrike` again (which refreshes the
+order) and, still short, sets them aside again: the fuel and the trip's supplies whole, the fund escrow cut to
+the bill less what is staged or inbound (`ThreatBudding.strikeInbound`) - budding takes those points out of
+the spare strata `strikeFund` is read from. It sails the day the points are staged, or is dropped after
+`threatinc_prongStagingDays` (60; 0 restores the old drop). One prong a staging colony is asked a day - the
+order holds one bill - and a second prong at the same staging waits behind the first.
+
+## A rich swarm sends more (2026-12-15; jar 21:22:31, not run in game)
+
+A strike is sized to the defence it expects (`ThreatOffensive.price` -> `IncursionManager.stagedPlan`, `strikeStagedMargin`), never to
+what the fund holds. After the swarm stopped counting one navy at every world it was seen at (`ThreatSwarmIntel.knownNavyFP`), the
+expected defence per strike fell from 7,065 to 2,706 FP between two games on one seed, and a fund of 1.4M FP in the user's save
+sent what a poor one sends. The rule: once `pass` has chosen its campaign, and while the fund is above `offensiveRichMonths` x
+`strikeFundPerMonth`, `reprice(im, campaign, memo, mult)` re-prices every prong at `mult` x its size (`IncursionManager.needMult` on the
+margin, the spare shared in sail order), from min(`offensiveRichMaxScale`, spare fund / cost) down by 0.85 a step, and the first size
+the fund above the reserve, the fuel in stock and the supplies away pay today stands. `p.expected` is not touched. At launch
+`stagedPlan` fills a prong to its `pricedFP` (both launch sites set it). Decision and watch points: `facts.md`, 2026-12-15 21:15.

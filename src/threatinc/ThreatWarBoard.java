@@ -1600,8 +1600,16 @@ public class ThreatWarBoard {
 				+ (orbit > 0f ? " + %s/d from orbit" : "") + ".", 4f, text, h, lossArgs.toArray(new String[0]));
 		float feed = ThreatGroundFronts.infestGrowthPerDay(m, f);
 		if (feed > 0f && ThreatIncConfig.occupationConsume() && ThreatOccupation.occupies(f, m)) {
-			tooltip.addPara(Army + " grows %s/d from the %s industries it is eating.", 4f, text, h,
-					ThreatStrata.fmt(feed), "" + ThreatOccupation.eating(f, m));
+			// WHAT it is eating, by name and days left (the user, Agiel 2026-12-15: "i have zero defences and nothing to
+			// eat" - the landing was eating the orbital station the strike had knocked out, and the line said "1 industries")
+			StringBuilder eaten = new StringBuilder();
+			for (String id : ThreatOccupation.active(f, m)) {
+				Industry ind = m.getIndustry(id);
+				if (ind == null) continue;
+				if (eaten.length() > 0) eaten.append(", ");
+				eaten.append(ind.getCurrentName()).append(" (").append((int) Math.ceil(ThreatOccupation.consumeDaysLeft(ind))).append(" d)");
+			}
+			tooltip.addPara(Army + " grows %s/d eating %s.", 4f, text, h, ThreatStrata.fmt(feed), eaten.toString());
 		} else if (feed > 0f) {
 			tooltip.addPara(Army + " grows %s/d = %s a month x " + World + " size %s x %s held / 30, on what it eats of the world.", 4f, text, h,
 					ThreatStrata.fmt(feed), ThreatStrata.fmt(ThreatIncConfig.coreStrataPerSizeMonth()), "" + m.getSize(),

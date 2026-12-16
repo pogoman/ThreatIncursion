@@ -738,6 +738,30 @@ public class ThreatReserves {
 		return isBacked(market) ? 1f : productionShare(market.getFactionId(), commodityId);
 	}
 
+	/** The faction whose navy's own stock is being moved or raised now (ThreatConvoys.planLogistics' staging convoys, the marine levy): its draws are the expedition's, never held. Not saved. */
+	public static String navyScope;
+
+	/**
+	 * SAVING HOLDS THE REST (the user, 2026-12-15: "something that holds all other activities when they are saving and
+	 * close the expedition requirement ... no relief fleets or anything else that consumes resources, to prevent them
+	 * from getting stuck saving and always almost having enough but something continually draining them"): whether an
+	 * NPC colony's stock is held for its faction's navy (ThreatGrandFleets.holding). {@link #spendable} reads nothing
+	 * then, and so do a donor's spare (ThreatConvoys.spare), a hunt's stock, a task force, a founding and an outpost.
+	 * Upkeep, a front's own supply runs and the expedition's own draws are never held.
+	 */
+	public static boolean held(MarketAPI market) {
+		if (market == null || market.isPlayerOwned()) return false;
+		String fid = market.getFactionId();
+		if (fid == null || fid.equals(navyScope)) return false;
+		return ThreatGrandFleets.holding(fid);
+	}
+
+	/** Whether a depot issues stock against its colony's shortage of the commodity at all (the cover knobs; off for every commodity since 2026-12-15). */
+	public static boolean coversShortage(String commodityId) {
+		if (ThreatIncConfig.reserveShortageCoverDays() <= 0f || ThreatIncConfig.reserveShortageCoverFraction() <= 0f) return false;
+		return !Commodities.FUEL.equals(commodityId) || ThreatIncConfig.reserveShortageCoverFuel();
+	}
+
 	/** Takes up to {@code amount}, never below the floor; returns what was taken. */
 	public static float drawAbove(MarketAPI market, String commodityId, float amount) {
 		if (market == null || amount <= 0f) return 0f;
@@ -754,6 +778,7 @@ public class ThreatReserves {
 	 */
 	public static float spendable(MarketAPI market, String commodityId) {
 		if (market == null) return 0f;
+		if (held(market)) return 0f;
 		return threatinc.rules.ReserveRules.spendable(stock(market.getId(), commodityId),
 				Math.max(floor(market, commodityId), frontKeep(market, commodityId)),
 				monthsBasis(market, commodityId), ThreatIncConfig.donorKeepFraction(), stagingBank(market, commodityId));
@@ -853,6 +878,8 @@ public class ThreatReserves {
 	 */
 	public static float productionShare(String factionId, String commodityId) {
 		if (factionId == null || !ThreatIncConfig.reserveBankFromProduction()) return 1f;
+		// fuel banks by the War footing: nothing to hold to one exporter (footingFuelUnits)
+		if (Commodities.FUEL.equals(commodityId) && ThreatIncConfig.reserveFuelByFooting()) return 1f;
 		String key = factionId + "|" + commodityId;
 		long now = Global.getSector().getClock().getTimestamp();
 		Object[] cached = SHARE_CACHE.get(key);
@@ -893,6 +920,7 @@ public class ThreatReserves {
 		float budget = Math.max(made,
 				BaseIndustry.getSizeMult(foreign) * ThreatIncConfig.reserveBankImportsMult());
 		float share = banked <= 0f ? 1f : Math.min(1f, budget / banked);
+		if (Commodities.FUEL.equals(commodityId) && ThreatIncConfig.reserveFuelByFooting()) share = 1f;
 		return new float[] { made, foreign, budget, banked, share };
 	}
 
@@ -926,10 +954,27 @@ public class ThreatReserves {
 	 */
 	public static float bankUnits(MarketAPI market, CommodityOnMarketAPI com) {
 		if (com == null) return 0f;
-		if (com == null) return 0f;
+		if (Commodities.FUEL.equals(com.getId()) && ThreatIncConfig.reserveFuelByFooting()) return footingFuelUnits(market, com);
 		float share = wartimeShare(com);
 		if (share <= 0f) return surplusUnits(market, com);
 		return Math.max(0f, structuralAvailable(com) - (1f - share) * WarFootingDemand.peacetimeDemand(market, com));
+	}
+
+	/**
+	 * FUEL BANKS BY THE WAR FOOTING (the user, 2026-12-15: "why doesnt war footing scale with colony size? that way
+	 * big factions like heg ... bank more than other factions with smaller colonies"; knob reserveFuelByFooting):
+	 * the units of fuel a colony banks are its War footing's (WarFootingDemand.unitsFor - 1 at sizes 3-5, 2 at 6-8),
+	 * in the share of its own fuel demand the sector supplies it: all of them while the plants stand, fewer with one
+	 * lost. A unit is 1,500 fuel a month. A forward base banks none (adding bases is what quadrupled the Diktat's
+	 * fuel on three colonies, 2026-09-26), and the faction's total is no longer cut to one exporter's output
+	 * (productionShare): hw364c, every faction banked 13.5-16.5k a month whatever its size.
+	 */
+	public static float footingFuelUnits(MarketAPI market, CommodityOnMarketAPI com) {
+		if (market == null || com == null || ThreatFrontlines.isOutpost(market)) return 0f;
+		float units = WarFootingDemand.unitsFor(market);
+		if (units <= 0f) return 0f;
+		float demand = Math.max(units, WarFootingDemand.peacetimeDemand(market, com));
+		return units * Math.min(1f, structuralAvailable(com) / demand);
 	}
 
 	/**
@@ -1094,6 +1139,10 @@ public class ThreatReserves {
 		float days = ThreatIncConfig.reserveShortageCoverDays();
 		float fraction = ThreatIncConfig.reserveShortageCoverFraction();
 		if (days <= 0f || fraction <= 0f) return;
+		// NO FUEL COVER (the user, 2026-12-15, "Yes 1 and 2"): the war's fuel is not paid out to lift a colony's
+		// fuel figure - 25-41% of all the fuel the sector banked went that way (hw357a/b, hw358a) and banked
+		// nothing back; the colony shows vanilla's shortage. A cover in force runs out its days
+		if (Commodities.FUEL.equals(c) && !ThreatIncConfig.reserveShortageCoverFuel()) return;
 		CommodityOnMarketAPI com = market.getCommodityData(c);
 		if (com == null || coverQuantity(com) > 0f) return;
 		int deficit = localDeficitUnits(market, com);
@@ -1438,7 +1487,12 @@ public class ThreatReserves {
 	 * wait months for accrual alone.
 	 */
 	public static void seed(String factionId) {
-		float months = ThreatIncConfig.reserveInitialMonths();
+		seed(factionId, 0f);
+	}
+
+	/** As above with {@code lateMonths} more of its banking: the late war's head start (ThreatWarState.lateMonths). */
+	public static void seed(String factionId, float lateMonths) {
+		float months = ThreatIncConfig.reserveInitialMonths() + Math.max(0f, lateMonths);
 		if (months <= 0f) return;
 		for (MarketAPI market : marketsOf(factionId)) {
 			if (Factions.THREAT.equals(market.getFactionId())) continue;
@@ -1458,7 +1512,7 @@ public class ThreatReserves {
 			}
 		}
 		ThreatIncConfig.log("Reserve seed: " + factionId + " mobilised with " + (int) months
-				+ " months of surplus");
+				+ " months of surplus" + (lateMonths > 0f ? " (" + (int) lateMonths + " of them for the late war)" : ""));
 	}
 
 	/** Total stock of a commodity across a faction's colonies (for the board). */

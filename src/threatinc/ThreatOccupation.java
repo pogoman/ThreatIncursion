@@ -58,6 +58,7 @@ public class ThreatOccupation {
 	/** Where the dark-green copies of vanilla's producing-industry images live (fix 4; 2x, swarm icon boxed top-right, fix 5). */
 	public static final String OCCUPIED_IMAGES = "graphics/threatinc/industry/occupied/";
 	protected static final String VANILLA_IMAGES = "graphics/icons/industry/";
+	protected static final String STATION_PLUGIN = "com.fs.starfarer.api.impl.campaign.econ.impl.OrbitalStation";
 	/** Vanilla's producing-industry plugins and ours over them (the image), by vanilla class name. */
 	protected static final String[][] PLUGINS = {
 			{ "com.fs.starfarer.api.impl.campaign.econ.impl.Farming", "threatinc.OccupiedFarming" },
@@ -69,7 +70,9 @@ public class ThreatOccupation {
 			{ "com.fs.starfarer.api.impl.campaign.econ.impl.FuelProduction", "threatinc.OccupiedFuelProduction" },
 			// consumption (2026-10-28): the military structures draw their consumption bar too
 			{ "com.fs.starfarer.api.impl.campaign.econ.impl.MilitaryBase", "threatinc.OccupiedMilitaryBase" },
-			{ "com.fs.starfarer.api.impl.campaign.econ.impl.GroundDefenses", "threatinc.OccupiedGroundDefenses" } };
+			{ "com.fs.starfarer.api.impl.campaign.econ.impl.GroundDefenses", "threatinc.OccupiedGroundDefenses" },
+			// the stations (the user, Agiel 2026-12-15): an eaten station's card says so
+			{ STATION_PLUGIN, "threatinc.OccupiedOrbitalStation" } };
 	/**
 	 * The vanilla industry images with a dark-green copy, by file name - every variant vanilla
 	 * swaps in by condition (Haven's Farming drew farming_med and stayed plain, 2026-10-27).
@@ -116,6 +119,8 @@ public class ThreatOccupation {
 			String plugin = old.getSpec().getPluginClass();
 			if (plugin == null || !plugin.startsWith("threatinc.Occupied")) continue;
 			if (plugin.equals(old.getClass().getName())) continue;
+			// never a station: removing one takes its entity and its fleet out of the sky (it loads as ours by the alias)
+			if (old.getSpec().hasTag(Industries.TAG_STATION)) continue;
 			String aiCore = old.getAICoreId();
 			boolean improved = old.isImproved();
 			SpecialItemData special = old.getSpecialItem();
@@ -145,6 +150,10 @@ public class ThreatOccupation {
 			for (String[] p : PLUGINS) {
 				if (p[0].equals(spec.getPluginClass())) spec.setPluginClass(p[1]);
 			}
+		}
+		// every station on vanilla's plugin, whatever its id (orbital station, battlestation, star fortress x 3 techs, station_base)
+		for (com.fs.starfarer.api.loading.IndustrySpecAPI spec : com.fs.starfarer.api.Global.getSettings().getAllIndustrySpecs()) {
+			if (spec != null && STATION_PLUGIN.equals(spec.getPluginClass())) spec.setPluginClass("threatinc.OccupiedOrbitalStation");
 		}
 		for (String name : IMAGES) {
 			try {
@@ -250,8 +259,102 @@ public class ThreatOccupation {
 			if (ind.getId().startsWith("threatinc_")) continue;
 			list.add(ind);
 		}
+		// THE STATION AND THE SHIELD TOO (the user, 2026-12-14: "let them consume battlestations etc as well"): every
+		// other structure that raises the world's ground defence (defenceBonus) - its orbital station, a Planetary Shield
+		if (ThreatIncConfig.occupationConsumeDefences()) {
+			for (Industry ind : market.getIndustries()) {
+				if (ind == null || ind.getId() == null || ind.getSpec() == null || list.contains(ind)) continue;
+				if (ind.getId().startsWith("threatinc_") || Industries.POPULATION.equals(ind.getId())) continue;
+				// NO STATION IS EATEN (the user, 2026-12-15, Agiel: "maybe just turn off battle station consuming")
+				if (!ThreatIncConfig.occupationConsumeStations()
+						&& (ind == station || ind.getSpec().hasTag(Industries.TAG_STATION))) continue;
+				if (ind != station && defenceBonus(ind) <= 0f) continue;
+				// A STATION THAT CAN FIGHT IS NOT EATEN (the user, 2026-12-14: "battlestation cannot be consumed unless it is
+				// disrupted/undergoing repairs. if it can fight no consumption"): claimable only while it is down. One
+				// repaired while claimed leaves the list, and the tick drops its claim as no longer claimable
+				if (ind == station && stationFights(ind)) continue;
+				list.add(ind);
+			}
+		}
 		sortById(list);
 		return list;
+	}
+
+	/**
+	 * Where the structure stands in the swarm's claim order (next), the highest first. MILITARY FIRST (the user,
+	 * 2026-12-14: "they should prioritise military structures"): the structures that raise the world's ground defence,
+	 * the most first (10 + defenceBonus); then any other military structure (isMilitary - the Lion's Guard HQ), 2;
+	 * then the shipyards, Heavy Industry and Orbital Works, 1 (the user's "Yes" to yards next, occupationYardsNext) -
+	 * what builds the navies; then everything else, 0. Within a rank the easiest to consume.
+	 */
+	public static float claimRank(Industry ind) {
+		if (ind == null || ind.getId() == null) return 0f;
+		float bonus = defenceBonus(ind);
+		if (bonus > 0f) return 10f + bonus;
+		if (isMilitary(ind.getId())) return 2f;
+		if (ThreatIncConfig.occupationYardsNext() && (Industries.HEAVYINDUSTRY.equals(ind.getId())
+				|| Industries.ORBITALWORKS.equals(ind.getId())
+				|| ind instanceof com.fs.starfarer.api.impl.campaign.econ.impl.HeavyIndustry)) return 1f;
+		return 0f;
+	}
+
+	/** Days of disruption a claimed station is kept at, at least (holdDown); the ground tick comes round well inside them. */
+	protected static final float STATION_HELD_DAYS = 10f;
+
+	/**
+	 * A CLAIMED STATION STAYS DOWN (2026-12-14, the user: "there are gonna be some weird interactions where consumption
+	 * starts while its disrupted and then it becomes undisrupted midway"): the swarm claims a station only while it
+	 * cannot fight, and from the claim until the claim is released (a district retaken, the swarm gone) its disruption
+	 * is kept at STATION_HELD_DAYS at least - its repairs do not finish under the troops eating it, so it never comes
+	 * back to the fight half eaten. Released, the clock runs out by itself. Knob occupationHoldsStationDown; off, a
+	 * station repaired mid-way drops its claim and what was eaten of it (the tick).
+	 */
+	protected static void holdDown(Industry station) {
+		if (station == null || !ThreatIncConfig.occupationHoldsStationDown()) return;
+		if (station.isBuilding() && !station.isUpgrading()) return; // still being built: nothing to repair
+		if (station.getDisruptedDays() < STATION_HELD_DAYS) station.setDisrupted(STATION_HELD_DAYS, false);
+	}
+
+	/** Whether the orbital station can fight: functional - not disrupted (beaten and under repair, raided, bombed) and not still being built. */
+	public static boolean stationFights(Industry station) {
+		return station != null && station.isFunctional();
+	}
+
+	/**
+	 * How much the structure raises its world's ground defence, as vanilla's own figure: the bonus in its multiplier on
+	 * GROUND_DEFENSES_MOD (1 + bonus) - Heavy Batteries, a Star Fortress and a Planetary Shield 2, Ground Defenses and a
+	 * Battlestation 1, an Orbital Station 0.5, High Command 0.3, Military Base 0.2, Patrol HQ 0.1. Read off vanilla's
+	 * constants and not the live stat, which a disrupted or part-eaten structure has left; any other structure by the
+	 * multiplier it holds on the stat now. 0 for one that raises nothing.
+	 */
+	public static float defenceBonus(Industry ind) {
+		if (ind == null || ind.getSpec() == null || ind.getId() == null) return 0f;
+		String id = ind.getId();
+		if (Industries.POPULATION.equals(id) || id.startsWith("threatinc_")) return 0f;
+		IndustrySpecAPI spec = spec(id);
+		if (spec == null) spec = ind.getSpec();
+		if (spec.hasTag(Industries.TAG_STATION)) {
+			if (spec.hasTag(Industries.TAG_STARFORTRESS)) return com.fs.starfarer.api.impl.campaign.econ.impl.OrbitalStation.DEFENSE_BONUS_FORTRESS;
+			if (spec.hasTag(Industries.TAG_BATTLESTATION)) return com.fs.starfarer.api.impl.campaign.econ.impl.OrbitalStation.DEFENSE_BONUS_BATTLESTATION;
+			return com.fs.starfarer.api.impl.campaign.econ.impl.OrbitalStation.DEFENSE_BONUS_BASE;
+		}
+		if (ind instanceof com.fs.starfarer.api.impl.campaign.econ.impl.GroundDefenses) {
+			return Industries.HEAVYBATTERIES.equals(id) ? com.fs.starfarer.api.impl.campaign.econ.impl.GroundDefenses.DEFENSE_BONUS_BATTERIES
+					: com.fs.starfarer.api.impl.campaign.econ.impl.GroundDefenses.DEFENSE_BONUS_BASE;
+		}
+		if (ind instanceof com.fs.starfarer.api.impl.campaign.econ.impl.MilitaryBase) {
+			if (Industries.PATROLHQ.equals(id)) return com.fs.starfarer.api.impl.campaign.econ.impl.MilitaryBase.DEFENSE_BONUS_PATROL;
+			if (Industries.HIGHCOMMAND.equals(id)) return com.fs.starfarer.api.impl.campaign.econ.impl.MilitaryBase.DEFENSE_BONUS_COMMAND;
+			return com.fs.starfarer.api.impl.campaign.econ.impl.MilitaryBase.DEFENSE_BONUS_MILITARY;
+		}
+		if (ind instanceof com.fs.starfarer.api.impl.campaign.econ.impl.PlanetaryShield) {
+			return com.fs.starfarer.api.impl.campaign.econ.impl.PlanetaryShield.DEFENSE_BONUS;
+		}
+		// BaseIndustry.getModId is "ind_" + id
+		if (!(ind instanceof BaseIndustry) || ind.getMarket() == null) return 0f;
+		StatBonus stat = ind.getMarket().getStats().getDynamic().getMod(com.fs.starfarer.api.impl.campaign.ids.Stats.GROUND_DEFENSES_MOD);
+		MutableStat.StatMod mod = stat != null ? stat.getMultBonus("ind_" + id) : null;
+		return mod != null ? Math.max(0f, mod.value - 1f) : 0f;
 	}
 	/** The world's industries the swarm claims, in claim order: the producers, then the military. */
 	public static List<Industry> claimable(MarketAPI market) {
@@ -288,10 +391,11 @@ public class ThreatOccupation {
 			return null;
 		}
 	}
-	/** Whether the industry id is a military structure (vanilla's tactical-bombardment tag), by spec - a consumed one included. */
+	/** Whether the industry id is a military structure - vanilla's tactical-bombardment tag, an orbital station, a Planetary Shield (its grounddefenses tag) - by spec, a consumed one included. */
 	public static boolean isMilitary(String id) {
 		com.fs.starfarer.api.loading.IndustrySpecAPI spec = spec(id);
-		return spec != null && spec.hasTag(Industries.TAG_TACTICAL_BOMBARDMENT);
+		return spec != null && (spec.hasTag(Industries.TAG_TACTICAL_BOMBARDMENT) || spec.hasTag(Industries.TAG_STATION)
+				|| spec.hasTag(Industries.TAG_GROUNDDEFENSES));
 	}
 	/** The claimed industries still on the market, in claim order. */
 	public static List<Industry> claimed(MarketAPI market, GroundFront front) {
@@ -305,7 +409,7 @@ public class ThreatOccupation {
 	}
 
 	/**
-	 * The next industry the swarm claims: the EASIEST TO CONSUME first - the fewest days left to eat
+	 * The next industry the swarm claims: GROUND DEFENCE FIRST, the most first (occupationDefenceFirst, below), then the EASIEST TO CONSUME first - the fewest days left to eat
 	 * ({@link #consumeDaysLeftOf}; the user, 2026-10-31 afternoon: "they should prioritise easiest to
 	 * consume first (as this gives them more swarm faster)"; before, the producers by id, then the
 	 * military), the claim order of {@link #claimable} on a tie. One rebuilding from a retaken district
@@ -317,15 +421,22 @@ public class ThreatOccupation {
 	public static Industry next(MarketAPI market, GroundFront front, boolean onTake) {
 		if (market == null || front == null) return null;
 		List<String> claims = claims(front);
+		// MILITARY FIRST (the user, 2026-12-14: "priority order now defence buildings that increase ground defence
+		// score in order of how much they increase", then "they should prioritise military structures"): by claimRank -
+		// the ground defences, the most first, the other military, the shipyards, the rest - within a rank the
+		// easiest to consume as before
+		boolean defenceFirst = ThreatIncConfig.occupationDefenceFirst();
 		Industry pick = null;
-		float pickLeft = 0f;
+		float pickLeft = 0f, pickBonus = 0f;
 		for (Industry ind : claimable(market)) {
 			if (claims.contains(ind.getId())) continue;
-			if (!onTake && rebuilding(ind)) continue;
+			if (!onTake && (rebuilding(ind) || firstBuild(ind))) continue; // neither stands yet
 			float left = consumeDaysLeftOf(ind);
-			if (pick == null || left < pickLeft - 0.01f) {
+			float bonus = defenceFirst ? claimRank(ind) : 0f;
+			if (pick == null || bonus > pickBonus + 0.001f || (bonus > pickBonus - 0.001f && left < pickLeft - 0.01f)) {
 				pick = ind;
 				pickLeft = left;
+				pickBonus = bonus;
 			}
 		}
 		return pick;
@@ -344,7 +455,44 @@ public class ThreatOccupation {
 
 	/** Days the swarm would still need to eat the industry: its consume time less what it has eaten, consuming or rebuilding ({@link #eatenShare}). */
 	public static float consumeDaysLeftOf(Industry ind) {
-		return consumeTime(ind) * (1f - eatenShare(ind)) / eatSpeedOf(ind);
+		return consumeTime(ind) * (1f - Math.max(eatenShare(ind), unbuiltShare(ind))) / eatSpeedOf(ind);
+	}
+
+	/** Whether the structure is being built for the first time: vanilla's build running, neither an upgrade nor a rebuild from the eaten share. */
+	public static boolean firstBuild(Industry ind) {
+		return ind instanceof BaseIndustry && ind.getMarket() != null && underConstruction(ind) && !rebuilding(ind) && !ind.isUpgrading();
+	}
+
+	/** The share of a first build still to go, 0-1; 0 for anything else. Apart from {@link #eatenShare}, which the shut-down refund reads. */
+	public static float unbuiltShare(Industry ind) {
+		if (!firstBuild(ind)) return 0f;
+		return Math.max(0f, Math.min(1f, 1f - ((BaseIndustry) ind).getBuildProgress() / Math.max(1f, ind.getBuildTime())));
+	}
+
+	/**
+	 * A claim an older jar made on a first build, the build left running beside the consumption (the user's save,
+	 * Chicomoztoc 2026-12-16): the build stops and the clock takes the unbuilt share, as {@link #claim} does now.
+	 * The claim and its clock are lifted for the moment of the call - the plugins refuse cancelUpgrade while held.
+	 */
+	protected static boolean haltClaimedBuilds(GroundFront front, MarketAPI market) {
+		boolean any = false;
+		List<String> claims = claims(front);
+		for (int i = 0; i < claims.size(); i++) {
+			String id = claims.get(i);
+			Industry ind = market.getIndustry(id);
+			if (!firstBuild(ind)) continue;
+			float share = Math.max(unbuiltShare(ind), eatenShare(ind));
+			claims.remove(i);
+			consumeDays(front).remove(id);
+			((BaseIndustry) ind).cancelUpgrade();
+			claims.add(i, id);
+			if (share > 0f) consumeDays(front).put(id, share * consumeTime(ind));
+			BaseIndustry.buildNextInQueue(market);
+			any = true;
+			ThreatIncConfig.log("Occupation: " + market.getName() + " stops building " + ind.getCurrentName()
+					+ " under the swarm (" + Math.round(share * 100f) + "% eaten)");
+		}
+		return any;
 	}
 
 	/** The share of the industry the swarm has eaten, 0-1: its clock's while consumed, what is still to rebuild while rebuilding, else 0. */
@@ -446,12 +594,20 @@ public class ThreatOccupation {
 				changed = true;
 			}
 		}
+		// a station back in the fight is whole again: what was eaten of it while it was down is forgotten - and at once
+		// with stations off the menu (the claim an older jar made went above; its repair clock runs out by itself)
+		Industry station = ThreatFrontlines.stationOf(market);
+		if (station != null && front.consumeDays != null
+				&& (stationFights(station) || !ThreatIncConfig.occupationConsumeStations())) front.consumeDays.remove(station.getId());
+		// and one the swarm has claimed stays down: no repair ends under the troops eating it
+		if (station != null && claims.contains(station.getId())) holdDown(station);
 		// A CLAIM MOVES WITH A DISTRICT (the user, 2026-10-31 afternoon: "a district taken either side
 		// gives either side a claim to one industry"): a district taken claims one (onDistrictTaken), a
 		// district retaken releases one (release, from loseStratum), a consumed industry's slot takes the
 		// next (consumeIndustry) - never a tick's catch-up, which re-claimed what a retake had just freed
 		// (Haven, 2026-10-31 morning); and never more claims than districts held
 		if (trim(front, market)) changed = true;
+		if (haltClaimedBuilds(front, market)) changed = true;
 		// A VACANT SLOT (the user, Hadria 2026-12-05: Farming sold while claimed, Ground Defenses
 		// built after, and the swarm sat on the world neither eating nor lifting off): a claim whose
 		// industry left the market, or a district held with nothing to claim when it was taken, takes
@@ -500,6 +656,10 @@ public class ThreatOccupation {
 	 * was rebuilding"): the rebuild mark is lifted and vanilla's build ended first (cancelUpgrade -
 	 * building off, progress 0 - past the plugins' refusal, since nothing holds the card at that moment),
 	 * then its clock is set to what was eaten.
+	 *
+	 * <p>A FIRST BUILD IS CLAIMED THE SAME WAY (2026-12-16, the user's Chicomoztoc: a Heavy Industry claimed while
+	 * building, "Building: 2 days left" on the green card with the consumption running unseen beside it): the build
+	 * stops, what was not built yet counts as eaten, and a release rebuilds it from there.
 	 */
 	protected static void claim(GroundFront front, MarketAPI market, Industry ind) {
 		float eaten = 0f;
@@ -507,8 +667,13 @@ public class ThreatOccupation {
 			eaten = eatenShare(ind);
 			rebuildingIds(market, false).remove(ind.getId());
 			if (ind instanceof BaseIndustry) ((BaseIndustry) ind).cancelUpgrade();
+		} else if (firstBuild(ind)) {
+			eaten = unbuiltShare(ind);
+			((BaseIndustry) ind).cancelUpgrade();
+			BaseIndustry.buildNextInQueue(market); // vanilla starts the next only when a build finishes
 		}
 		claims(front).add(ind.getId());
+		if (ind.getSpec() != null && ind.getSpec().hasTag(Industries.TAG_STATION)) holdDown(ind);
 		if (eaten > 0f) consumeDays(front).put(ind.getId(), eaten * consumeTime(ind));
 		announceClaim(front, market, ind, eaten);
 	}
@@ -597,6 +762,7 @@ public class ThreatOccupation {
 		Float eatenDays = consumeDays(front).remove(id);
 		Industry ind = market.getIndustry(id);
 		String name = ind != null ? ind.getCurrentName() : id;
+		ThreatGroundWarCondition.dropCuts(ind); // its outputs come back with the claim (the x0 sat on hidden entries)
 		String rebuild = null;
 		if (ind != null && eatenDays != null && eatenDays > 0f && ind instanceof BaseIndustry && !underConstruction(ind)) {
 			float share = Math.max(0f, Math.min(1f, eatenDays / consumeTime(ind)));
@@ -641,6 +807,22 @@ public class ThreatOccupation {
 		if (create) mem.set(CONSUMED_KEY, list);
 		return list;
 	}
+	/**
+	 * The structure of the id's upgrade chain that stands on the world - above it ({@code up}: Orbital Works for
+	 * Heavy Industry, Military Base or High Command for a Patrol HQ, Heavy Batteries for Ground Defenses) or below
+	 * it - never the id itself; null with none.
+	 */
+	public static Industry chainMate(MarketAPI market, String id, boolean up) {
+		com.fs.starfarer.api.loading.IndustrySpecAPI s = spec(id);
+		for (int i = 0; s != null && i < 6; i++) {
+			String next = up ? s.getUpgrade() : s.getDowngrade();
+			if (next == null || market == null) return null;
+			Industry ind = market.getIndustry(next);
+			if (ind != null) return ind;
+			s = spec(next);
+		}
+		return null;
+	}
 	/** Market memory: what the consumed industries had installed, by industry id - {@link #keepItems} and {@link #reinstallItems}. */
 	public static final String ITEMS_KEY = "$threatinc_consumedItems";
 	@SuppressWarnings("unchecked")
@@ -678,7 +860,8 @@ public class ThreatOccupation {
 	/**
 	 * Every world's kept items go back on as the same structure (same id) stands again, built and not in the
 	 * swarm's hands (ThreatGroundFronts.poll) - a Heavy Industry raised where Orbital Works was eaten waits for its
-	 * upgrade. The special item goes on only where it installs (its spec's params, as vanilla's install menu
+	 * upgrade; where the structure stands again as its own upgrade (a Heavy Industry eaten, Orbital Works there now:
+	 * chainMate, 2026-12-15 - the old id is no longer restored beside it) the items go on that. The special item goes on only where it installs (its spec's params, as vanilla's install menu
 	 * checks). A slot already filled keeps its own and the kept one waits. Player and NPC worlds alike.
 	 */
 	public static void reinstallItems() {
@@ -690,6 +873,7 @@ public class ThreatOccupation {
 			for (String id : new ArrayList<String>(kept.keySet())) {
 				Map<String, Object> k = kept.get(id);
 				Industry ind = market.getIndustry(id);
+				if (ind == null) ind = chainMate(market, id, true);
 				if (k == null || k.isEmpty()) {
 					kept.remove(id);
 					continue;
@@ -777,6 +961,14 @@ public class ThreatOccupation {
 	public static List<String> active(GroundFront front, MarketAPI market) {
 		List<String> list = new ArrayList<String>();
 		if (!ThreatIncConfig.occupationConsume() || !occupies(front, market) || front.strataHeld <= 0) return list;
+		// ground defence first (next): the claims are eaten in the order they were made, the defences ahead
+		if (ThreatIncConfig.occupationDefenceFirst()) {
+			for (String id : claims(front)) {
+				if (list.size() >= front.strataHeld) break;
+				if (market.getIndustry(id) != null) list.add(id);
+			}
+			return list;
+		}
 		for (String id : claims(front)) {
 			if (list.size() >= front.strataHeld) break;
 			if (market.getIndustry(id) == null || isMilitary(id)) continue;

@@ -71,6 +71,8 @@ public class ThreatSuppression {
 		public int bombs;
 		/** What a raid takes - every port's party, the weakest world's too - and a bombing: a sat bomb on every world. */
 		public float raidMarines, bombingNeed;
+		/** The smallest party any of its ports takes: what the least raid waits for. */
+		public float raidLeast;
 		/** Worlds to raid (every world but the landing world with a port still up) and how many the marines cover. */
 		public int raids, covered;
 
@@ -81,6 +83,10 @@ public class ThreatSuppression {
 		public boolean raidMet()      { return !fleetShort() && !daysShort() && raidMarines > 0f && marines >= Math.max(raidMarines, ThreatIncConfig.frontMinMarines()); }
 		/** The fleet and the fuel for a sat bomb on every world: a bombing's. */
 		public boolean bombingMet()   { return !fleetShort() && bombingNeed > 0f && ordnance >= bombingNeed; }
+		/** The fleet, the term and the marines for at least one port: a raid on the worlds its parties cover, the cheapest first. */
+		public boolean raidSome()     { return !fleetShort() && !daysShort() && covered > 0 && !SIEGE.equals(type); }
+		/** The fleet and the fuel for at least one sat bomb. */
+		public boolean bombSome()     { return !fleetShort() && bombs > 0; }
 	}
 
 	/** The smallest party that passes vanilla's raid gate at the world: a third of its defence and a little over (MarketCMD.DISRUPTION_THRESHOLD 25%). */
@@ -180,6 +186,7 @@ public class ThreatSuppression {
 		for (World w : p.worlds) {
 			if (w.down || ThreatGroundFronts.getFront(w.market.getId()) != null) continue;
 			if (!w.bombed) p.raidMarines += w.party;
+			if (!w.bombed && (p.raidLeast <= 0f || w.party < p.raidLeast)) p.raidLeast = w.party;
 			if (!ThreatSatBomb.targets(w.market).isEmpty()) p.bombingNeed += ThreatSatBomb.price(w.market, ThreatIncConfig.splitBombFP());
 		}
 		p.marinesNeed = (float) Math.ceil(p.marinesNeed);

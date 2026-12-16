@@ -120,8 +120,7 @@ public class ThreatFeeding {
 
 	/** Whether a feeding swarm is at sea to this world. */
 	public static boolean swarmBound(String marketId) {
-		for (CampaignFleetAPI f : ThreatIncData.reinforcementFleets().values()) {
-			if (f == null || !f.isAlive()) continue;
+		for (CampaignFleetAPI f : ThreatColonyManager.reinforcementsInFlight()) {
 			MemoryAPI mem = f.getMemoryWithoutUpdate();
 			if (marketId.equals(mem.getString(ThreatColonyManager.REINFORCE_TARGET_KEY)) && mem.getFloat(MEM_CARGO) > 0f) return true;
 		}
@@ -345,7 +344,7 @@ public class ThreatFeeding {
 			MarketAPI home = o != null ? ThreatFrontlines.homeOf(o) : null;
 			MarketAPI donor = null;
 			if (home != null && IncursionManager.marketsReaching(faction, base).contains(home)
-					&& ThreatConvoys.spare(home, Commodities.SUPPLIES) >= 0.25f * monthly) {
+					&& ThreatConvoys.spareOf(home, Commodities.SUPPLIES) >= 0.25f * monthly) {
 				donor = home;
 			}
 			if (donor == null) donor = ThreatConvoys.pickDonor(markets, base, Commodities.SUPPLIES);

@@ -385,6 +385,20 @@ public class ThreatHulls {
 		return taken;
 	}
 
+	/**
+	 * The late war's head start in hulls (ThreatWarState.lateMonths; the user, 2026-12-15): the faction's navy
+	 * opens with {@code lateMonths} of what its yards make a month (productionFP), as if they had been building
+	 * since the day a war usually opens.
+	 */
+	public static void lateStart(String factionId, float lateMonths) {
+		if (factionId == null || lateMonths <= 0f || !enabled() || Factions.THREAT.equals(factionId)) return;
+		float fp = productionFP(factionId) * lateMonths;
+		if (fp <= 0f) return;
+		builtMap().put(factionId, built(factionId) + fp);
+		ThreatIncConfig.log("Hulls: " + ThreatWarState.displayName(factionId) + " opens a late war with " + (int) fp
+				+ " FP built (" + (int) lateMonths + " months of its yards at " + (int) productionFP(factionId) + " FP/mo)");
+	}
+
 	/** Units of hulls landed for the faction: they rebuild its losses first, the rest joins its built navy. */
 	public static void receive(String factionId, int units, String from) {
 		if (factionId == null || units <= 0 || !enabled() || Factions.THREAT.equals(factionId)) return;
@@ -794,6 +808,39 @@ public class ThreatHulls {
 			float[] t = upkeepTally.remove(id);
 			ThreatIncConfig.log("Hulls: " + describe(id) + (t != null ? "; standing upkeep paid " + (int) t[1] + " of "
 					+ (int) t[0] + " supplies" + (t[2] >= 1f ? ", " + (int) t[2] + " FP starved" : "") : ""));
+			String yards = yardStates(id);
+			if (yards != null) ThreatIncConfig.log("Yards: " + ThreatWarState.displayName(id) + " - " + yards);
 		}
+	}
+
+	/**
+	 * The month's log of a faction's yards, one clause each: what it makes, and when that is less than it could
+	 * (shipUnits under the ships good's max supply) why - disrupted, building, or the inputs it is short of.
+	 * Null with no yard standing. Log only (hw361b, 2026-12-15: three factions' yards read 0 FP a month for
+	 * hundreds of days with the yard uneaten, and the log could not say why).
+	 */
+	protected static String yardStates(String factionId) {
+		StringBuilder sb = new StringBuilder();
+		for (MarketAPI m : marketsOf(factionId)) {
+			Industry yard = m.getIndustry(Industries.HEAVYINDUSTRY);
+			if (yard == null) yard = m.getIndustry(Industries.ORBITALWORKS);
+			if (yard == null) continue;
+			CommodityOnMarketAPI ships = m.getCommodityData(Commodities.SHIPS);
+			float max = ships != null ? ships.getMaxSupply() : 0f;
+			float units = shipUnits(m);
+			if (sb.length() > 0) sb.append("; ");
+			sb.append(m.getName()).append(" ").append(yard.getId()).append(" ").append((int) units).append(" units");
+			if (yard.isDisrupted()) sb.append(", disrupted ").append((int) yard.getDisruptedDays()).append(" d");
+			else if (ThreatOccupation.consuming(yard)) sb.append(", the swarm eating it");
+			else if (ThreatOccupation.underConstruction(yard)) sb.append(", building");
+			else if (!yard.isFunctional()) sb.append(", not functional");
+			else if (units < max || units <= 0f) {
+				sb.append(" of ").append((int) max).append(", short:");
+				for (com.fs.starfarer.api.util.Pair<String, Integer> d : yard.getAllDeficit()) {
+					if (d.two != null && d.two > 0) sb.append(" ").append(d.one).append(" ").append(d.two);
+				}
+			}
+		}
+		return sb.length() > 0 ? sb.toString() : null;
 	}
 }

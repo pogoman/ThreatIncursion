@@ -116,7 +116,9 @@ On arrival at an NPC colony, one `CustomRepImpact` with the receiving faction:
 - Resupply / reinforce: `deliveredValueCredits / aidRepPerCredits` (default 1 point of
   relationship per 10,000 credits of goods at the receiving market's price), capped at
   `aidRepMaxPerDelivery` (+10). Value at the *receiving* market's price rewards taking
-  fuel where it is short.
+  fuel where it is short. Two goods have a set price instead, hulls `hullCreditsPerFP` (1,000 an FP) and
+  marines `aidCreditsPerMarine` (1,800 each, 2026-12-15, `ThreatAid.standingValue`). The points are the
+  square root of the units (`aidRepCurve` 0.5) and uncapped since 2026-10-31.
 - Defend: the guard's fleet points priced as ship hulls at the colony (`ThreatAid.standingFor`,
   2026-10-31; 3,214 FP about +22), `aidRepGuardArrived` (+3) at least, on station, plus `aidRepGuardPerFightWon` (+2) per
   strike fleet it defeats there, plus `aidRepGuardCompleted` (+2) if it serves the full

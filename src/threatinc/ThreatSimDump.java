@@ -316,6 +316,8 @@ public class ThreatSimDump {
 						k.getETAUntil(GenericRaidFGI.PAYLOAD_ACTION));
 				j.put("troops", finite(k.troopsAboard));
 				j.put("spawned", k.isSpawnedFleets());
+				// the leg it is on (travel, payload, return...): a group reading eta 0 is not thereby at its work
+				j.put("phase", k.getCurrentAction() != null ? String.valueOf(k.getCurrentAction().getId()) : "");
 				out.put(j);
 			} catch (Throwable t) { skipped("strike", t); }
 		}

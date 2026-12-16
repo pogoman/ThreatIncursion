@@ -385,6 +385,8 @@ public class ThreatOutposts {
 		if (!eligible(planet)) return null;
 		MarketAPI base = payingBase(faction, planet);
 		if (base == null) return null;
+		// SAVING HOLDS THE REST (2026-12-15): no outpost while the navy saves
+		if (ThreatReserves.held(base)) return null;
 
 		// pay
 		if (faction.isPlayerFaction()) {

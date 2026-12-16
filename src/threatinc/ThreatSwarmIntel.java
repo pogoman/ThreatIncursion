@@ -866,6 +866,31 @@ public final class ThreatSwarmIntel {
 	}
 
 	/**
+	 * THE SIEGES SEEN COMING (the user, 2026-12-14, after hw343's hives shipped their strata away with the siege in
+	 * sight: "a hive with a siege seen heading for its system gives nothing away" and buds from the sighting): the
+	 * fleet points, as last seen, of every siege the swarm holds a contact on - however old the sighting, the force
+	 * is still out there - that is still coming: not ended, aborted or going home. By hive system id.
+	 * ThreatBudding.pollEntry reads it each poll (ThreatBudding.siegeSeen).
+	 */
+	public static Map<String, Float> siegesBound() {
+		Map<String, Float> out = new HashMap<String, Float>();
+		Map<String, Contact> contacts = contactMap();
+		if (contacts == null || contacts.isEmpty()) return out;
+		for (Object curr : IncursionManager.getPurgeList()) {
+			if (!(curr instanceof GenericRaidFGI)) continue;
+			GenericRaidFGI purge = (GenericRaidFGI) curr;
+			if (purge.isEnded() || purge.isEnding() || purge.isAborted() || purge.getFaction() == null) continue;
+			if (purge.getCurrentAction() != null
+					&& GenericRaidFGI.RETURN_ACTION.equals(purge.getCurrentAction().getId())) continue;
+			Contact c = contacts.get(siegeKey(purge));
+			if (c == null || c.fp <= 0f || c.systemId == null) continue;
+			Float had = out.get(c.systemId);
+			out.put(c.systemId, (had != null ? had : 0f) + c.fp);
+		}
+		return out;
+	}
+
+	/**
 	 * Whether the force's contact ({@link #siegeKey}, {@link #orderKey}) counts
 	 * in contactsOn now: seen within swarmContactDays. ThreatPosture keeps a
 	 * force's fleets out of the hostiles sweep only then.
@@ -892,24 +917,53 @@ public final class ThreatSwarmIntel {
 	// ------------------------------------------------------------------
 
 	/**
-	 * The faction's navy the swarm has seen anywhere but the system: every place of the faction's
-	 * holds the defence, the guards and the staged force seen there (ThreatOffensive sizes a prong
-	 * for the day's defence plus the share of this that could answer).
+	 * The faction's navy the swarm has seen anywhere but the system: each system's defence once (the strongest
+	 * place's figure, swarmNavyOncePerSystem), every place's guards and staged force, less the forces it sees
+	 * bound for its hives (swarmNavyLessAttacks). ThreatOffensive sizes a prong for the day's defence plus the
+	 * share of this that could answer.
 	 */
 	public static float knownNavyFP(String factionId, String exceptSystemId) {
 		if (!enabled() || factionId == null) return 0f;
+		// ONE FORCE, ONCE (the user, 2026-12-15: "at no point was i able to field 7k+ fp"): a place's defence is its
+		// SYSTEM's fleets plus its own station (IncursionManager.liveTargetDefence), so summed by place the fleets of a
+		// system of three worlds counted three times - the player's 1,950 FP in Amox read 2,332 + 2,332 + 2,452 and
+		// priced the strike at Agiel for 6,098. A system gives its strongest place's figure, once
+		boolean once = ThreatIncConfig.swarmNavyOncePerSystem();
+		Map<String, Float> bySystem = new HashMap<String, Float>();
 		float fp = 0f;
 		for (Place p : placeMap().values()) {
 			if (!factionId.equals(p.factionId)) continue;
 			if (exceptSystemId != null && exceptSystemId.equals(p.systemId)) continue;
-			fp += Math.max(0f, p.defenceFP) + Math.max(0f, p.guardsFP) + Math.max(0f, p.stagedFP);
+			float def = Math.max(0f, p.defenceFP);
+			if (once && p.systemId != null) {
+				Float had = bySystem.get(p.systemId);
+				if (had == null || def > had) bySystem.put(p.systemId, def);
+			} else {
+				fp += def;
+			}
+			fp += Math.max(0f, p.guardsFP) + Math.max(0f, p.stagedFP);
+		}
+		for (Float v : bySystem.values()) fp += v;
+		// a force the swarm sees bound for one of its hives (a Contact) answers no strike at home: off the navy
+		// seen, whether it was read mustering at its base or not (in fleet points against strength units - the
+		// smaller figure, so it never takes off more than the force weighed)
+		if (ThreatIncConfig.swarmNavyLessAttacks()) {
+			float out = 0f;
+			for (Contact c : contactMap().values()) {
+				if (factionId.equals(c.factionId)) out += Math.max(0f, c.fp);
+			}
+			fp = Math.max(0f, fp - out);
 		}
 		return fp;
 	}
 
-	/** Faction id -> {expected FP summed, met FP summed}, decayed by MET_KEEP a strike: what its strikes met against what they were sized for. */
+	/** Faction id -> {expected FP summed, met FP summed}, decayed by keep() a strike: what its strikes met against what they were sized for. */
 	protected static final String KEY_MET = "threatinc_swarmMet";
-	protected static final float MET_KEEP = 0.7f;
+	/** What each new strike leaves of the earlier sums: responseKeep (0.9, about ten strikes of memory; 0.7 until 2026-12-13, when one strike swung the ratio between 0.04 and 5.81). */
+	protected static float keep() {
+		float k = ThreatIncConfig.responseKeep();
+		return k > 0f && k < 1f ? k : 0.7f;
+	}
 
 	@SuppressWarnings("unchecked")
 	protected static Map<String, float[]> metMap() {
@@ -925,8 +979,8 @@ public final class ThreatSwarmIntel {
 		if (!enabled() || factionId == null || expected <= 0f) return;
 		float[] m = metMap().get(factionId);
 		if (m == null) m = new float[] { 0f, 0f };
-		m[0] = m[0] * MET_KEEP + expected;
-		m[1] = m[1] * MET_KEEP + Math.max(0f, met);
+		m[0] = m[0] * keep() + expected;
+		m[1] = m[1] * keep() + Math.max(0f, met);
 		metMap().put(factionId, m);
 		ThreatIncConfig.log("Swarm intel: a strike at " + factionId + " sized for " + (int) expected + " met " + (int) met
 				+ "; its answer is now " + String.format("%.2f", responseRatio(factionId)) + "x what is seen");
@@ -937,12 +991,16 @@ public final class ThreatSwarmIntel {
 	 * has ended there. Learned both ways since hw60 (2026-10-07): floored at 1 the swarm never learned that
 	 * the humans answer with less - hw60 met 0.41-0.61 of sized over 240 strikes, every prong twice its need
 	 * and twice its supplies away. ThreatOffensive.price never sizes under the defence seen on the day.
+	 * CAPPED at responseRatioMax (2) since 2026-12-13 (the user: "steady learned ratio"): in hw339 the humans met strikes sized
+	 * for 6,626 with 41,505, the ratio read 5.81, and late prongs were billed 130-190k FP each.
 	 */
 	public static float responseRatio(String factionId) {
 		if (!enabled() || factionId == null) return 1f;
 		float[] m = metMap().get(factionId);
 		if (m == null || m[0] <= 0f) return 1f;
-		return Math.max(0f, m[1] / m[0]);
+		float ratio = Math.max(0f, m[1] / m[0]);
+		float max = ThreatIncConfig.responseRatioMax();
+		return max > 0f ? Math.min(max, ratio) : ratio;
 	}
 
 	/** What the faction's worlds met the swarm's last strikes with over what they were sized for, unfloored (ThreatOffensive's broken focus); 1 until a strike has ended there. */

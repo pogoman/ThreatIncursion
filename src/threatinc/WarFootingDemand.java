@@ -53,7 +53,11 @@ public class WarFootingDemand extends BaseIndustry {
 		int units = unitsFor(market);
 		boolean changed = false;
 		for (String c : ThreatReserves.COMMODITIES) {
-			int wanted = units <= 0 ? 0 : othersMax(c) + units;
+			// fuel: the footing's units are the navy's draw out of the colony's own traffic, not demand on top of it
+			// (the user, 2026-12-15, "there shouldnt be shortages 24/7": 8 + 2 against a best exporter of 9 left
+			// 18-28% of colonies short of fuel with every plant standing); what they bank: ThreatReserves.footingFuelUnits
+			boolean own = com.fs.starfarer.api.impl.campaign.ids.Commodities.FUEL.equals(c) && ThreatIncConfig.reserveFuelByFooting();
+			int wanted = units <= 0 ? 0 : own ? units : othersMax(c) + units;
 			StatMod mod = getDemand(c).getQuantity().getFlatStatMod(MOD_ID);
 			int current = mod == null ? 0 : (int) mod.value;
 			if (wanted == current) continue;

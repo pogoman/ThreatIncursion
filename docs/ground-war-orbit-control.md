@@ -297,6 +297,8 @@ The player's saturation bombardment became a campaign to destruction on 2026-09-
 ("Bombardment v2"); fallout went with it.
 ### Relief (2026-09-27, built, untested)
 
+**The relief fights as one (2026-12-15, built, not run).** A relief fleet over a world no longer decides to fight or run on its own: vanilla's fleet AI counts only fleets of factions at Friendly or better as its side (`TacticalModule.hasEnoughStuffAround`, `CampaignFleet.isFriendlyTo`), and a coalition (`ThreatCoalition.coalition`) is every war faction that is merely not hostile, so the Church's 1,430 FP and the Diktat's 713 over Persean Athulf each weighed 2,084 FP of swarm alone and ran (the user's save, war day 2,622). Call chain: `IncursionManager.advance` -> `ThreatReliefMuster.advance` (every 0.1 d) -> `muster(market, reliefs)`: fleets on station by `ThreatGroundFronts.nearWorld`; an existing battle of a Threat fleet there is joined by every fleet of ours (`BattleAPI.join(fleet, side)`), otherwise ours are summed against theirs and at `reliefOrbitMargin` one battle is created (`FactoryAPI.createBattle`) and both sides join. `ThreatGroundFronts.tickRelief` keeps the relief's hold-station blinders on (`ThreatFleetOrders.fightOrbit` false) while the knob `reliefFightsTogether` is on. Fleets of different factions are never folded into one fleet (the user's decision). Engine notes and what is unverified: `facts.md`, Decisions, 2026-12-15 19:55.
+
 A Threat army on an NPC faction's own world is answered by `ThreatFleetOrders.planRelief`,
 on the ground-front poll (it was monthly):
 
@@ -395,7 +397,10 @@ on the ground-front poll (it was monthly):
   `playerPointsFor`), the enough gates are off for that world: `reliefEnough` passes, `ThreatCoalition.jointEnough`
   passes, `jointRelief` sends what the owner and its partners can build ("Relief follows the player" in the log) and
   the one-body stand-down does not fire. The player's presence is the commitment; the player judges the odds and
-  withdraws to stop the sends. Knob `threatinc_reliefFollowsPlayer` (true). Sindria in the user's save: the
+  withdraws to stop the sends. Knob `threatinc_reliefFollowsPlayer` (true). WITH REAL WEIGHT (2026-12-14, hw350b:
+  the harness's parked 35 FP fleet set off 754 reliefs of 14-23 FP): the player's points over the world must reach
+  `reliefPlayerMinFP` (100), and no relief under `reliefMinFP` (100) is sent unless it covers what is owed
+  (`reliefTooSmall`; run in hw351-353, no trickle - the 100 FP player path itself is not exercised by the harness). Sindria in the user's save: the
   coalition could field 1,321 FP (League 412 + a partner, with the player's 549 of guards) against 1,651 and held;
   it now sails to join the player's fleets.
 - **Holds until the army is gone (2026-10-03, the user: "relief should stay until invaders defeated").** With

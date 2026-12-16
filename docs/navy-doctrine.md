@@ -32,8 +32,11 @@ reservation work unchanged.
    when the target changes.
 6. **The launch** (`launchDoctrine`) is an ordinary typed expedition: `ThreatPurgeFGI` with `setNavy()`
    and `setMission(type)`, never `setGrandFleet`. A siege draws every marine and armament pooled; a raid
-   its parties x `splitMarineReserve`; a bombing none. All the fuel pooled goes (the passage, the rest
-   ordnance), and the cruise's hold. Notice titled by the mission (`ThreatSuppression.title`).
+   its parties x `splitMarineReserve`; a bombing none. The fuel is what the mission needs (`fuelLoad`, the
+   user 2026-12-15): the passage, the sat bombs the plan counts (a bombing: one on every world) and
+   `navyLoadBombardDays` (1) of tactical bombardment over the landing world - the rest of the base's fuel
+   stays for the next muster (until then every unit the base held went, and with several expeditions at once
+   the next muster found none; `facts.md`, "WHY IS FUEL ALWAYS"). And the cruise's hold. Notice titled by the mission (`ThreatSuppression.title`).
 
 `ThreatPurgeFGI.doctrinal()` (`playerCommissioned || navy`) is what the mission rules test, so a navy's
 expedition divides into task groups, sat bombs, raids, forms the blockade group, lands on the world it
@@ -84,6 +87,33 @@ system never seen or not yet a colony. The Notes column went the same day (its t
 | `threatinc_npcNavyDoctrine` | true | off: the grand fleet as before |
 | `threatinc_npcMissionWaitShare` | 0.6 | share of the next mission's marines that makes it wait |
 | `threatinc_npcMissionWaitDays` | 90 | the longest it waits for a higher mission |
+| `threatinc_npcPartMissions` | false | OFF since hw365c failed (2026-12-15). On: a raid on the ports its marines cover, sat bombs where spare fuel pays |
+| `threatinc_navyStagesAlone` | true | only the muster base stocks a mission; other NPC bases stock a hunting force's needs |
+
+### Part missions (tried, failed, off) and the one staging base (2026-12-15)
+
+**Part missions failed in hw365c and are off** (`facts.md`, Decisions 14:20): a raid left the day one
+port's party was aboard, the marines never built up to a siege, and hives eradicated fell from 46 to
+9 by war day 2,700. The user's rule: "the expedition goes when they have enough to siege and bomb the
+rest or siege and raid the rest or combination of the two" - which is `assess`'s siege. What follows
+describes the code behind the knob.
+
+hw364c's musters stood 520 times on "fuel past the passage 1,013 of 100,135 for a bombing, marines
+552 of 28,483 for a raid": `choose` asked a party for every world of the system for a raid and a sat
+bomb for every world for a bombing, and `musterDoctrine` took the nearest system the fleet covered
+whatever the base held. The user: "they were supposed to raid if there isnt enough fuel. sat bombing
+is just nice to have". Now `choose` goes siege, near-siege wait, whole raid, near-raid wait, then a
+raid on the ports the marines cover (`Plan.raidSome`, cheapest first), then the sat bombs the spare
+fuel pays (`Plan.bombSome`) unless it is close to its first party (`Plan.raidLeast`). The target is
+`prize`, else `ready` - the nearest system some mission can launch against now with what its base
+holds - else the nearest, which it stages for. A muster that changes base clears its staging at the
+old one (`clearPlayStaging`), since staging is keyed by base.
+
+The same run showed the Hegemony's 138k of fuel sitting 18-31k on five bases: each base nearest a
+hive banked "its siege" (`ThreatConvoys.siegeStock`), a siege `IncursionManager.launchPlanned` no
+longer launches for an NPC. With `navyStagesAlone` such a base takes the hunt verdict - a hunting
+force's fuel and supplies - and its convoys give everything above that and its donor keep
+(`ThreatConvoys.spare`) to the muster base.
 
 ## 4. Verified, and not
 
@@ -100,3 +130,32 @@ system never seen or not yet a colony. The Notes column went the same day (its t
 
 **Reports from before 2026-12-13** carry no priority: `ThreatIntel.backfill` fills them once on load from
 the network as it stands, so the column is not blank until every system is scouted again.
+
+## Save, then send; saving holds the rest (2026-12-15 15:26, built, not run)
+
+The user's rule, replacing "the muster base stocks constantly": colonies keep their stock until the
+faction can pay for a mission, then send exactly that mission's stock to the muster base.
+
+- **Judged on the pool.** `ThreatGrandFleets.candidate(..., pooled)` reads fuel, supplies and marines from
+  `ThreatConvoys.navyPooled`: the base above its floor, cargo at sea to it, and every faction colony in
+  convoy reach (`IncursionManager.marketsReaching`) at `navyGives` - all above its floor, fuel to nothing -
+  net of the haul. `choose` runs on that plan, as before.
+- **Saving.** Not funded: `clearPlayStaging`, no base wants anything (`ThreatConvoys.siegeStock` zeros for
+  NPC bases), `g.why` "saving - ...".
+- **Sending.** Funded but the base alone cannot launch the same mission or a higher one (`rank`):
+  `stageForNavy(base, play, fid, system, missionNeed)` - the base wants need x `navyStageMargin` plus what
+  it keeps back; `planLogistics` ships the shortfall inside `ThreatReserves.navyScope` (donors give
+  `navyGives`, any load sails, shortfalls over 3% of the need are worth a sailing: `worth`). The target is
+  kept while sending (`stuck`).
+- **Launch.** The base alone meets the mission and the hulls are free: `launchDoctrine` on the base's own
+  candidate.
+- **The hold.** `GrandFleet.hold`, set daily: funded, or `closeness` >= `navyHoldShare`; not with an own
+  world under a Threat army (`ThreatGroundFronts.invadedWorlds` read directly - `homeUnderAttack()` is a knob, off;
+  hw368c ran with the exception dead and relief bombardment halved); `navyHoldDays` at most. `ThreatGrandFleets.holding(fid)` ->
+  `ThreatReserves.held(market)` -> `spendable` 0, `ThreatConvoys.spare` 0, and the gates in
+  `IncursionManager.dispatchFactionResponse`, `ThreatSoftening.huntSpendable`, `ThreatFrontlines.canFund`,
+  `ThreatOutposts.build`. Never held: upkeep (`spareOf` for forward-base feeding), front supply runs, the
+  marine levy, the navy's own staging.
+- Knobs: `threatinc_navySavesThenSends`, `navyStageMargin` 1.1, `navyHoldShare` 0.6, `navyHoldDays` 180.
+- What to read in a run's log: "Navy X: musters at B for S (...) - saving - / sending for a ... /
+  hulls ...", "Navy X: its faction spends on nothing else", "Held: X sends no task force".

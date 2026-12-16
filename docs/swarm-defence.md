@@ -309,6 +309,21 @@ hive picket that sees a siege coming is in `threat-fog.md` 4.
   **Removed (the user, 2026-10-09 17:00)** once the belt guard fixed the cause (below): the overdue read
   only re-orders and logs now.
 
+  **The go-slow limit that is never lifted (2026-12-14, RC10 bytecode, `javap -c`; hw340-hw342).** The belt guard
+  stopped the freeze; the crawl it was told apart from in October is the same mechanism's other half.
+  `CampaignFleet.goSlowOneFrameIfNeeded` ends, in both of its gentle branches, with
+  `getMovementModule().setHardSpeedLimit(max(go-slow speed, speed))`; the limit goes back to -1 only in
+  `resetAfterGoingSlowIfNeeded` (`wasSlowMoving` set and no request this frame), and `doGoSlow` calls that only
+  when `CampaignEngine.isFastForwardIteration()` is false. `CampaignState.advance` runs `campaignSpeedupMult`
+  iterations a frame with the flag false on the first and true on the rest; `CampaignEngine.advance` ticks a
+  location the player is not in when `frame % 60 == index % 60` (`frame` counts iterations, hyperspace is index 0).
+  With a multiplier that divides 60 a location's tick is the same iteration of every frame, so most locations
+  never see a reset while the key is held. The guard itself puts a fleet on that path (it sets the speed to
+  0.95 x go-slow speed, so the branch that only sets the limit runs). `ThreatGoSlowReset.clear`, called by
+  `BeltGuard.advance` on a frame without a request, does the reset's one line through the engine classes
+  (`com.fs.starfarer.campaign.fleet.CampaignFleet.getMovementModule()`, `SmoothMovementModule.getHardSpeedLimit()`
+  / `setHardSpeedLimit(float)` - plain names in RC10); it cannot clear `wasSlowMoving` (private), which vanilla's
+  next real reset does. After a game update: `javap -p` those two classes for the three methods.
   **The engine, decompiled (2026-10-09, CFR 0.152 over `starfarer_obf.jar`; sources in that session's
   scratchpad `dec\`).** What moves a campaign fleet, by symbol:
   - `CampaignEngine.advance`: the current location every iteration; every other star system and hyperspace
@@ -373,3 +388,24 @@ hive picket that sees a siege coming is in `threat-fog.md` 4.
   It must read and write the MODULE's velocity (`getVelocityFromMovementModule()` / `setVelocity(x, y)`):
   hw128/hw129's first cut scaled `getVelocity()`, the entity's copy, tripped 2,000 times a fleet and froze
   as many swarms as before. hw130/hw131: the fixed guard - by war day ~3,200 overdue reads 1 / 1 / 0 against 67-111 in hw124-hw127 at the same day, no carry, reinforcements arrived 645 / 578 / 897. Full runs: overdue 1 / 3 / 0, and the swarm takes both sectors (hw131a old sector 251 hives / 2 colonies, 3 hives eradicated; hw130a / b 219 / 344 hives).
+
+## Reinforcements fly offline away from the player (2026-12-15; written, not run)
+
+A reinforcement was a live fleet from its hive to its target. hw365c had 141 out at once, half the
+swarm's fleets away, at the point the game ran 43 days a minute against 225 before the war (the user:
+"the reinforcement fleets are all online not offline"). Knobs `threatinc_reinforcementsOffline` (true)
+and `threatinc_reinforcementOfflineLY` (3).
+
+- `ThreatColonyManager.takeOffline`, from `checkReinforcementArrivals`: outside its target's system, no
+  battle, not engaged on arrival, the player more than 3 ly away in hyperspace terms - the fleet is
+  removed from its location and kept in `ThreatIncData.stowedReinforcements`. Its memory holds the day
+  it left the map, the day it arrives (distance left / its burn's speed, 6,000 units a system leg) and
+  the hyperspace point it left from. Its `FramePulse` is taken off.
+- `pollOffline`, first thing in the same poll: world gone - disbanded, hulls re-banked
+  (`creditHome`); player within 3 ly of the point reached (a straight line in hyperspace) - `surface`
+  there, live, with its travel order; days up - `surface` over its world (at the nearest jump point if
+  the player is in the system), and the loop below seats it or has it fight for the orbit as before.
+- A fleet off the map reads `isAlive()` false, so it is never in `reinforcementFleets` at the same
+  time. Counting code reads `reinforcementsInFlight()`; code that needs a position reads the live map.
+- Not covered: NPC fleets never intercept an offline swarm, it sights nothing, and the sim dump leaves
+  it out.

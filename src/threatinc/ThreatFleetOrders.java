@@ -536,11 +536,25 @@ public class ThreatFleetOrders {
 	 * stand there, the owner and its partners send what relief they can build - reliefEnough,
 	 * ThreatCoalition.jointEnough / jointRelief and the one-body stand-down are off for that world. The player
 	 * judges the odds and withdraws to stop them. Knob reliefFollowsPlayer.
+	 *
+	 * <p>WITH REAL WEIGHT (2026-12-14, hw350b): the player's points there must reach reliefPlayerMinFP (100, one
+	 * guard). Any at all used to count: the test's 35 FP fleet parked over Jangala lifted every gate for 3,800
+	 * days and the owners sent 754 reliefs of 14-23 FP, 130-207 in flight at once - what a player docked at an
+	 * invaded world in a small fleet would have set off. What does go is never under reliefMinFP (sendRelief).
 	 */
 	public static boolean playerAtTheWall(MarketAPI market) {
 		if (market == null || !ThreatIncConfig.reliefFollowsPlayer()) return false;
 		if (!ThreatGroundFronts.isThreatOwned(ThreatGroundFronts.getFront(market.getId()))) return false;
-		return playerPointsFor(market) > 0f;
+		float fp = playerPointsFor(market);
+		return fp > 0f && fp >= ThreatIncConfig.reliefPlayerMinFP();
+	}
+
+	/**
+	 * THE LEAST RELIEF (2026-12-14, hw350b): whether {@code fp} points are too few to send against {@code owed} -
+	 * under reliefMinFP and short of what is owed. A relief that covers the owed points goes whatever its size.
+	 */
+	public static boolean reliefTooSmall(float fp, float owed) {
+		return fp + 0.5f < owed && fp < ThreatIncConfig.reliefMinFP();
 	}
 
 	/**
@@ -842,8 +856,25 @@ public class ThreatFleetOrders {
 					+ " (" + (int) guardPointsFor(target.getId()) + " bound) - not enough, holds");
 			return 0f;
 		}
+		// THE LEAST RELIEF (reliefTooSmall): with the enough gate lifted (the player at the wall) the base would
+		// send whatever it can pay, poll after poll
+		if (!coalitionEnough && reliefTooSmall(sortieFirstPayableFP(base, target.getLocationInHyperspace()), owed)) {
+			ThreatIncConfig.logQuiet("relief-small:" + faction.getId() + ":" + target.getId(), "Relief held: "
+					+ faction.getId() + " can field " + (int) sortieFirstPayableFP(base, target.getLocationInHyperspace())
+					+ " FP from " + base.getName() + " of the " + (int) owed + " owed over " + target.getName()
+					+ " - under the least relief of " + (int) ThreatIncConfig.reliefMinFP() + ", holds");
+			return 0f;
+		}
 		List<CampaignFleetAPI> sailing = buildRelief(faction, target, base, owed);
 		float sent = reliefPoints(sailing);
+		if (!coalitionEnough && sent > 0f && reliefTooSmall(sent, owed)) {
+			standDownUnsailed(sailing, base);
+			ThreatIncConfig.logQuiet("relief-small:" + faction.getId() + ":" + target.getId(), "Relief held at "
+					+ base.getName() + ": " + faction.getId() + " built " + (int) sent + " FP of the " + (int) owed
+					+ " owed over " + target.getName() + " - under the least relief of "
+					+ (int) ThreatIncConfig.reliefMinFP() + ", the hulls stay home");
+			return 0f;
+		}
 		// ONE BODY OR NONE (the user, 2026-10-20, the fleets as the marines since 08:56): a relief that comes out
 		// of the build short of the owed points stays home - the gate above priced a paper figure. hw244a: the
 		// coalition's 'fieldable' promised 704k FP over the game and built 131k, 161 of 193 joint reliefs under

@@ -101,7 +101,13 @@ public class ThreatFleetComposer {
 		public boolean isDone() { return fleet == null || !fleet.isAlive(); }
 		public boolean runWhilePaused() { return false; }
 		public void advance(float amount) {
-			if (amount <= 0f || fleet == null || !fleet.getGoSlowOneFrame()) return;
+			if (amount <= 0f || fleet == null) return;
+			if (!fleet.getGoSlowOneFrame()) {
+				// not asked to go slow this frame: the limit the last go-slow left goes, as vanilla's own reset would
+				// lift it on an iteration that is not a fast-forward one (ThreatGoSlowReset)
+				if (ThreatIncConfig.goSlowReset()) ThreatGoSlowReset.clear(fleet);
+				return;
+			}
 			// the movement module's velocity, which the brake reads - getVelocity() is the
 			// entity's copy, overwritten from the module after the movement step (hw128:
 			// scaling that copy tripped 2,000 times a fleet and changed nothing)

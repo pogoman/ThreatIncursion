@@ -2160,3 +2160,1025 @@ inside its band.
 | hw337c | 3,812 | 271 (314) {291 @3,734} | 113 | 216 | 64 | 123 | 93 | 86 | 452 / 0 | 0 |
 
 **ROUNDS 98-99 VERDICT (the release test, jar 18:41:38 = the leak fix + the other machine's commits to 2d5a3821): PASS.** Six games to 3,660-3,826 war days, 0 exceptions, 0 failed saves, 0 stuck shifts, 47 d/min on set A (hw336a's 39 was the histogram's GC and three games); hives 242-344, inside the hw330 / hw331 band on every seed; the occupation cycle on all six. Residual, not a regression: hw337c 452 shift drops in the launch windows (hw331c 338, hw334c 232 - s92's open item, the offensive paying its prongs from the raw stock); the watcher flagged it at w2,400, read on. Not in this jar: the 20:03 hull-transfer quote / Stage-refusal wording (af9f444e, a player-mechanics change, the user: "it will go in the release"); the next round pulls and builds first (the user).
+
+## 94. hw338 - round 100, GENERAL SEED TEST from day 0 on the pulled jar 19:30:43 (2026-12-13 19:52-20:20)
+
+The user: "pull build then general seed test". Pulled 19 commits to a516b20f (suppression, task groups, typed
+expeditions, the Attack's levers), jar rebuilt 19:30:43 (1,466,553 bytes). The first seed batch since hw337 (10-31), the
+first on 0.98.5a-RC10 and the first on this machine, which holds two of the six pristine sectors and RAM for two games:
+hw338a AphelionDysnomia, hw338b AmaruDugas, `-Days 3800 -Snapshots 300 -Resolution 1920x1080 -MaxMinutes 75`, driver
+`run-seeds-50.ps1`, watcher `watch-seeds-50.sh`, task ThreatIncSeeds50. Harness changes to get there:
+`testing-harness.md` "Desktop (3440x1440 monitor), 2026-12-13". Enabled beside the mod: LazyLib, LunaLib, Piracy
+Reworked, Radio Any Planet, Shift Speed, SpeedUp. Both games reached 3,800 days in 28 minutes (107 days a minute each),
+0 exceptions.
+
+| game | seed | war day | hives | strikes | claims | consumed | lift-offs | restores | retaken | dig-ins | human fronts / victories | eradicated | starved | exc |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| hw338a | AphelionDysnomia (hw336c: 344) | 3,878 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0 | 0 | 0 |
+| hw338b | AmaruDugas (hw337c: 271) | 3,814 | 123 | 14 (113) | 39 | 26 (216) | 9 (64) | 9 (123) | 2 (93) | 3 (86) | 42 / 17 | 31 | 32 | 0 |
+
+- **hw338a: the swarm never left its four home worlds.** Census every month from war day ~160 to the end: hives 4
+  (size 12), strata 9,901, growth 0 FP/mo, fund 1,967 FP, fuel 0 (+0/mo), `Hive worlds: holding 4`. Landing order
+  Beszel, Labraxas, Strathcona, Blue; the planner's builds Mining, Mining, Refining (first), Mining - no fuel plant.
+  The chain of causes, by symbol, is in `facts.md` "WHY DID hw338a's SWARM SIT AT 4 HIVES": one slot a world at size
+  3, the Core one fuel short holds, no size 4, and no claim in the home system without banked fuel
+  (`hasOperationalFuel`). The watcher printed it from its first line and did not flag it: `nowar` and `hoard` are on
+  the ignore list the October rounds left.
+- **hw338b: alive, and far quieter than October's.** 8 hives until war day ~1,600 on a fund of 40-108k FP and
+  275-910k fuel; first strike war day 1,256, first seeding beyond the home system war day 1,615; 20 hives at ~1,900,
+  68 at ~3,000, 123 at the end with 110k FP of fleets and a 292k FP fund. 19 `Offensive launched`, 14 strikes, 3
+  swarm fronts, 0 swarm ground victories; the humans deployed 42 fronts and eradicated 31 hives. Diagnosed the same
+  evening: the hive Spaceport's unmet hull demand (s95, `facts.md` "WHY DID hw338b's SWARM SIT AT 8 HIVES").
+- Not a like-for-like round: two seeds, two games, three more mods than the October rounds may have run with, and
+  six weeks of changes (ground war, hive supply lines, `strataPerFP` 5 -> 3) since the last seed test.
+
+## 95. hw339 - round 101, the two seeds of hw338 again on jar 20:33:13 (2026-12-13 20:33-21:52)
+
+HEAD a516b20f plus two uncommitted changes: `ThreatFuel.grantArrival` (`threatinc_arrivalFuel` 5,000, the user's fix
+for hw338a) and `ThreatColonyManager.shipSupplyMult` reading 1 on a hive world (the bug that held hw338b). Same
+harness, 1920x1080, two games, 75-minute cap; the cap ended it, not the 3,800 days.
+
+| | hw338a | hw339a | hw338b | hw339b |
+|---|---|---|---|---|
+| seed | AphelionDysnomia | same | AmaruDugas | same |
+| last war day | 3,878 | 3,235 | 3,814 | 2,860 (hung) |
+| hives | 4 | 264 | 123 | 300 |
+| first seeding beyond home | never | 446 | 1,615 | 371 |
+| first strike | never | 1,516 | 1,256 | 1,130 |
+| strikes / offensives | 0 / 0 | 21 / 33 | 14 / 19 | 44 / 30 |
+| waves / colonies founded | 4 / 4 | 320 / 301 | 170 / 157 | 378 / 331 |
+| swarm fleets, FP | 0 | 888k | 110k | 1,005k |
+| fund, FP | 1,967 | 623k | 292k | 895k |
+| exceptions | 0 | 0 | 0 | 0 |
+
+- **The arrival reserve unsticks the home (hw339a).** "Arrival reserve: 5000 fuel banked with the home chain" on war
+  day 135; Blue sent Seeding Swarms to Svaron and Acorn by 246 (0 fuel each, the reserve untouched); `fuelprod (first)`
+  at Acorn by 341; Hadon Veleset (1 ly) claimed 341, first seeding out of Ala 446; 24 hives at 652, 102 at 1,643.
+- **The hull-supply fix ends the 1,200-day wait (hw339b).** Epsilon Laphirial claimed on war day 267 and its wave
+  out on 371 (hw338b: claimed 400, wave 1,615); 27 hives at 571, 102 at 1,373, 209 at 2,268. `facts.md` "WHY DID
+  hw338b's SWARM SIT AT 8 HIVES".
+- **OPEN: hw339b hung in a quicksave at war day 2,860 (21:20:26, "Saving stage 3", no line after it for 30 minutes,
+  window not responding, 13,684 s of CPU against hw339a's 5,114).** No `OutOfMemoryError` was written before the
+  harness killed it, so the cause is not proven; hw334c's heap death (s93) looked the same at stage 3, the heap is
+  2,048 MB, and the game held 300 hives with 1,005k FP of swarm fleets - October's rounds carried 97-288k FP at
+  175-247 hives. hw339a saved at w3,210 with 888k FP. Why a swarm keeps as much in fleets as in strata is not read.
+- **OPEN: the shift order-and-drop loop is back at a strike staging (the watcher's `shiftdrops`, hw339a 793,
+  hw339b 258).** 633 of hw339a's drops are shifts "to Pair; the strike staging", 635 of them in war days 2,100-2,200
+  against 722 orders, with 218k fuel in the stock: the donors of one staging order together, each books its passage,
+  and each then reads the free fuel as 0 ("the fuel pays the passage of 0 FP") and settles its pool back. Nothing is
+  lost (the pool returns to strata) and strikes still launched (21); `ThreatBudding.advance`, `fuelAffordFP`,
+  `bookFuel`. Not diagnosed further.
+- Not run: the general seed test's other October seeds, and neither change against a save made before it (the
+  reserve is granted at the chain's launch, so a running war gets none).
+- **The 1M FP read the same evening (no leak; `facts.md` "WHY DID hw339's SWARMS HOLD ABOUT 1M FP IN FLEETS").** Strikes
+  of 17-127k FP each against October's 3-51k, priced at 3-4 times an expected defence that a learned ratio of up to
+  5.81 has multiplied (the humans met strikes with 40-55k FP), on fleet points that 3 strata now buy instead of 5;
+  36,131 ships in hw339b's last good save.
+
+## 96. hw340 - round 102, the same two seeds on jar 22:36:09: strata per FP 5 again, the learned answer steadied (2026-12-13 22:36-23:52)
+
+HEAD a516b20f plus the uncommitted changes of s95 and the user's two decisions of 22:30 (`facts.md`): `strataPerFP`
+3 -> 5, `responseKeep` 0.9 and `responseRatioMax` 2. Both games ran the full 3,800 days, 50 a minute each, 0
+exceptions, 0 failed saves.
+
+| | hw339a | hw340a | hw339b | hw340b |
+|---|---|---|---|---|
+| last war day | 3,235 (cap) | 3,816 | 2,860 (hung) | 3,816 |
+| hives | 264 | 331 | 300 | 284 |
+| first seeding beyond home | 446 | 543 | 371 | 365 |
+| first strike | 1,516 | 1,686 | 1,130 | 1,499 |
+| strikes / offensives | 21 / 33 | 69 / 44 | 44 / 30 | 37 / 38 |
+| swarm fleets, FP (census) | 888k | 604k | 1,005k | 259k |
+| strikes in the field (last dump) | 11, 435k | 14, 385k (3-64k each) | 12, 556k | 6, 110k (5-52k each) |
+| reinforcements (last dump) | 429, 375k | 146, 69k | 377, 249k | 312, 126k |
+| ships in the last save | 34,798 | 20,436 | 36,131 | 11,282 |
+| hives the humans eradicated | 37 | 20 | 31 | 130 |
+| shift drops on fuel | 793 | 990 | 258 | 87 |
+
+- **Strike sizes are back in October's band** (hw337c 3-51k each): the learned answer read 0.05-2.00 and sat on its
+  cap twice in the samples; the biggest late prong was Gilead, 85k FP for 24k expected.
+- **hw340a's home took its fuel plant on a home world** (Labraxas, war day 252): at 5 strata a fleet point the four
+  home worlds land at size 4 with a second slot, which is the inference of s94 confirmed. The arrival reserve was
+  banked in both games all the same.
+- hw340a still held 604k FP in fleets at 331 hives; read in s97 (the strike groups are home, on a return leg that
+  does not finish; October the same).
+- hw340b's humans eradicated 130 hives, 58 of them on the ground (31 and 19 in hw339b to w2,860); read in s97.
+  The 28 and 188 first written here counted the ground victories twice.
+- The shift order-and-drop loop (hw340a 990): read in s97, one fuel squeeze counted giver by giver.
+
+## s97 - hw340 read: where the fleet points are, why AmaruDugas's humans razed 130 hives (2026-12-14)
+
+The user, on s96's table: "Diagnose and investigate reasons for all. Not saying there's problem". Read from the two
+logs, the dumps and the last hw340a save; nothing built, nothing run. Scripts in `scratchpad/hw340/` (`erad.pl`,
+`census.pl`, `exped.pl`, `navy.pl`, `hulls.pl`, `striketl.pl`, `fleetloc.pl`, `fleetstate.pl`). The one-line answers
+are in `facts.md` (2026-12-14, five entries).
+
+**Correction to s96.** "Hives the humans eradicated" was 20 and 130, not 28 and 188: I added the "Ground victory"
+lines to the "Colony eradicated" lines, which are the same hives.
+
+| | hw339a | hw340a | hw339b | hw340b |
+|---|---|---|---|---|
+| hives eradicated: razed from orbit / ground front | 28 / 9 | 12 / 8 | 12 / 19 | 72 / 58 |
+| human siege expeditions | 54 | 27 | 46 | 117 |
+| strata bombed off hives | 360k | 69k | 143k | 530k |
+| human hulls lost, FP | 98k | 119k | 81k | 38k |
+| human navies standing at the end, FP | 332k (w3,009) | 104k | 256k (w2,705) | 729k |
+| musters held for hulls after w2,000 | 37 | 281 | 78 | 0 |
+| swarm growth, FP a month, at w2,400 | 44k | 37k | 70k | 19k |
+| strike groups reading "arrived" for over 130 days at the end | 8 (412k) | 9 (307k) | 6 (223k) | 2 (28k) |
+| "Starved a level" lines | 87 | 119 | 83 | 1,889 |
+
+- **The fleet points "in the field" are at home.** Eight of hw340a's strike groups finished their attacks 180-1,320
+  days before the end and sit in Duzahk on vanilla's return leg, which had not completed; the dump writes them with
+  their target system and eta 0. October's games show the same (hw336c 10 groups, 208k FP; hw337c 9, 241k), so
+  December's larger total is bigger strikes parked the same way, not a new behaviour. Cause not proven.
+- **hw340b is the swarm losing the production race for 1,200 days.** At 5 strata a fleet point its income was 0.60
+  of hw339b's per hive and equal to the humans' yards; its few, small strikes cost the humans no hulls, their navies
+  grew unopposed to 729k FP, and 117 expeditions razed hives as fast as they were founded (133 hives at w1,629,
+  161 at w2,823). hw340a, the same build, went the other way: at w2,100 its humans had 68k FP standing and yards of 11k a
+  month against the swarm's 25k (hw340b 124k and 16k against 21k); 69 strikes followed and the humans' free hulls
+  were down to 67k by w3,309.
+- **No human world changed hands in any of the four games** (50 colonies, size 257, at every census): the
+  occupation cycle claims, consumes and lifts off (hw340a 325 claims, 259 industries consumed, 84 lift-offs).
+- **The first strike waits on its staging**, and "cannot sail today" means "ordered to bud", not refused.
+- **The shift drops are one fuel squeeze counted giver by giver** (hw340a: 702 of 990 at one staging in 12 days).
+- **Three Duzahk hives flapped between size 5 and 6** all war at -30% accessibility (1,606 lines), a small cost.
+
+
+**hw341a, the return-leg trace (2026-12-14 08:14-08:22; hw340a's war-day 2,834 snapshot, 200 days, one game, jar
+08:13:58 = the s96 build plus `ThreatStrikeFGI.traceReturn`; 0 exceptions).** The user: "Yes [trace it] and come up
+with suggested fixes for all reported and diagnosed issues".
+
+| group | fleets, FP | reads | in the home system | within 574 units of Babi Ngepet | in battle |
+|---|---|---|---|---|---|
+| Mayasura | 25, 51,760 | 14 over 160 days | 25 | 6-13 | 0 |
+| Zagan | 12, 21,611 | 14 over 160 days | 12 | 0-7 | 0 |
+| Hybrasil | 27, 46,288 | 13 over 60 days | 0-6 | 0 | 0 |
+| Valhalla | 29, 35,744 | 12 over 55 days | 0 | 0 | 0 |
+
+Vanilla ends the leg when every fleet is near on one check; these groups never are. The fleets fly at burn 7-8
+between vanilla's three orders, an arrived fleet slows to burn 2-4 and is left out of the group's centre, and the
+moon moves about 600 units a day. Neither group lost or re-banked a fleet point in the 200 days. The first build of
+the trace logged every frame (the day stamps are negative numbers, so its "not yet set" test never held); stopped at
+war day 2,837 and rebuilt.
+
+Also read for the fix list: the staging hive's own Seeding Swarms spend a strike's staged points (Ogre, hw340b);
+hw340b founded faster than it was razed from w2,400 (74-89 waves per 400 days against 42-51); "no hive left, lost"
+is written for a strike with 0 FP left, not for a dead hive. The nine suggested fixes are in `facts.md`
+("SUGGESTED FIXES FOR THE hw340 READ"); nothing is built.
+
+## s98 - hw342: strike fleets fly home alone, staged points are the strike's (2026-12-14)
+
+The user, on s97's nine suggested fixes: "Build 1 and 3". Jar 08:37:20 = HEAD a516b20f + the uncommitted s95-s97
+changes + `threatinc_strikeHomeAlone` and `threatinc_strikeStagedHeld` (`facts.md`, DECISION 2026-12-14). origin/main
+had nothing new. hw341b first (60 days from hw340a's war-day 2,834 snapshot): the two parked groups ended on the first
+tick and 43 strike fleets of 76,762 FP re-banked within 21 days. Then hw342, the two seeds of hw340 from day 0,
+08:41-09:45: both the full 3,800 days at 62 a minute each, 0 exceptions, 0 failed saves. The user touched the machine
+at 09:34 (Shift released for a minute); both games finished inside the 75-minute cap. hw340 in brackets.
+
+| | hw342a AphelionDysnomia | hw342b AmaruDugas |
+|---|---|---|
+| hives at the end | 374 (331) | 296 (284) |
+| hives the humans eradicated | 9 (20) | 78 (130) |
+| first offensive / first strike, war day | 1,590 / 1,590 (1,647 / 1,647) | 1,189 / 1,341 (825 / 1,463) |
+| offensives / strikes | 64 / 146 (44 / 69) | 36 / 69 (38 / 37) |
+| prongs that sailed on their day / were ordered to bud | 59 / 127 (28 / 95) | 25 / 150 (14 / 105) |
+| strike groups ended and sent home | 82, 830k FP (0) | 29, 527k FP (0) |
+| strike fleets re-banked | 928, 1,593k FP (514, 796k) | 540, 772k FP (136, 180k) |
+| strike groups reading "arrived" over 130 days, last dump | 0 (9, 307k FP) | 0 (2, 28k) |
+| swarm fleets at the end, FP (census) | 124k (604k) | 552k (259k) |
+| reinforcements in flight, last dump | 4, 1k (146, 69k) | 592, 213k (312, 126k) |
+| staged points at the end, FP | 16k (166k) | 208k (65k) |
+| human siege expeditions | 15 (27) | 69 (117) |
+| human navies standing at the end, FP (unrebuilt) | 108k, 72k (140k, 4k) | 414k, 71k (785k, 0k) |
+| human hull losses logged, FP | 529k (579k) | 660k (217k) |
+| claims / industries consumed / lift-offs | 467 / 361 / 162 (325 / 259 / 84) | 271 / 185 / 46 (148 / 106 / 29) |
+| human colonies | 50 (50) | 50 (50) |
+| shift drops on fuel | 1,714 (990) | 3,675 (87) |
+| "Starved a level" lines | 191 (119) | 253 (1,889) |
+| fleets in the last save, file size | 908, 25 MB (1,161, 28 MB) | 2,250, 40 MB (991, 25 MB) |
+
+- **No strike group parks.** 111 groups ended the tick their attack was over; every strike in the last dumps is
+  outbound, at its work or abstract.
+- **The swarm strikes about twice as often and the humans' navies are thinned in both games.** hw342b's stood at
+  414k FP with 71k unrebuilt, against 785k and nothing unrebuilt; its hives were razed 78 times, not 130.
+- **Two games a build is not a measure of the fixes' size**: the same build's two seeds went opposite ways in hw340,
+  and hw342b's first offensive came 364 days later than hw340b's for reasons neither fix touches.
+- **Staged points now pile up at shared staging worlds (hw342b: 125-341k FP from w2,400, 208k at the end).** One
+  world stages for several prongs - Aka Mainyu for six in w3,470-3,807, bills of 41-161k FP each against one pool of
+  4-90k - and `ThreatBudding.orderStrike` holds one bill a colony, the last asked. Before fix 3 the Seeding Swarms
+  spent such points; now they wait. Xuthus held 165k for a 220k bill at Tibicena when its order lapsed.
+- **The shift drops went up, not down** (fix 5 is not built): more orders meet the same fuel squeeze. hw342a's are
+  1,448 at Babi Ngepet in w1,000-1,100, an 8,244-FP order placed with the stock at 1,248 and +9,000 a month.
+- **hw342b ends on 592 reinforcement fleets in flight and a 40 MB save** (2,250 fleets; hw340b 991): the Shifting
+  Swarms flying to the stagings. hw342a ends on 4.
+- No human world changed hands.
+
+Not built: fixes 2 and 4-9 of `facts.md`'s list. New from this read, not in that list: one staging world carrying
+several prongs' bills on one order.
+
+## s99 - hw343c: the 150-day check of the 10:18 jar, and the first batch with no Shift held (2026-12-14 12:06-12:12)
+
+HEAD a516b20f + working tree, jar 10:18:19 (go-slow reset, nearest givers called whole, fixes 2, 4, 7). One game from
+`save_AmaruDugas_...hw342bd3188`, 157 days, 0 exceptions. Read with `scratchpad/hw340/window.pl` and `fresh.pl`
+(arrivals split by whether the fleet was launched inside the window), the same window of hw342b beside it.
+
+| w3,188-3,338 | hw342b (jar 08:37) | hw343c (jar 10:18) |
+|---|---|---|
+| Reinforcements arrived | 981, 372k FP | 675, 337k FP |
+| - launched inside the window | 600, median 51 d, p90 106, 394 over 40 d | 323, median 24 d, p90 38, 18 over 40 d |
+| - launched before it | 381, median 70 d | 352, median 59 d |
+| Overdue reads (90 days out) | 258 | 3 |
+| Far orders | 164, 64k FP | 59, 67k FP |
+| Shifting Swarms spawned | 740 | 294 |
+| Staged swarms | 737, 376 FP each | 420, 494 FP each |
+| Reinforcement fleets in flight, w3,250 / 3,280 / 3,310 / 3,340 | 432 / 471 / 432 / 226 | 128 / 18 / 23 / 42 |
+| Strikes launched | 7 | 6 |
+
+- **The crawl was the stuck go-slow limit**: fleets launched under the fix arrive in half the days and almost none
+  goes overdue; the 354 fleets the snapshot carried were down to 109 thirty days in. Two of the three overdue reads
+  were inherited fleets (one still at burn 2 with no `slow` flag - not a go-slow case).
+- **The same points move in fewer, larger fleets**: 67k FP ordered in 59 orders, not 164.
+- "Go-slow reset" logs at its 1st, 100th and 10,000th lift: between 100 and 9,999 here.
+- **The harness held no key** (`testing-harness.md`, "Fast-forward holds nothing"): one posted Shift, 36 days a
+  minute with the user working and the window minimised; hw342b under the held Shift did this stretch at 37.
+- 150 days of one game is a check of the mechanism, not of the war: the two full seeds are not run.
+
+## s100 - hw343: both seeds on the 10:18 jar, stopped by the user at war days 3,583 and 3,141 (2026-12-14 12:15-13:18)
+
+HEAD a516b20f + working tree, jar 10:18:19. hw343a AphelionDysnomia, hw343b AmaruDugas, no Shift held, 0 exceptions.
+The user stopped the batch at 13:18 ("i need my resources back computer is unusable": two games and six `node`
+processes at 100% of 12 cores, 0.7 GB of RAM free), so each game is read to its last day against the same days of
+hw342 and hw340 (`window.pl`, `cmp.pl <log> <maxWarDay>`, `era.pl`, `series.pl`; dumps copied by hand, 121 and 106).
+
+| to war day | hw340a 3,583 | hw342a 3,583 | hw343a 3,583 | hw340b 3,141 | hw342b 3,141 | hw343b 3,141 |
+|---|---|---|---|---|---|---|
+| Reinforcements arrived | 4,801 | 5,677 | 6,708 | 3,778 | 4,242 | 6,322 |
+| - median / p90 / max days out | 52 / 138 / 721 | 56 / 134 / 378 | 20 / 43 / 75 | 50 / 107 / 227 | 48 / 113 / 266 | 23 / 48 / 90 |
+| Overdue reads | 1,662 | 1,754 | 0 | 756 | 764 | 0 |
+| Shift drops | 990 | 1,714 | 1 | 87 | 3,675 | 0 |
+| Far orders, FP | 2,458, 1,171k | 2,472, 926k | 1,013, 486k | 1,366, 563k | 1,683, 813k | 710, 467k |
+| Strikes, FP in all | 59, 1,402k | 132, 1,964k | 53, 534k | 26, 295k | 43, 636k | 28, 259k |
+| Strike orders lapsed, FP | 35, 1,375k | 17, 310k | 57, 1,189k | 27, 343k | 32, 1,033k | 65, 1,220k |
+| Offensives | 36 | 56 | 27 | 33 | 24 | 15 |
+| Human sieges launched | 26 | 15 | 159 | 69 | 56 | 155 |
+| Hives eradicated | 20 | 9 | 167 | 79 | 72 | 147 |
+| Human navies standing | 94k | 110k | 769k | 575k | 429k | 796k |
+| Hives / strata at the end | 313 / 3,967k | 348 / 5,629k | 264 / 948k | 194 / 910k | 240 / 4,636k | 225 / 1,956k |
+
+- **The go-slow reset (fix A) does what it was built for, from day 0 in both games**: no reinforcement is ever read
+  overdue, the median flight is 20-23 days against 48-56, the longest 75-90 days against 266-721; over 10,000 stuck
+  limits lifted a game. Reinforcement fleets in flight stay at 27-200 a dump (hw342b: 432 at w3,305, 635 at w3,605).
+  Snapshot saves: hw343b d3,072 26 MB with 284 Shifting Swarm entries, hw342b d3,188 25 MB with 373 - no smaller yet;
+  the 40 MB save was hw342b's last 600 days, which this run did not reach.
+- **The crawl had been the hives' shield.** `ThreatGrandFleets` sends a navy at the nearest known system whose
+  fleet need it covers (the swarms its report sees standing there, plus what the hive buds before it is sealed),
+  and logs "no Threat system its fleet covers" when there is none: hw342a 60 and hw342b 54 such lines in
+  w2,000-2,999, at a median 16-31k FP needed against navies of 725-3,000; hw343a 3 and hw343b 1, at 2-4k. In
+  hw342 the systems held hundreds of Shifting Swarms at burn 2, months out; a reinforcement that arrives is
+  absorbed into the strata and nothing stands. So the humans launch 159 and 155 sieges (hw342: 15 and 56) at
+  the same kind of target as ever (standing defence median 0, 69% under 100 FP), 167 and 147 hives are razed,
+  their navies stand at 769k / 796k at the end and the swarm ends on 948k and 1,956k strata (5,629k, 4,636k).
+  To w1,500 the games match hw342's (hives 105-125, strata 0.7-0.8M).
+- **The surge comes before any shortfall in the strikes**, so it is not the nearest-givers rule (fix B): in
+  w1,500-1,999 hw343a staged 93k FP of strike swarms (hw342a 89k) and its humans already launched 20 sieges (2).
+  Fix B's own share is unmeasured. Over the game the strikes carried 534k and 259k FP (hw342: 1,964k, 636k), 60
+  and 27 prongs found 331k of 1,307k and 443k of 924k staged on their day, 57 and 65 orders lapsed; staged
+  strikes waiting on the fuel stock 22 and 141 (6, 65). The first cut of this section blamed
+  `advanceStrikeNearest`'s `if (afford < farMin) break`: wrong - `fuelAffordFP` reads one fuel stock for the
+  whole swarm and a farther giver pays more a point, so ending the pass there is right. No shift is dropped any
+  more (1 and 0) because none is placed without fuel.
+- Two seeds, one build, and fix A and fix B ran together: `threatinc_strikeGiversNearest` false runs fix A alone.
+  What stands over a hive now that its reinforcements arrive is a design choice, the user's.
+- **The harness** (first full batch with no key held): 35-140 days a minute with the machine free (the early war fastest), 15-20 with
+  it saturated. hw343b's clock did not start (window minimised while paused - `testing-harness.md`, "A paused game
+  that is not the active window"); under load the speed check twice took a slow clock for speed-up off, toggled,
+  saw it worse and toggled back (40 s each).
+
+## s101 - hw344a: a siege seen coming holds the system's strata and starts its defence (2026-12-14 14:51-15:03)
+
+One game, 623 days from hw343a's war-day-1,296 snapshot (`save_AphelionDysnomia_...hw343ad1296`), jar 14:36:20 =
+HEAD a516b20f + the working tree + `holdOnSiegeSighted` / `budOnSiegeSighted`. 0 exceptions, 66 days a minute,
+window minimised. Against hw343a's own days 1,296-1,916 (the 10:18 jar).
+
+| w1,296-1,916 | hw344a | hw343a |
+|---|---|---|
+| Sieges launched | 24 | 19 |
+| Sieges called off | 7 | 6 |
+| Hives eradicated | 24 | 18 |
+| Defence ordered at a sighting | 15 times, 34k FP | - |
+| Defence ordered at the entry | 40 times, 46k FP | 46 times, 76k FP |
+| Shifts dropped for a seen siege | 8 | - |
+| Strikes launched | 11 | 19 |
+| Hives at w1,916 | 112 | 125 |
+| Strata at w1,916 | 913k | 672k |
+| Swarms standing at w1,916 | 43k FP | 19k FP |
+
+- **Where the siege is seen ahead and the system has the mass, the hive holds.** Meros (the s100 case): 675 FP
+  seen w1,576, its shift to Tered Kathon dropped the same poll, 1,322 FP ordered, the siege arrived w1,583 and
+  was called off after 2 days (hw343a: 396 FP against 825, razed in 4). Ergates, Duzahk, Mbombo and Tia - seen
+  7 to 35 days ahead - ordered 4-12k FP each at the sighting and lost 1 hive between them.
+- **Most sieges are first seen the day they arrive.** 11 of the 17 systems a siege came to (hw343a: 4 of 13).
+  Those 11 lost 22 of the 24 hives. The sighting is the swarm's fog doing what it was built to do: a siege
+  that crosses no picket, patrol or hive system on its way is seen at the jump point.
+- **A system too small to outweigh the siege buds nothing, warned or not** (`systemDefenceOnlyIfEnough`):
+  Delta Deina's second siege (246 FP could stand against 850, seen 37 days ahead) and Zeta Ran (252 against
+  3,000, 11 days). "Buds no defence" was logged for 13 of the 17 systems at some poll.
+- **The totals do not move**, and one 620-day game cannot show whether they would: the sieges went to
+  different systems than hw343a's after the first hundred days. The per-system outcomes are the evidence.
+- Harness: `Wake` ran for the first time (the starting Space took on the first try).
+
+## s102 - hw345a: prongs wait for their staging, navies may send several expeditions, ended expeditions pruned (2026-12-14 16:11-16:24)
+
+One game, 628 days from the same snapshot as s101 (hw343a's war day 1,296), jar 16:09:18 = s101's + the three
+changes. 0 exceptions, 56 days a minute. Against hw344a (s101's jar) and hw343a (the 10:18 jar), days 1,296-1,916.
+
+| w1,296-1,916 | hw345a | hw344a | hw343a |
+|---|---|---|---|
+| Prongs sailed / dropped | 12 / 0 (2 still waiting) | 4 / 28 | 5 / 38 |
+| Strikes launched | 19, 150k FP | 11, 92k FP | 19, 167k FP |
+| Expeditions launched | 31, 49k FP | 31, 63k FP | 25, 46k FP |
+| Most out at once, a faction | 2 (three factions) | 1 | 1 |
+| Hives eradicated | 27 | 24 | 18 |
+| Strata razed off hives | 142k | 116k | 141k |
+| Human hulls lost | 70k FP | 37k FP | 72k FP |
+| Size-ups / size-downs | 1,900 / 1,798 | 1,130 / 932 | 1,393 / 1,277 |
+| At w1,916: hives, strata, swarms standing | 128, 516k, 74k FP | 112, 912k, 43k FP | 125, 671k, 18k FP |
+
+- **The prong wait works.** 11 of the 12 that sailed had waited (median 17 days, 72 at most); none was dropped.
+- **BUG FOUND AND FIXED (jar 16:25:02, not run): the wait had no end and logged daily.** `ThreatPosture.today()`
+  runs negative (-642,928), and the code read "held" as heldSince >= 0: every day looked like the first, so the
+  60-day limit never ran (Mazalot's prong waited 475 days at 21,886 of 23,918 FP staged, Ragnar Complex's 190) and
+  "it waits for its staging" was logged 714 times. Now `held` is the entry having the extra fields.
+- **Several expeditions barely shows here: the navies are small in this window** (1-31k FP at w1,916; "hulls" was the
+  muster's wait 253 times). Three factions reached two out at once; the count launched is hw344a's. The hoard is
+  a later thing (124k at w1,500 rising to 769k in hw343a): this needs a run from a late snapshot.
+- **The size flap is not better** - worse than both. The dropped prongs were not its main source, or the
+  waiting prongs' staging added shifts of their own; not looked into.
+- **The prune works**: 10 ended expeditions logged off the list.
+
+## s103 - hw346a: several expeditions against a hoard (2026-12-14 16:35-16:42)
+
+One game, 308 days from hw343a's war day 2,867 (navies 46-125k FP each), jar 16:25:02 = s102's + the prong
+limit fix, HEAD a516b20f + working tree. 0 exceptions, 57 days a minute. Against hw343a itself (jar 10:18) over
+the same days - which also lacks the hold-at-the-sighting rule and the prong wait, so the swarm's side is not
+a clean comparison.
+
+| w2,867-3,167 | hw346a | hw343a |
+|---|---|---|
+| Expeditions launched | 47, 131k FP | 30, 86k FP |
+| Most out at once: a faction / the sector | 3 / 12 | 1 / 6 |
+| Sieges landed | 26 | 16 |
+| Hives eradicated | 24 | 28 |
+| Human hulls lost | 17k FP | 8k FP |
+| Muster waits | fuel 176, hulls 115, marines 15, outweighed 9 | hulls 32, fuel 16, marines 2 |
+| Navies at the end | 143k, 130k, 126k, 81k, 36k, 4k | 129k, 125k, 115k, 86k, 57k, 11k |
+| At w3,167: hives, strata, swarms standing | 233, 1,289k, 74k FP | 221, 1,022k, 39k FP |
+| Fleets in the save / stored expeditions | 940 / 0 | 595 / 127 ended |
+
+- **Several at once works and fuel is what stops a fourth.** Half as many expeditions again, up to three a
+  faction. A launch draws all its base's pooled fuel, so the next waits on fuel (176 waits; 16 before). The
+  hoard is untouched: 131k FP flew in 300 days out of 520k standing, and 95% came home.
+- **More sieges did not raze more hives** (24 against 28) - one game, and the swarm here holds and buds at the
+  sighting.
+- **The prong limit works**: Madeira's prong off after 60 days at 17,118 of 31,878 FP, two sailed after 11 and 27.
+- **The prune works**: no expedition object in the end save (127 ended in hw343a's at the same day).
+- **ANOMALY, not fixed: 206 Shifting Swarms in flight at the end** (51 in hw343a's save at the same day, 25 at
+  the start). The dump: 218 reinforcement fleets, 68k FP, 130 of them (34k FP, 264 FP each) bound for one strike
+  staging, Kasdalur in Ming Dadi; 37 for New Labrador. No held prong is at Kasdalur - it is an ordinary strike
+  order filling at 80 FP a day a giver, each share its own fleet. Shifting Swarms spawned in the window: 845
+  against 673.
+- **ANOMALY, older than today: hull aid empties a navy.** Tri-Tachyon sent 263 and 131 hull units (39k of its
+  53k FP) at w3,052 to the Persean League (96k FP free) and the Diktat (29k free) as "a siege short of hulls", and
+  had 0 of 3,000 for its own expedition after. `ThreatCoalition.aidHulls` lends `hullShortFP`, a want above the
+  free pool noted by `noteHullShort` - whose caller here was not traced. hw343a did the same (the Hegemony 740
+  units to the Diktat in the same window).
+- Size-ups / size-downs 975 / 787 against 1,271 / 1,049: lower here, higher in s102's window. No conclusion.
+
+## s104 - hw347a: ground defence first, downed stations eaten, the core station ladder (2026-12-14 17:18-17:32)
+
+One game, 626 days from hw343a's war day 1,296, jar 17:17:03 = s103's + `occupation.md` 12, HEAD a516b20f +
+working tree. 0 exceptions, 53 days a minute. Against hw345a (s102, jar 16:09) and hw343a over the same days.
+
+| w1,296-1,916 | hw347a | hw345a | hw343a |
+|---|---|---|---|
+| First claim on a world | Heavy Batteries 10, Ground Defenses 6, a station 2, a producer 3 | Mining 10, Farming 5, Heavy Batteries 3, other 4 | Mining 5, Farming 4, Heavy Batteries 3, other 2 |
+| Industries consumed | 63 | 55 | 41 |
+| - stations | 8 (6 Orbital Stations, 2 Star Fortresses) | 0 | 0 |
+| - yards | 6 | 7 | 5 |
+| Districts taken / retaken | 102 / 8 | 95 / 6 | 71 / 5 |
+| Worlds fully occupied | 15 | 11 | 11 |
+| Strikes / landings / lift-offs | 17 / 29 / 11 | 19 / 33 / 12 | 19 / 23 / 9 |
+| Core stations: built / to battlestation / to star fortress | 8 / 9 / 5 | 4 / 9 / 1 | 7 / 10 / 2 |
+| Navies at w1,916, yards | 91k FP, 12k a month | 73k, 11k | 83k, 13k |
+| Hives eradicated; hives, strata at w1,916 | 27; 122, 762k | 27; 128, 516k | 18; 125, 671k |
+
+- **The order holds**: every world with a ground-defence structure lost that first; the three producer-first
+  worlds had none standing. Asher: Ground Defenses > Orbital Station > Mining > Refining > Orbital Works.
+- **Stations are claimed and eaten**: 10 claimed, 8 eaten in 16-101 days (median 33), 2 taken back by a district
+  retaken (Chicomoztoc's Star Fortress at 32% eaten after 103 days, Hesperus's Battlestation after 118). That a
+  claim was only ever made on a downed station is the code's rule, not read from this log.
+- **The humans' ladder**: 5 star fortresses against 1-2, and twice the orbital stations of hw345a - the eaten
+  ones being raised again.
+- **The navies are not dented**: 91k FP and 12k a month of yards, 6 yards eaten as before. The order was never
+  aimed at the yards; it is worlds occupied (15 against 11) that moved, by 4, in one game.
+- Prongs: 11 held, all 11 sailed (median 30 days), 11 log lines for it (714 before the fix). Hegemony had 4
+  expeditions out at once.
+
+## s105 - hw348a: military first, then the shipyards (2026-12-14 17:47-17:59)
+
+One game, 627 days from hw343a's war day 1,296, jar 17:45:55 = s104's + `claimRank`, HEAD a516b20f + working
+tree. 0 exceptions, 62 days a minute. Against hw347a (s104, defences first only) and hw345a (s102, the old order).
+
+| w1,296-1,916 | hw348a | hw347a | hw345a |
+|---|---|---|---|
+| Yards claimed / eaten | 25 / 14 | 18 / 6 | 16 / 7 |
+| Yards built or rebuilt / upgraded | 45 / 36 | 39 / 37 | 38 / 36 |
+| Yard output at w1,916 | 10k FP a month | 12k | 11k |
+| Navies at w1,916 | 71k FP | 91k | 73k |
+| Industries consumed | 74 | 63 | 55 |
+| Stations claimed / eaten / taken back | 19 / 7 / 1 | 10 / 8 / 2 | 0 |
+| Districts taken / retaken, worlds fully occupied | 121 / 5, 19 | 102 / 8, 15 | 95 / 6, 11 |
+| Strikes / landings / lift-offs | 25 (212k FP) / 41 / 20 | 17 (94k) / 29 / 11 | 19 (150k) / 33 / 12 |
+| Human expeditions, home at median | 20, 71% | 27, 99% | 31, 90% |
+| Hives eradicated; hives, strata at w1,916 | 11; 137, 878k | 27; 122, 762k | 27; 128, 516k |
+
+- **The yards are eaten twice as often** (14 against 6-7) and come third on a world at the median, after its
+  defences; two worlds with no defence standing lost a Heavy Industry first.
+- **The humans rebuild as fast**: 45 yards built or rebuilt. Output ended 2k a month lower and the navies 20k
+  lower than hw347a's, level with hw345a's. Hegemony ended at 1k FP of hulls.
+- **The war went the swarm's way in this game** - 25 strikes for 212k FP, 11 hives lost against 27, expeditions
+  home at 71% - and one game does not say how much of that is the order: the strikes were also more and larger.
+- Ancyra's station was claimed three times, once at each of three landings (w1,484, w1,676, w1,906), the first two
+  landings destroyed with the claim standing: no loop. 19 station claims, 7 eaten, 1 taken back, the rest ended
+  with their landing.
+- Prongs: 22 held, 19 sailed (median 18 days), 2 dropped at the limit.
+
+## s106 - hw349a/b and hw350a/b: the humans rebuild only (2026-12-14 18:17-20:18, the user's trial)
+
+Two seeds (a AphelionDysnomia, b AmaruDugas), 3,800 days from the new-game saves, `threatinc_humansRebuildOnly`
+on for the run (`facts.md`, TRIAL 2026-12-14 18:10), HEAD a516b20f + working tree, 0 exceptions in all four.
+Against hw343a/b (jar 10:18, humans building freely) - which also lacks the afternoon's changes (hold at the
+sighting, several expeditions, the prong wait, military first then the yards), so the columns differ by more
+than the switch.
+
+**hw349a/b (jar 18:16:45) is not the test**: the switch also blocked the mobilisation Waystation, no world was a
+base (`IncursionManager.isBase`), and neither game launched one expedition in 3,800 days - every muster read
+"no known Threat world in reach of a base". It is a game with no human offensive: 385 and 422 hives, 14.7M and
+14.8M strata in the w3,500 era, navies 192k and 217k FP sat at home. 88 days a minute.
+
+**hw350a/b (jar 19:05:08, the Waystation allowed)**, 55 days a minute:
+
+| | hw350a w3,580 | hw343a w3,580 | hw350b w3,140 | hw343b w3,140 |
+|---|---|---|---|---|
+| Hives, strata | 300, 7,099k | 263, 816k | 225, 1,663k | 225, 1,956k |
+| Navies, yards a month | 42k FP, 0 | 769k, 17.0k | 38k, 4.0k | 796k, 16.9k |
+| Swarm strikes, landings | 127, 255 | 53, 98 | 76, 161 | 28, 51 |
+| Worlds fully occupied | 93 | 27 | 55 | 6 |
+| Structures eaten (yards, stations) | 320 (9, 43) | 111 (13, 0) | 161 (4, 23) | 30 (4, 0) |
+| Restores, other builds | 190, 0 | 80, 224 | 141, 0 | 19, 204 |
+| Expeditions, hives eradicated | 80, 19 | 166, 81 | 88, 22 | 161, 73 |
+
+- **The switch works**: no build, upgrade or conversion but the restores, in either game.
+- **The yards the sector starts with give 3-4k FP a month**, and the navies stay at 35-45k FP all game against
+  330-800k. The muster's wait is hulls (706 and 1,669 times), not supplies or fuel.
+- **It is a contest to about w2,000** (hw350a: 75 expeditions, 18 hives eradicated by then) **and then the humans
+  go under.** hw350a: w2,000-2,500 the swarm lands 94 times and eats 169 structures, 7 of them yards; the
+  factions' supplies income reads +0 a month - what makes supplies is what is eaten - and the restores stall on
+  supplies (122, 452, 385 "holds N supplies to restore" a 500-day era, none started after w3,500). At the end no
+  faction has a working yard or a hive in reach; 332 hives, 9.3M strata. hw350b holds longer - yards 3-4k to
+  w3,500, then 0.6k as 99 structures go in the last era; 277 hives, 4.4M strata at w3,806.
+- **At w3,140 seed b's hive count is the same with a twentieth of the navy** (225 and 225, strata 1.66M against
+  1.96M): the 796k FP of hw343b bought 51 more hives eradicated and 49 fewer worlds occupied, not fewer hives.
+- hw350b ran at 6-12 days a minute from w2,860 to about w3,000 and then recovered. 307 fleets at w2,945, 84 at
+  w3,125 - not a flood; 5-7 strikes of 111-118k FP were in flight, the largest one fleet of 42,636 FP. Cause
+  not traced.
+
+### s106, looked into (the user, 20:30: "they run out of supplies and can't rebuild? ... investigate any other issues")
+
+- **Why the supplies end.** Only Heavy Industry and Orbital Works make supplies in vanilla (size - 2; Light
+  Industry's and Tech-Mining's lines are commented out in the API source). The sector starts with about 40 units
+  of it. A faction banks up to the larger of its own making and the sector's best exporter (`Reserve budget:`):
+  hw350a's log reads made 14 / best 10 at w1,000, made 0 / best 5 for six of seven factions by w2,500, and
+  made 0 / best 0 / banked 0 for all seven from w3,000.
+- **Why the yards do not come back: `ThreatCoreBuild.restoreStep` restores the quickest build first, and the yard
+  is the slowest** (Orbital Works 150 days against 60-90). hw350a spent 444k supplies on 190 restores - Ground
+  Defenses 37, Patrol HQ 29, Mining 28, Heavy Batteries 27 - and 2 of its 9 eaten yards (6k: an Orbital Works
+  restores for its 3,000 upgrade price); 160 of the 190 were eaten again at the next landing. hw350b: 527k on
+  215 restores, 3 yards of 9, 113 eaten again. Chicomoztoc lost its Orbital Works at w2,346, restored Patrol HQ
+  and Mining three times over and lost them three times, and never started the yard; no yard restore was ever
+  held for supplies - the pass never reached it. With building allowed `yardStep` (yards first, every pass)
+  raises a new Heavy Industry instead, so the shipped game does not stall this way (hw348a: 14 eaten, 45 built).
+- **The swarm lands on worlds it has already stripped**: 74 of hw350a's 238 landings (12 of 170 in hw350b, 2 of
+  64 in hw343a) lifted off within 15 days with "nothing left to claim". `pickStrikeTarget` and
+  `ThreatOffensive` ask `ThreatOccupation.worthEating` of the target, but the strike is at a SYSTEM and
+  `ThreatStrikeFGI.doCustomRaidAction` lands a party on each of its worlds without asking (Athulf 10 times).
+- **The slow patch was a relief trickle, and the player's parked fleet set it off.** hw350b w2,800-3,100: 423
+  relief sends, 344 of them under 100 FP (14-23 FP each, a day's hulls), 648 to Jangala over the game, 130-207
+  guard task forces in flight, 6-20 days a minute. The harness's player fleet (35 FP) sits over Jangala from the
+  start; `ThreatFleetOrders.playerAtTheWall` reads any player points over an invaded world as the commitment
+  and lifts `reliefEnough`, `jointEnough` and the one-body stand-down ("Relief follows the player: 35 FP of the
+  player's over Jangala ... 3616 FP against 11425"). A player docked at an invaded world does the same. No
+  floor on a relief's size stands behind those gates.
+
+### s106, fixed (jar 2026-12-14 22:04, HEAD a516b20f + working tree; built, NOT RUN)
+
+The user, 22:00: "Yes" to yards-first rebuilding with the two bug fixes.
+
+- **The restore order** (`ThreatCoreBuild.restoreStep`, `restorePick`, `restoreRank`; knob
+  `threatinc_restoreYardsFirst`): shipyards, then everything else not military, then the military, the quickest
+  build within a class. Of a faction's sites the one with a yard to restore starts first (one restore a pass); a
+  site whose yard waits on supplies restores nothing else, its hold being the yard's. Other sites carry on - a
+  waiting yard does not stop them (their funds are their own reach). Not covered: a yard on a world of no war
+  faction (Kapteyn Starworks) is still never restored.
+- **No landing for nothing** (`ThreatStrikeFGI.doCustomRaidAction`, knob `threatinc_strikeLandsOnlyToEat`): a
+  first landing needs `ThreatOccupation.worthEating` of its own world; log "Strike landing at X skipped: nothing
+  on it to claim" (quiet, by world). A front already down is reinforced as before. The strike still bombards the
+  world from orbit.
+- **Relief with real weight** (`ThreatFleetOrders.playerAtTheWall`, `reliefTooSmall`; knobs
+  `threatinc_reliefPlayerMinFP` 100, `threatinc_reliefMinFP` 100): the player's points over the world must reach
+  100 to lift the gates; a relief under 100 FP that does not cover what is owed is held before it is built
+  ("Relief held: ... under the least relief of 100") and stood down if it comes out of the build that small, the
+  owner's and the coalition's alike.
+
+To check in a run: restores of `orbitalworks` / `heavyindustry` against yards eaten; "skipped: nothing on it to
+claim" against landings lifting off within 15 days; relief sends under 100 FP (hw350b 754) and "Relief follows
+the player" lines (should be none with a 35 FP player fleet).
+
+## s107 - the night of 2026-12-14/15: the three fixes run (hw351, hw352, hw353)
+
+Jar 22:04:01 = HEAD a516b20f + working tree (origin/main fetched 22:30, nothing new). The two seeds
+(a AphelionDysnomia, b AmaruDugas), 3,800 days, one batch after another (`scratchpad/hw340/run-night1.ps1`):
+hw351 rebuild-only with the three fixes, hw352 the shipped defaults, hw353 rebuild-only with
+`restoreYardsFirst` false. Analysis scripts: `tot.pl`, `eras.pl`, `fix.pl`, `regap.pl`, `dumpmax.pl`, `reinf.pl`.
+
+### hw351a/b - rebuild-only, the three fixes on (against hw350a/b, jar 19:05, no fixes)
+
+46 minutes, 90 days a minute to the end in both (hw350: 70 minutes, hw350b 6-20 a minute for 300 days), 0 exceptions.
+
+| | hw350a | hw351a | hw350b | hw351b |
+|---|---|---|---|---|
+| yards eaten / yard restores | 9 / 2 | 16 / 14 | 9 / 3 | 20 / 19 |
+| restores / eaten, all | 190 / 336 | 328 / 429 | 215 / 287 | 324 / 411 |
+| landings / lifting off within 15 d | 238 / 74 | 208 / 0 | 170 / 12 | 182 / 1 |
+| "skipped: nothing on it to claim" (quiet lines) | - | 68, 24 worlds | - | 39, 18 worlds |
+| relief sends / under 100 FP | 197 / 15 | 161 / 9 | 1,092 / 754 | 193 / 11 |
+| guard fleets in flight, peak | 22 | 18 | 207 | 26 |
+| hives / strata at the end | 332 / 9.3M | 332 / 10.5M | 277 / 4.4M | 292 / 5.6M |
+| navies / yards a month at the end | 41k / 0 | 27k / 0.5k | 36k / 0.6k | 54k / 2.1k |
+| expeditions / hives eradicated | 80 / 19 | 73 / 12 | 109 / 31 | 153 / 28 |
+
+- **The restore order works.** A yard's restore starts within a day of the swarm lifting off (Asher w1,207 ->
+  w1,208, Chicomoztoc w1,376 the same day, 14 of 16 and 19 of 20; the two never restored are Kapteyn Starworks,
+  a pirate world, and a yard eaten at the end). hw351b's supplies budget never reads 0 (hw350b's did not either);
+  hw351a's reads 0 for every faction at w3,000 and is back at made 5 / best 5 by w3,500 (hw350a: 0 from w3,000 on).
+- **It does not change who wins.** A game without new yards is still lost: navies 27-54k against 5-10M strata.
+  The yard is eaten again - Nova Maxios six times, Chicomoztoc five in hw351b - and a third to a half of the yard
+  restores are landed on again before the 150-day build is out (`regap.pl`: days from the restore to the next
+  landing there, yards, a: 0-30 3, 31-150 1, later or never 10; b: 0-30 4, 31-150 6, later or never 9). A
+  producer under construction is claimable by design (`ThreatOccupation.producers`, fix 3 of hw305), so a
+  strike already in the system eats the site: Nova Maxios paid 3,000 at w3,185, was landed on at w3,187, the
+  site claimed at w3,199 and consumed at w3,251, and paid 3,000 again the next day. Of all restores 10% (a) and
+  10% (b) are landed on within 30 days, 70% not within 150.
+- **No landing for nothing works**: 0 and 1 landings lift off within 15 days (74 and 12).
+- **The relief floor works**: no "Relief follows the player" line, 9 and 11 sends under 100 FP - each covered
+  what was owed - and the guard fleets in flight peak at 18 and 26 (hw350b 207).
+- Dumps: most fleets in flight 173 (a, w1,959) and 265 (b, w2,255), of them 82 and 207 swarm reinforcements; the
+  207 are one strike gathering at Duzahk (165 of 214 bound there at the w2,675 peak, 16 in the next dump but
+  one) - the known gathering (`facts.md`, "206 shifting swarms"), not a leak. Biggest single fleet 37.7k and
+  39.9k FP, a strike.
+
+### hw352a/b - the shipped defaults, the first full-length run of the 2026-12-14 changes
+
+50 minutes, 80 days a minute, 0 exceptions. Against hw343a/b (jar 10:18 of the same day: before several
+expeditions at once, the swarm strike prong's staging wait, defence-first consumption, stations eaten and the
+station ladder, yards next, and the three fixes of 22:04; hw343 was stopped at w3,583 / w3,141).
+
+| | hw343a | hw352a | hw343b | hw352b |
+|---|---|---|---|---|
+| hives / strata at the end | 264 / 0.9M | 329 / 2.0M | 225 / 2.0M | 296 / 3.6M |
+| navies / yards a month | 769k / 17.0k | 416k / 13.3k | 796k / 16.9k | 310k / 11.0k |
+| strikes / landings / worlds occupied | 53 / 98 / 27 | 78 / 151 / 53 | 28 / 51 / 6 | 87 / 143 / 57 |
+| eaten (yards, stations) | 111 (13, 0) | 235 (25, 40) | 30 (4, 0) | 259 (35, 40) |
+| restores / other builds | 80 / 224 | 138 / 319 | 19 / 204 | 153 / 311 |
+| expeditions / hives eradicated | 166 / 81 | 190 / 59 | 161 / 73 | 133 / 28 |
+| muster waits on fuel / fuel past the passage | 126 / 119 | 1,174 / 402 | 42 / 60 | 694 / 319 |
+| relief sends (FP) | 182 | 269 (610k) | 39 | 310 (752k) |
+| most fleets in flight (reinforcements of them) | 248 (224) | 347 (280) | 295 (272) | 346 (333) |
+
+- **A contested war to the end in both seeds**: the swarm bites (235-259 structures eaten against 30-111, 53-57
+  worlds occupied) and the navies stand at 310-416k where they stood at 770-800k; neither side collapses.
+  Three factions are down to 2-4k FP of navy at the end (a: Luddic Church, Tri-Tachyon; b: Luddic Church,
+  Sindrian Diktat, Luddic Path).
+- **FUEL is what holds the human expeditions now** (`Navy X: musters at ... - fuel N of M`): 1,174 and 694
+  waits on fuel (hw343: 126 and 42), every faction, from w1,500 to the end, while supplies pile up - hw352a's
+  Hegemony holds 1.4-1.6M supplies at +24k a month and 49-83k fuel at +7-16k against 13-24k spent ("holds"); one
+  expedition of 1,613 FP at 35 ly asks 22.8k. Fuel Production built to answer it: 6 in hw352a
+  (`ThreatCoreBuild.answerShortage` needs a free industry slot at a colony that can import the inputs, and the
+  yard step takes the pass first; `convertStep` only ever turns a Fuel Production INTO a yard). Not changed -
+  the user's call.
+- **BUG, pre-existing, FIXED in source 2026-12-15 00:15: a second shipyard "restored" beside the one the yard
+  step had already raised.** Eldfell (hw352a) lost its Heavy Industry at w1,508; the yard step built a new one
+  there (w1,579, 5,000) and upgraded it to Orbital Works (w1,700); the day that finished `restoreStep` restored
+  "heavyindustry" - `m.hasIndustry(id)` reads false with the upgrade standing - for 5,000 more, and the yard step
+  paid 3,000 to upgrade that into the Orbital Works it already had (w1,970). 4 worlds in hw352a, 5 in hw352b, 2
+  in hw343a, 1 in hw348a (`scratchpad/hw340/dup.pl`); none in the military or ground-defence chains in these
+  runs. `ThreatCoreBuild.restorePick` now drops a consumed id whose upgrade chain stands on the world
+  (`ThreatOccupation.chainMate`, above or below), and `reinstallItems` puts what the eaten structure had
+  installed onto its upgrade when that is what stands.
+- **The three fixes in the shipped game**: yards 25 eaten / 11 restored and 35 / 17 (the yard step raises the
+  rest); 6 and 15 "skipped: nothing on it to claim" lines, 1 and 0 landings lifting off within 15 days; 0 and 2
+  relief sends under 100 FP, no "Relief follows the player".
+- **Reinforcements in flight peak at 282 and 333** (140k and 163k FP, median fleet 310-320 FP) and are 30 and 0
+  two dumps later: strike gatherings, three at once at the hw352b peak (Alpha Kestral 125, Tia 100, Penelope's
+  Star 85). The known gathering, not a leak (hw343: 224 and 272).
+- Notices to the player: 582 in hw352a over 3,800 days (hw343a 506), Threat Landing 104, Hive Found 101,
+  Expedition Landed 92 the most.
+
+### hw353a/b - rebuild-only with `restoreYardsFirst` FALSE (the other two fixes on)
+
+48 minutes, 84 days a minute, 0 exceptions. The restore order alone, against hw351a/b:
+
+| | hw353a (quickest first) | hw351a (yards first) | hw353b (quickest first) | hw351b (yards first) |
+|---|---|---|---|---|
+| yards eaten / yard restores | 5 / 1 | 16 / 14 | 9 / 4 | 20 / 19 |
+| days from a yard's loss to its restore | 214 | 0-29 for 13 of 14, one 1,150 | 413, 590, 212, 213 | 1-15 for 15 of 19, the rest 37-147 |
+| supplies budget read 0 for every faction | never | at w3,000 only | from w2,500 to the end | never |
+| hives / strata at the end | 301 / 3.9M | 332 / 10.5M | 379 / 6.7M | 292 / 5.6M |
+| navies / yards a month at the end | 35k / 0.8k | 27k / 0.5k | 26k / 0 | 54k / 2.1k |
+| expeditions / hives eradicated | 128 / 22 | 73 / 12 | 65 / 15 | 153 / 28 |
+
+- **The order is what brings the yards back**: quickest-first restores a yard 200-600 days after its loss or
+  never, and hw353b repeats hw350a's stall (budget 0 for all seven factions from w2,500). Yards-first restores
+  it the next day as a rule (the medians 1 and 1) and the budget holds; the one long wait is Kazeron in hw351a,
+  w2,679 to w3,829, across the w3,000 trough.
+- **The outcome of a rebuild-only game does not follow the order**: seed a ends worse for the humans with
+  yards first, seed b better, and hw350a / hw353a (the same order, the same seed) end at 9.3M and 3.9M strata -
+  the spread between two runs of one seed is as wide as the spread between the orders. The swarm eats more
+  yards when more stand (16-20 against 5-9).
+- The other two fixes hold with the old order: 1 and 0 landings lifting off within 15 days, no "Relief follows
+  the player", 11 and 17 relief sends under 100 FP (each covering what was owed).
+
+### hw354a/b - the shipped defaults again, on the jar of 01:01:31 (the chain fix), a snapshot every 1,900 days
+
+52 minutes, 80 days a minute, 0 exceptions. Second script of the night (`scratchpad/hw340/run-night2.ps1`).
+
+| | hw352a | hw354a | hw352b | hw354b |
+|---|---|---|---|---|
+| hives / strata at the end | 329 / 2.0M | 291 / 5.9M | 296 / 3.6M | 260 / 1.4M |
+| navies / yards a month | 416k / 13.3k | 72k / 2.2k | 310k / 11.0k | 232k / 5.2k |
+| strikes / landings / worlds occupied | 78 / 151 / 53 | 160 / 319 / 129 | 87 / 143 / 57 | 103 / 206 / 86 |
+| eaten (yards, stations) | 235 (25, 40) | 385 (57, 67) | 259 (35, 40) | 313 (42, 52) |
+| Heavy Industry built / upgraded to Orbital Works / yards restored | 62 / 59 / 11 | 73 / 66 / 25 | 69 / 57 / 17 | 72 / 62 / 7 |
+| expeditions / hives eradicated | 190 / 59 | 104 / 22 | 133 / 28 | 191 / 34 |
+| muster waits on fuel / hulls | 1,174 / 407 | 352 / 790 | 694 / 461 | 786 / 821 |
+| second yard restored beside its upgrade (`dup.pl`) | 4 | 0 | 5 | 0 |
+
+- **The chain fix works**: no restore beside a standing chain-mate in either game; kept items reinstalled 4 and 6 times.
+- **ONE SEED, ONE CONFIGURATION, TWO DIFFERENT WARS.** hw352a and hw354a differ only by the chain fix, which
+  first matters at w1,850, and they are apart from the first census (w500: 63 hives and 380k strata against 69
+  and 295k; w1,500 era: navies 166k against 111k, swarm fleets 94k against 155k). hw352a ends with the navies at
+  416k and the yards at 13k a month; in hw354a the swarm eats 57 yards (the humans raise 73 Heavy Industries and
+  restore 25 yards and lose them), the Independents end with no navy, the navies stand at 72k and the humans
+  launch 5 expeditions after w3,000. Seed b moves the other way (strata 3.6M -> 1.4M). A single pair of runs
+  cannot rank two configurations by outcome: hw350a / hw353a (9.3M and 3.9M strata) said the same. Counts of a
+  mechanism (duplicate restores, landings for nothing, relief sizes) are comparable; who wins is not.
+- **Save size**: hw354a 21 MB at w1,901 and 26 MB at w3,819; hw354b 19 MB at w1,923 (its end snapshot was not
+  taken - the game reached its days first). hw343a 22-23 MB at w3,170-3,470, hw342a 25 MB at w3,788, hw349a/b
+  22-23 MB at w3,800, 11 MB at w340. No bloat.
+
+### hw355a/b - the shipped defaults with `threatinc_expeditionFuelPerPointLY` 5 (10): fuel at half its cost
+
+45 minutes, 93 days a minute, 0 exceptions. An experiment, not a proposal; the knob is back at 10.
+
+| | hw352a | hw354a | hw355a (fuel 5) | hw352b | hw354b | hw355b (fuel 5) |
+|---|---|---|---|---|---|---|
+| expeditions / hives eradicated | 190 / 59 | 104 / 22 | 320 / 48 | 133 / 28 | 191 / 34 | 34 / 6 |
+| muster waits: fuel / fuel past the passage / hulls / supplies | 1,174 / 402 / 407 / 136 | 352 / 161 / 790 / 297 | 755 / 401 / 1,020 / 512 | 694 / 319 / 461 / 390 | 786 / 425 / 821 / 365 | 267 / 44 / 354 / 532 |
+| navies / yards a month at the end | 416k / 13.3k | 72k / 2.2k | 483k / 12.3k | 310k / 11.0k | 232k / 5.2k | 120k / 0.9k |
+| hives / strata at the end | 329 / 2.0M | 291 / 5.9M | 221 / 0.7M | 296 / 3.6M | 260 / 1.4M | 367 / 13.1M |
+| yards eaten | 25 | 57 | 29 | 35 | 42 | 72 |
+
+- **In the game the humans held (a), half-price fuel gave 320 expeditions against 190 and 104, and the waits
+  moved to hulls (1,020)**; the swarm launched one strike after w3,500. Fuel does hold the expeditions at 10.
+  The 320 expeditions razed 48 hives, fewer than hw352a's 190 did (59).
+- **In the other (b) the humans collapsed all the same**: 72 yards eaten by w2,500, yards at 1-2k a month, no
+  expedition after w2,500. Cheap fuel does not stop the spiral.
+
+### The collapse, looked into (hw354a, hw355b): the yards go, then the supplies, then the bases
+
+Two of the six shipped-configuration games of the night ended with the humans beaten (hw354a, hw355b), and the
+rebuild-only games all did. The same sequence each time:
+
+- **The swarm eats the yards faster than they come back**: 57 and 72 eaten (25-42 in the four games that held),
+  against 73 Heavy Industries built and 25 yards restored in hw354a. Yard output falls from 12-14k a month to
+  1-2k and the supplies with it (only yards make supplies): hw355b's budgets and `musters ... - supplies 0 of
+  21,657`.
+- **Then nothing is restored**: hw355b restored 79 of 318 structures eaten. Chicomoztoc, the Hegemony's capital,
+  lost five structures at w2,742, held 265-1,000 supplies "to restore mining" for 210 days, paid for the Mining
+  at w2,955, then held 2,250 for Refining until the swarm landed again at w3,154 - its military never restored:
+  the order is yards, the other producers, the military LAST (the decision of 2026-12-14 22:00).
+- **Then the worlds stop being bases** (`IncursionManager.isBase`: a military structure and a working
+  Waystation). hw355b: 42 Patrol HQs, Military Bases and High Commands eaten, 4 restored and 10 Patrol HQs raised
+  by the ladder. Bases of the seven factions, of their 50 worlds (`scratchpad/hw340/bases.pl`): 25 at w1,384, 21
+  at w1,834, 9 at w2,284, 7 at w2,734, 2 at w3,184 and at the end - the Hegemony 0 of 12, the Independents 0 of
+  12. From w2,500 the navies (84-120k FP, never lost) launch nothing: 244 "no known Threat world in reach of a
+  base" with 261-367 hives standing. The games that held keep 20-30 bases throughout (hw352a, hw355a, hw343a).
+- Base counts fall in the rebuild-only games under either restore order (hw350a 30 -> 6 and hw353b 28 -> 4 with
+  quickest-first; hw351a 29 -> 7 and hw351b 28 -> 15 with the military last), so the order is not shown to cause
+  it; the military eaten FIRST (the decision of 2026-12-14 17:40) is what makes a struck world stop being a base,
+  and the order decides how long it stays so when supplies are short.
+- Nothing changed. What could be: the structure that makes the world a base again restored straight after the
+  yard; a floor under supplies income when no yard stands (the trickle or the free recovery offered on
+  2026-12-14 and not taken); or nothing - the swarm winning a war the player stays out of.
+
+### hw356a/b - saves of 2026-12-13 loaded on the jar of 2026-12-15 01:01, 800 days
+
+Both load and run with 0 exceptions. hw356b (hw340b's snapshot at w2,284, a jar from before every change of
+2026-12-14) is a live war: 71 days a minute, 31 strikes, 64 landings, 142 structures eaten (20 yards, 25
+stations - none had been eaten in that save before), 55 restores (7 yards), 13 landings skipped for nothing, 68
+expeditions, 15 hives razed, navies 327k at w3,101. hw356a is no test of the war: hw338a, the game its save came
+from, never had one (4 hives and 9,901 strata from its first census to its last); it shows only that such a
+save loads and ticks. hw359a replaces it (hw340a's snapshot at w2,219, a strong swarm): 0 exceptions, 57 days a
+minute, 55 strikes, 193 structures eaten (46 yards, 32 stations), 57 restores (9 yards), 11 expeditions, the
+navies down to 92k at w3,028.
+
+### hw357a/b, hw358a/b - the shipped defaults twice more (jar 01:01:31): eight games of one configuration
+
+Third script (`scratchpad/hw340/run-night3.ps1`), 53 and 48 minutes, 78-80 days a minute, 0 exceptions in all
+four, no second yard restored, 0-1 landings lifting off within 15 days, 0-14 relief sends under 100 FP.
+
+The eight games on the shipped defaults (hw352 on the 22:04 jar, the rest on 01:01), at day 3,800:
+
+| | navies | yards a month | bases of 50 worlds | yards eaten | hives / strata | expeditions / razed | |
+|---|---|---|---|---|---|---|---|
+| hw352a | 416k | 13.3k | 20 | 25 | 329 / 2.0M | 190 / 59 | holds |
+| hw354a | 72k | 2.2k | 15 | 57 | 291 / 5.9M | 104 / 22 | collapses |
+| hw357a | 404k | 12.8k | 24 | 33 | 257 / 2.5M | 209 / 45 | holds |
+| hw358a | 122k | 6.1k | 9 | 66 | 311 / 2.9M | 163 / 28 | collapses |
+| hw352b | 310k | 11.0k | 25 | 35 | 296 / 3.6M | 133 / 28 | holds |
+| hw354b | 232k | 5.2k | 22 | 42 | 260 / 1.4M | 191 / 34 | holds |
+| hw357b | 96k | 6.9k | 8 | 85 | 328 / 4.4M | 79 / 20 | collapses |
+| hw358b | 259k | 11.0k | 22 | 34 | 233 / 2.8M | 200 / 50 | holds |
+
+- **Three of eight collapse, either seed** (navies under 125k, under 16 bases, 57-85 yards eaten); five hold at
+  230-420k with 20-25 bases and 25-42 yards eaten. No game ends with the swarm beaten: 233-329 hives stand in
+  every one, 20-59 razed.
+- In the collapsed games five or six of the seven factions end with a navy under 10k (hw357b: the Independents and the
+  Church at 0, the Hegemony alone at 74k).
+- Fuel is the first wait in seven of the eight (565-1,174 musters waiting on fuel; hw354a 352, behind hulls).
+
+## s108 - 2026-12-15 morning: the free restore, no fuel cover, the mission's fuel (hw360a/b, jar 07:19)
+
+The user's three decisions of the morning (`facts.md`, 07:00 and 07:15): what the swarm ate is restored yard,
+military, rest and FREE; the depots issue no fuel against a colony's fuel shortage; an NPC navy's expedition
+loads its passage, its planned sat bombs and a day of bombardment, not every unit its base holds. Shipped
+defaults, both seeds, 3,800 days, 47 minutes, 81 days a minute, 0 exceptions, HEAD a516b20f + the working tree.
+
+| | hw358a | hw360a | hw358b | hw360b |
+|---|---|---|---|---|
+| navies / yards a month at the end | 122k / 6.1k | 84k / 5.2k | 259k / 11.0k | 546k / 11.3k |
+| hives / strata at the end | 311 / 2.9M | 306 / 3.0M | 233 / 2.8M | 231 / 1.0M |
+| strikes / landings | 101 / 201 | 158 / 300 | 87 / 190 | 64 / 107 |
+| eaten (yards) / restored (yards) | 355 (66) / 151 (18) | 423 (66) / 284 (65) | 245 (34) / 140 (11) | 172 (25) / 116 (23) |
+| bases of 50 worlds, w2,800 / w3,400 / end | 22 / 10 / 9 | 31 / 30 / 28 | 29 / 23 / 22 | 35 / 36 / 36 |
+| expeditions / hives razed | 163 / 28 | 80 / 12 | 200 / 50 | 326 / 94 |
+| muster waits: fuel / fuel past the passage / hulls | 1,146 / 276 / 528 | 222 / 155 / 1,119 | 565 / 424 / 769 | 722 / 557 / 726 |
+| fuel banked / issued as cover | 6.8M / 2.2M | 4.2M / 0 | 8.3M / 1.6M | 7.7M / 0 |
+| fuel loaded a launch / passage | 20.5k / 9.1k | 22.6k / 7.4k | 27.3k / 10.0k | 19.6k / 10.6k |
+| sieges landed ready / dry | 423 / 362 | 205 / 104 | 480 / 229 | 665 / 781 |
+
+- **The restore**: no "holds N supplies to restore" line in either game; 65 of 66 and 23 of 25 yards eaten came
+  back (18 of 66 and 11 of 34); no second yard beside a chain-mate. **The bases hold**: 26-33 and 29-36 all war,
+  where the collapsed games of s107 ended on 8-15. "No known Threat world in reach of a base": 28 and 13 lines.
+- **Fuel**: no cover issued. hw360b banked 7.7M, loaded 6.4M on 326 expeditions (190-209 the best before) and
+  razed 94 hives (59 the best before); fuel is still its first wait (722 + 557), at half again the launches. A
+  siege's load past its passage and bombs fell from 27-29% to 14%; the planned sat bombs rose (112 for 1.4M; hw357a
+  80 for 1.05M). More sieges land with their bombardment run dry (781 of 1,446; hw358b 229 of 709).
+- **hw360a is still a lost game for the humans' navy** - 84k, yards 5.2k a month, 12 hives razed - under 158
+  strikes and 300 landings (hw354a: 160 strikes, 72k). What changed in it: the worlds stay bases, the yards
+  come back, and the muster waits on HULLS (1,119) rather than fuel or a base. One game a seed: the outcomes do
+  not rank the build (s107), the counts above do.
+- Core pass starts other than restores: 101 and 93, with 165 / 195 upgrades (hw358: 150 / 128 and 238 / 199).
+  NOT a fall in new building (corrected the same morning): the old figure counted the yard step re-buying eaten
+  yards as new ones (hw357a: 24 after w2,000; hw360a: 2) - the free restore does that now. `tot.pl`'s "other
+  builds" reads wrong on this jar (a free restore logs no "builds" line).
+- **Why hw360a's navy stays at 84k** (`facts.md`, "WHY DID hw360a's NAVY"): the swarm opened at w1,707, 400-550
+  days later than in the four other seed-a games, at 167 hives; the hulls lost are the same as in the game that
+  held (507k, 497k) and the yards made 590k against 900k - 66 yards eaten, 33 of 141 occupations begun INSIDE the
+  180-day gutted hold, on the yard being rebuilt. The hold fixed after this run (jar 08:27, not run).
+- Fleets in flight peak 263 and 298 (reinforcements 208 and 254, the strike gathering); relief under 100 FP 10
+  and 2; landings lifting off within 15 days 0.
+
+## s109 - 2026-12-15 08:52: rebuild only as the rule, the gutted hold on landings, the late war's head start (hw361a/b, jar 08:47)
+
+Both seeds, shipped settings (`humansRebuildOnly` true, `restoreFree`, `strikeSparesGutted`, `lateWarBoostMult` 1).
+STOPPED BY HAND at 09:32, war day 2,995 and 2,929 of 3,800 (the user, working: "computer is becoming unusable" -
+two games at once); 0 exceptions, settings restored, dumps 101 / 99 in `tools/warsim/validation/hw361a|b`.
+
+| at the stop | hw361a | hw361b | hw360a / b at the end (building on) |
+|---|---|---|---|
+| war opened | w1,378 | w1,136 | w1,735 / w1,124 |
+| navies | 87k | 22k | 84k / 546k |
+| yards a month | 4.5k, 2.2k at the stop | 0.9-2.8k | 5.2k / 11.3k |
+| hives, strata | 232, 1.7M | 240, 2.2M | 306, 3.0M / 231, 1.0M |
+| strikes, landings | 42, 93 | 123, 163 | 158, 300 / 64, - |
+| structures eaten (yards) | 71 (1) | 328 (9) | 423 (66) / 172 (25) |
+| restores | 49 | 271 | 284 / 116 |
+| expeditions, hives eradicated | 136, 27 | 37, 4 | 80 / 326 |
+| hulls lost | 236k | 107k | 507k / - |
+| bases | 29-31 | 24-31 | 26-33 / 29-36 |
+
+- **The gutted hold works**: occupations begun within 180 days of the last lift-off 0 of 37 and 0 of 104 (33 of
+  141 in hw360a); "skipped: gutted and left, the hold stands" 1 and 42. Yards eaten 1 and 9.
+- **Rebuild only builds nothing**: 0 "builds" and 0 "upgrades" lines from the core pass in both.
+- **The head start fired on seed a only** (opened w1,378: 5 months): depots seeded with 11 months, 27k FP of
+  hulls over six factions (Hegemony 8.4k). Seed b opened at w1,136, before day 1,200: nothing, as designed.
+- **Seed a holds at about what building gave it** (87k against 84k, half the hull losses, 27 hives eradicated).
+  **Seed b is lost under rebuild only**: 22k of navy all game against 546k with building on, 37 expeditions
+  against 326, 85 worlds occupied. Its starting yards make 1.9k a month before the war and never more than 2.8k.
+- **NOT EXPLAINED: yards standing and making nothing** (hw361b). Tri-Tachyon reads 0 FP a month from w1,475 to
+  the stop - Culann's Orbital Works was claimed at w1,456, the landing bombarded out by relief at w1,466
+  (`ThreatGroundFronts.landingBombardedOut` removes the front without `ThreatOccupation.releaseClaim`), no
+  "consumed" line ever, and the second occupation (w2,444) does not find the yard among its claimables (4:
+  batteries, station, base, refining). Independent 0 from w1,985, Hegemony 0 at w1,985-2,195, Sindria 0 at
+  w2,015-2,135 with its yard unclaimed (its armaments supply fell 9 to 7 the same month). Three factions in one
+  month reads as an input shortage (38 Mining and 15 Refining eaten in the game) but the log held no yard
+  state. Read in the code afterwards: not a shortage (vanilla caps a yard's input deficit at size - 3, so it
+  always makes 1 unit) and not a stale claim (the x0 cut is `ThreatGroundWarCondition`'s, gone with the front;
+  vanilla drops a zeroed supply entry and the next apply makes it afresh). hw350b and hw351b (rebuild only, the
+  trial) show the same 120-day zeros. Left: a disruption, or the yard gone without a "consumed" line. Jar 09:40 logs it each month: "Yards: F - world id N units, disrupted / building / short: ..."
+  (`ThreatHulls.yardStates`). No save was left to inspect (the games were killed).
+
+## s110 - 2026-12-15 09:47: the yard state log finds the dead yards (hw362b, seed b alone to day 2,200, jar 09:40)
+
+One game (the user at the machine: one at a time), 26 minutes, 0 exceptions, settings restored, 75 dumps.
+`ThreatHulls.yardStates` logs "Yards: F - world id N units, ..." each month.
+
+- **THE CAUSE: A LANDING BOMBARDED OUT FROM ORBIT LEAVES EVERYTHING IT HAD CLAIMED CUT TO 0.** Chicomoztoc: Orbital
+  Works claimed w1,297, the landing "bombarded to nothing" by relief at w1,355, and from w1,385 to the end the
+  yard reads "0 units of 0", standing, not disrupted, not building; the next landing (w1,474) takes districts 4
+  and 5 with nothing to claim. `ThreatGroundWarCondition` cuts a claimed industry's outputs x0; vanilla's
+  `getAllSupply` lists only entries above 0, so neither the condition's apply nor its unapply ever reached the
+  zeroed entry to take the x0 off. It lasted until the next SAVE (`BaseIndustry.writeReplace` drops zeroed
+  entries) - which a player's game does and a test game never does. A claim released on the ground and not yet
+  eaten kept it the same way.
+- **How much of every long test this was** (`scratchpad/hw340/deadcuts.pl`: claims standing when a landing was
+  bombed out, an upper bound - a yard eaten later and restored comes back whole): hw360a 141 industries, 27 of
+  them yards; hw357b 93 (33 yards); hw358a 78 (26); hw360b 50 (17); hw361b 53 (5 yard claims; the game has 7 yards);
+  hw361a 37 (1); hw362b 40 (3). The "collapse" games of s107 and hw360a's halved yard output are this at least
+  in part; no long run before jar 10:16 measures the humans' production right.
+- FIXED, jar 10:16, NOT RUN: `ThreatGroundWarCondition.dropCuts` drops the zeroed entries (as a save would) where
+  a claim ends (`ThreatOccupation.releaseClaim`) and where the condition goes
+  (`ThreatGroundFronts.syncSiegeState`); the reapply that follows makes them afresh.
+- The other zeros are honest: "the swarm eating it", "building" (the 120-150 days of a restore), and
+  "disrupted 106 d" / "89 d" on Sindria and Culann while the swarm held them (the station hold-down's clock is
+  not it - cause not looked at; the yard came back at 3 units).
+
+## s111 - 2026-12-15 10:47: rebuild only with the cut fixed (hw363b, seed b alone, 3,800 days, jar 10:16)
+
+One game, 62 minutes at 61 days a minute (the user working on the machine), 0 exceptions, settings restored, 128
+dumps. Shipped settings: rebuild only, free restore, the gutted hold on landings, the cut off with the claim.
+
+- **The cut fix holds**: 45 landings bombarded out, 44 with claims standing, and no yard reads "0 units of 0" in
+  599 yard-months (83 building, 30 being eaten). Occupations inside the 180-day hold 0 of 129; 48 landings
+  turned away by it. Nothing built or upgraded.
+- **Yards 2.9-4.2k a month all war** (0.9-2.8k in hw361b with the cut stuck), 18 eaten and 18 restored.
+- **The navy still stands at 20-26k from w1,500 to the end**: the yards made about 300k FP and 300k were lost,
+  283k of it with relief task forces (212 sends). Bases hold at 28-31 of 49 worlds; expeditions 105, hives
+  eradicated 15. The swarm ends at 297 hives and 3.5M strata (hw360b, building on: 231 and 1.0M, navies 546k on
+  11.3k a month, 326 expeditions) and occupied a world 118 times, 428 structures eaten, 378 restored.
+- Reading: on seed b rebuild only leaves the humans 3-4k FP a month, relief spends all of it, and nothing is left
+  to carry the war to the hives. The late war's head start does not apply (opened on time). Seed a (4.5k a month
+  from its starting yards, 87k in hw361a) has not been run on this jar.
+
+## s112 - 2026-12-15 12:16: a new sector from day 0 (hw364c, seed c `save_MorganDavid_6844879549691797796`, jar 10:16)
+
+The user: "lets run a fresh general test new seed etc". The other-seed pristine saves are not on this machine,
+so a new sector was generated through New Game (mercenary start, Normal, tutorial skipped, no skills picked;
+`tools/test-harness/fastforward/launch-1080.ps1` = `launch.ps1 -MenuOnly` at 1920x1080, then `step.ps1` clicks read by a sonnet
+agent, 2.5 minutes; New Game at 1486,467). One game, 3,800 days in 43 minutes at 89 days a minute, 0 exceptions,
+settings restored, 128 dumps. The pristine save stays in the game's `saves` folder for later runs (not in the repo).
+
+| | hw364c (seed c) | hw363b (seed b) |
+|---|---|---|
+| war opened | w1,269 (head start 2 months, 11k FP) | w1,136 |
+| navies | 29k at w1,250, 185k at w3,000, 159k at the end | 20-26k |
+| yards a month | 4.5k, 3.4k at the end; eaten 3, restored 3 | 2.9-4.2k; 18 / 18 |
+| expeditions, hives eradicated | 259, 72 | 105, 15 |
+| hives, strata at the end | 285, 2.0M | 297, 3.5M |
+| strikes, landings, structures eaten, restores | 59, 106, 116, 77 | 139, 216, 428, 378 |
+| hulls lost | 348k (117k of it in w3,000-3,250) | 300k |
+| bases | 28-31 of 50 | 28-31 of 49 |
+| muster waits: hulls / fuel / fuel past the passage | 988 / 572 / 520 | 2,150 / 8 / 54 |
+
+- Every fix held: 32 landings bombarded out (26 with claims standing) and no yard left at 0 - one line,
+  Raesvelg "0 units of 0" at w3,392, two days after its landing was destroyed at w3,390, 4 units the next month
+  (the entries dropped by `dropCuts`, the market's figure a step behind); occupations inside the gutted hold 0 of
+  46 (9 landings turned away); nothing built or upgraded; no fuel cover issued.
+- Rebuild only is not what limits this sector: no yard was eaten until w3,250 and the navy grows by about 100
+  FP a day for 1,700 days. FUEL is: the two factions with navies near 60k each (Hegemony 67k, Persean League
+  59k) launched 40 and 34 expeditions in 2,500 days; their 3,000-FP musters ask 64-70k of fuel past the passage
+  and find 5-10k at the base ("waits on fuel past the passage" 93 and 131, on the passage itself 128 and 182),
+  banking 12-16k a month over the whole faction. `facts.md`, "WHY IS FUEL ALWAYS", cause 3 (the navy outgrows
+  it) on a seed where the navy is allowed to grow.
+
+## s113 - 2026-12-15 13:33: the three fuel fixes together (hw365c, seed c, jar 13:27) - stopped at w2,925, failed
+
+Fuel by the War footing, part missions, the navy stages alone (`facts.md`, Decisions 13:10). The user
+stopped it ("this is already test failed"). At w2,700 against s112 (hw364c): hives 242 (192), strata
+1.76M (0.94M), strikes 60 (21), landings 108 (40), eaten 159 (26), navies 68k (125k), hives eradicated
+9 (46). Launches 47 sieges / 34 raids / 24 bombings against 126 / 4 / 20: a raid left the day one
+port's party was aboard and the marines never reached a siege. Fuel banked followed size (Hegemony
+23.7k a month, Diktat 7.3k), colonies short of fuel 7% of colony-months (21%), no wait on a bombing's
+fuel. The three changes are not separated; banking and staging have no clean run. 0 exceptions.
+
+## s114 - 2026-12-15 14:22-17:25: five runs from one snapshot (hw366c-hw370c, seed c, war day 1,257 -> 2,800)
+
+hw366c ran from day 0 (jar 14:22: part missions off, fuel banked by war footing, the navy stages alone) and left the
+snapshot `save_MorganDavid_6844879549691797796hw366cd1257`; the user stopped it at w2,485. The four after it start
+from that save (`-Bases "tag=...hw366cd1257" -Days 1543`), each one game alone, 0 exceptions, settings restored.
+
+| run | jar | what changed |
+|---|---|---|
+| hw367c | 14:50 | reinforcements fly offline away from the player |
+| hw368c | 15:26 | save, then send; the spending hold; no shortage cover (the hold stood over invaded factions - a bug) |
+| hw369c | 16:22 | the hold lifts for an invaded faction; reinforcements live again |
+| hw370c | 17:01 | no launch while an important world is invaded; a third of the navy stays home |
+
+At war day 2,792:
+
+| | hw367c | hw368c | hw369c | hw370c |
+|---|---|---|---|---|
+| hives | 204 | 99 | 177 | 150 |
+| strata | 1.75M | 0.54M | 1.00M | 0.59M |
+| swarm fleets FP | 105k | 61k | 73k | 42k |
+| navies FP | 59k | 97k | 87k | 135k |
+| strikes / landings | 43 / 76 | 33 / 56 | 49 / 90 | 27 / 60 |
+| structures eaten | 84 | 119 | 136 | 74 |
+| worlds occupied | 20 | 22 | 34 | 19 |
+| hives eradicated | 12 | 32 | 17 | 34 |
+| sieges / raids / bombings launched | 81 / 3 / 13 | 126 / 1 / 3 | 105 / 0 / 1 | 115 / 0 / 0 |
+| landings destroyed by relief | 20 of 56 | 11 of 46 | 21 of 65 | 16 of 41 |
+| FP firing in a relief bombardment | 1,176 | 1,453 | 780 | 1,132 |
+| structures eaten a landing | 1.4 | 2.6 | 2.1 | 1.9 |
+| task forces | 39 | 3 | 27 | 12 |
+| convoys | 1,102 | 802 | 738 | 765 |
+
+Days a real minute at w1,400 / 1,600 / 1,800 / 2,000 / 2,200 / 2,400 / 2,600: hw367c 84 84 74 70 67 42 45; hw368c
+34 51 50 72 59 75 40 (analysis scripts beside the game early); hw369c 89 81 82 63 82 92 55; hw370c 78 79 60 60 77
+84 80. Profiles (`tools/test-harness/profile/`, JFR, 180 s each): the mod on the stack 17-27%, no hot spot, nothing
+that grows; the readings are in `facts.md`.
+
+Read: offline reinforcements bought no speed (hw367c against hw366c). Save-then-send halves the swarm against the
+old staging. The hold over an invaded faction halved relief bombardment (hw368c). The home guard gave the fewest
+structures eaten and the largest navies with MORE sieges, each larger. Every column is one game.
+
+## s115 - 2026-12-15 20:20-20:57: general seed test, one game (hw371c, seed c from day 0, jar 20:19)
+
+Launched on the user's "run general seed test just the one game". HEAD a516b20f (= origin/main, fetched 20:15), jar 20:19:02,
+rebuilt by a second session a minute before launch: this session's work (the relief fights as one, the swarm counts a navy once
+per system, the home rules) and that session's (`aidCreditsPerMarine` 1,800, `occupationConsumeStations` false, `chainMate`).
+3,804 days in 2,125 s (107 a minute), war day 3,806, 0 exceptions, settings restored, profiler attached (three recordings).
+
+| at w3,806 | hw364c (jar 10:16) | hw371c |
+|---|---|---|
+| hives | 285 | 202 |
+| strata | 2.00M | 1.04M |
+| swarm fleets | 225k | 97k |
+| navies | 159k | 180k |
+| strikes | 59 | 45 |
+| landings | 106 | 61 |
+| worlds occupied | 37 | 14 |
+| structures eaten | 116 (13 stations) | 78 (0 stations) |
+| expeditions | 259 | 207 |
+| hives eradicated | 72 | 46 |
+| destroyed by relief | 32 of 73 landings | 14 of 46 |
+| days a minute, late | 28-50 | 73-107 |
+
+The relief rule: 145 battles started by `ThreatReliefMuster`, 34 of them under 2 x; in 23 of the 34 the swarm's guard stood down
+within 7 days (Chicomoztoc w1,415, 3,205 against 3,158; Athulf w3,382, 2,140 against 2,135). Relief's share of armies destroyed
+did not rise. One game, five rule changes from hw364c. Detail in `facts.md`, Decisions, 2026-12-15 19:55.
+
+## s116 - 2026-12-15 21:30-22:18: a rich swarm sends more, one game (hw372c, seed c from day 0, jar 21:22:31)
+
+Launched on the user's "Yes test now". HEAD a516b20f (= origin/main, fetched 21:29); the jar newer than every source. 3,804 days
+in 2,696 s (85 a minute), war day 3,808, 0 exceptions, settings restored, three profiler recordings.
+
+| at w3,806 | hw371c (jar 20:19) | hw372c |
+|---|---|---|
+| hives | 202 | 249 |
+| strata | 1.04M | 1.44M |
+| swarm fleets | 97k | 271k |
+| navies | 180k | 165k |
+| strikes | 45 | 63 |
+| landings | 61 | 122 |
+| worlds occupied | 14 | 31 |
+| structures eaten | 78 | 149 |
+| expeditions | 207 | 181 |
+| hives eradicated | 46 | 48 |
+| destroyed by relief | 14 of 46 | 28 of 92 |
+| mean strike launched | 8,778 FP | 22,324 FP |
+
+The rule fired twice in 18 offensives (x1.00, x1.11): the fund sat under its 6-month reserve. The gap between the two games is
+not the rule's; it is what one game is worth on this seed. Detail and the read of the user's save: `facts.md`, 2026-12-15 21:15.

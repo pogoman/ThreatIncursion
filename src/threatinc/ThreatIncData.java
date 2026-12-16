@@ -146,6 +146,14 @@ public class ThreatIncData {
 		return map(KEY_REINFORCEMENTS);
 	}
 
+	/**
+	 * Reinforcements flying offline, keyed by fleet id (ThreatColonyManager.takeOffline): the fleet itself, in no
+	 * location, until its days are up or the player comes near. Never in reinforcementFleets at the same time.
+	 */
+	public static Map<String, CampaignFleetAPI> stowedReinforcements() {
+		return map("threatinc_reinforcementsOffline");
+	}
+
 	public static List<CampaignFleetAPI> garrisonsFor(String marketId) {
 		List<CampaignFleetAPI> fleets = garrisons().get(marketId);
 		if (fleets == null) {

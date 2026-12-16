@@ -137,6 +137,15 @@ on vanilla's shortages before anything else.
    cap 7,200." / "Fuel: 0 banked. Short 2 units; depot too low to issue."). The line says
    what is true now; how the depot works is in the docs, not the tooltip.
 
+**Fuel banks by the footing (the user, 2026-12-15; `threatinc_reserveFuelByFooting`, built, not
+run).** For fuel alone rule 2 changed: the footing declares its own units of fuel (1 at sizes 3-5,
+2 at 6-8) and no longer the colony's highest demand plus them, so it adds no demand on top - 8 + 2
+against a best exporter of 9 had left 18-28% of colonies short of fuel with every plant standing
+(hw364c). What a colony banks is those units, 1,500 fuel a month each, in the share of its own fuel
+demand the sector supplies it (`ThreatReserves.footingFuelUnits`); a forward base banks none, and
+the faction's fuel is no longer cut to one exporter's output (`productionShare`). Banking follows
+colony size, and falls only when a plant is lost.
+
 ## 4. Consequences worth knowing before building
 
 - Reserves will be SMALLER and more uneven than today: only surplus banks. (Superseded
@@ -179,7 +188,8 @@ fast-forward, a quicksave, and a reload on the rebuilt jar. No errors in the log
    N = `warFootingDemandUnits` (1.0) x size / 5 rounded up. `ThreatReserves.syncWarFooting`
    adds and removes both on the fast poll and on mobilisation, with one `tripleStep`
    recompute when anything changed; both persist in the save.
-3. **Shortage cover** - `ThreatReserves.coverShortage`: `addTradeModPlus` (source
+3. **Shortage cover** (marines, armaments, supplies; NOT fuel since 2026-12-15, the user -
+   `reserveShortageCoverFuel` false: it took 25-41% of the fuel the sector banked) - `ThreatReserves.coverShortage`: `addTradeModPlus` (source
    `threatinc_cover`) for `getQuantityForModValue(deficit units)`, paid from the reserve,
    lasting `reserveShortageCoverDays` (30) and re-issued when it lapses; whole units only,
    at most `reserveShortageCoverFraction` (0.5) of the stock per issue; issue timestamps
@@ -248,3 +258,11 @@ factions, days 2110-2144 of the incursion):
 - [HOI4] HoI IV logistics overhaul: https://eip.gg/hoi4/news/hearts-of-iron-iv-patch-1-11-logistics-overhaul-no-step-back-dlc/
 - [AURORA] Aurora 4X mineral logistics: https://aurora2.pentarch.org/index.php?topic=11528.15
 - [DW2] Distant Worlds 2 economy guide and shortage threads: https://game.lb-product.com/en/games/distant-worlds-2/guides/distant-worlds-2_economy-guide and https://steamcommunity.com/app/1531540/discussions/0/3369278831715796670/
+
+## No shortage cover (2026-12-15 15:26)
+
+`threatinc_reserveShortageCoverDays` 0: `ThreatReserves.coverShortage` issues nothing for any commodity,
+at NPC and player colonies alike (the user: "turn off shortage covering across all resource types"; fuel
+went first, the same morning). `ThreatReserves.coversShortage(commodity)` is the one read of it:
+`ThreatAidRequests.shortageStanding` is false while it is off (a depot that issues nothing has no need a
+convoy could meet), and `WarFootingCondition` reads "Short N." for a colony's shortage.

@@ -520,6 +520,8 @@ public class ThreatSoftening {
 	 */
 	protected static float huntSpendable(MarketAPI base, StarSystemAPI system, String commodityId) {
 		if (base == null) return 0f;
+		// SAVING HOLDS THE REST (2026-12-15): no hunt while the navy saves
+		if (ThreatReserves.held(base)) return 0f;
 		// a forward base keeps its garrison's upkeep back (outpostKeep) either way;
 		// the memoised staging verdict first, the siege sweep only without it
 		if (!ThreatConvoys.stagesForHunt(base) && !siegeWaitsOnHunt(base, system)) {

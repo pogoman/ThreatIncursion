@@ -42,6 +42,8 @@ public class ThreatGrandFleets {
 		public String targetSystemId;
 		public String why = "";
 		public ThreatPurgeFGI purge;
+		/** Every expedition of the faction not yet ended (live); null on a save from before 2026-12-14, where purge alone is out. */
+		public List<ThreatPurgeFGI> outs;
 		public int leg;
 		public int destroyed;
 		public long sailed;
@@ -51,6 +53,10 @@ public class ThreatGrandFleets {
 		public List<String> chainIds;
 		/** When the muster against {@link #targetSystemId} began (musterDoctrine): how long it has waited for a higher mission. */
 		public long musterSince;
+		/** SAVE, THEN SEND (2026-12-15, musterSaving): hold - the navy holds its faction's other spending, since holdSince, last judged on holdDay; sending - its colonies are shipping a funded mission's stock to the muster base. */
+		public boolean hold, sending;
+		public long holdSince;
+		public float holdDay;
 		/** System id -> timestamp a leg was called off over it (calledOff); null on an older save. */
 		public Map<String, Long> retryAfter;
 		public GrandFleet() {}
@@ -78,6 +84,7 @@ public class ThreatGrandFleets {
 
 	/** Once a day (ThreatWarCouncil.advance): every NPC faction at war musters or sends its grand fleet. */
 	public static void daily(Random random) {
+		IncursionManager.pruneEndedPurges();
 		if (!ThreatIncConfig.npcGrandFleet()) return;
 		for (String fid : new ArrayList<String>(ThreatWarState.warFactionIds())) {
 			FactionAPI faction = Global.getSector().getFaction(fid);
@@ -94,6 +101,22 @@ public class ThreatGrandFleets {
 			return false;
 		}
 		return true;
+	}
+
+	/**
+	 * The faction's expeditions not yet ended (the user, 2026-12-14: a navy of 150k FP had one 3,000-FP expedition out
+	 * and 98% of its hulls at home - "a faction launches another expedition whenever it has the hulls and stock for
+	 * one"). One that is ending or aborted still holds its hulls until it has ended, and counts here.
+	 */
+	protected static List<ThreatPurgeFGI> live(GrandFleet g) {
+		if (g.outs == null) g.outs = new ArrayList<ThreatPurgeFGI>();
+		if (g.purge != null && !g.outs.contains(g.purge)) g.outs.add(g.purge);
+		for (java.util.Iterator<ThreatPurgeFGI> it = g.outs.iterator(); it.hasNext();) {
+			ThreatPurgeFGI p = it.next();
+			if (p == null || p.isEnded()) it.remove();
+		}
+		if (g.purge != null && !g.outs.contains(g.purge)) g.purge = null;
+		return g.outs;
 	}
 
 	/** The faction's military score, the board's Navy figure: hulls free and at sea. */
@@ -370,6 +393,12 @@ public class ThreatGrandFleets {
 
 	protected static Candidate candidate(FactionAPI faction, MarketAPI base, StarSystemAPI s, List<MarketAPI> targets,
 			List<Integer> sizes, float fp, int points, float cruise) {
+		return candidate(faction, base, s, targets, sizes, fp, points, cruise, false);
+	}
+
+	/** As above; {@code pooled}: the fuel, supplies and marines are what the base and every colony whose stock reaches it hold TOGETHER (ThreatConvoys.navyPooled) - what a navy that saves before it sends is judged on (musterSaving). */
+	protected static Candidate candidate(FactionAPI faction, MarketAPI base, StarSystemAPI s, List<MarketAPI> targets,
+			List<Integer> sizes, float fp, int points, float cruise, boolean pooled) {
 		String fid = faction.getId();
 		Candidate c = new Candidate();
 		c.system = s;
@@ -385,6 +414,11 @@ public class ThreatGrandFleets {
 		c.haveSupplies = Math.max(0f, IncursionManager.siegePooled(base, pool, Commodities.SUPPLIES) - ThreatFactionStock.yardWant(fid));
 		c.marines = IncursionManager.siegePooled(base, marinePool, Commodities.MARINES);
 		c.arms = IncursionManager.siegePooled(base, marinePool, Commodities.HAND_WEAPONS);
+		if (pooled) {
+			c.haveFuel = ThreatConvoys.navyPooled(base, faction, Commodities.FUEL);
+			c.haveSupplies = Math.max(0f, ThreatConvoys.navyPooled(base, faction, Commodities.SUPPLIES) - ThreatFactionStock.yardWant(fid));
+			c.marines = ThreatConvoys.navyPooled(base, faction, Commodities.MARINES);
+		}
 		c.plan = ThreatSuppression.assess(s, targets, fp, c.marines, cruise, Math.max(0f, c.haveFuel - c.passage));
 		return c;
 	}
@@ -409,6 +443,21 @@ public class ThreatGrandFleets {
 			why[0] = "marines " + Misc.getWithDGS(Math.round(p.marines)) + " of " + Misc.getWithDGS(Math.round(p.raidMarines)) + " for a raid";
 			return null;
 		}
+		// WHAT IT HOLDS IS WHAT IT GOES WITH (the user, 2026-12-15: "they were supposed to raid if there isnt enough
+		// fuel. sat bombing is just nice to have"): short of every port's party it raids the ports its marines cover,
+		// the cheapest first, with a sat bomb wherever the fuel past the passage pays one; with no party at all, the
+		// sat bombs that fuel pays. It never waits for a bombing's fuel - hw364c's musters stood 520 times on "fuel past
+		// the passage 1,013 of 100,135 for a bombing, marines 552 of 28,483 for a raid"
+		if (ThreatIncConfig.npcPartMissions()) {
+			if (p.raidSome()) return ThreatSuppression.RAID;
+			float least = p.raidLeast > 0f ? p.raidLeast : p.marinesNeed;
+			// close to its first party it waits for it, as for the missions above
+			boolean near = patient && p.raidLeast > 0f && p.marines >= share * p.raidLeast;
+			if (!near && (p.bombingMet() || p.bombSome())) return ThreatSuppression.BOMBING;
+			why[0] = "marines " + Misc.getWithDGS(Math.round(p.marines)) + " of " + Misc.getWithDGS(Math.round(least))
+					+ (p.raidLeast > 0f ? " for a raid" : " for a siege");
+			return null;
+		}
 		if (p.bombingMet()) return ThreatSuppression.BOMBING;
 		why[0] = p.bombingNeed > 0f ? "fuel past the passage " + Misc.getWithDGS(Math.round(p.ordnance)) + " of "
 				+ Misc.getWithDGS(Math.round(p.bombingNeed)) + " for a bombing, marines " + Misc.getWithDGS(Math.round(p.marines))
@@ -431,10 +480,30 @@ public class ThreatGrandFleets {
 	protected static void musterDoctrine(FactionAPI faction, Random random) {
 		String fid = faction.getId();
 		GrandFleet g = of(fid);
-		if (out(g)) return;
+		// SEVERAL AT ONCE (the user, 2026-12-14): the next expedition musters while others are out, at a system none of
+		// them is bound for, on the hulls the ones out do not hold (an NPC expedition is not on the hull ledger, so what
+		// it fights with comes off the free figure here). navyExpeditionsAtOnce caps them; 0: hulls and stock alone
+		int atOnce = ThreatIncConfig.navyExpeditionsAtOnce();
+		int active = 0;
+		float outFP = 0f;
+		java.util.Set<String> busy = new java.util.HashSet<String>();
+		for (ThreatPurgeFGI p : live(g)) {
+			outFP += Math.max(0f, p.fightingFP());
+			if (p.isEnding() || p.isAborted()) continue;
+			active++;
+			StarSystemAPI at = p.targetSystem();
+			if (at != null) busy.add(at.getId());
+		}
+		if (atOnce > 0 && active >= atOnce) {
+			g.hold = false;
+			g.sending = false;
+			return;
+		}
 		float size = musterFP(fid);
 		g.sizeFP = size;
 		if (size <= 0f) {
+			g.hold = false;
+			g.sending = false;
 			g.why = "no navy";
 			return;
 		}
@@ -445,18 +514,21 @@ public class ThreatGrandFleets {
 		int points = 0;
 		for (Integer s : sizes) points += s;
 		float cruise = Math.max(1f, ThreatIncConfig.grandFleetCruiseDays());
-		Candidate nearest = null, prize = null;
+		Candidate nearest = null, prize = null, ready = null, stuck = null;
+		// SAVE, THEN SEND: every candidate is read on its base's whole stock network (musterSaving)
+		boolean save = ThreatIncConfig.navySavesThenSends();
 		String refused = null;
 		float refusedAt = Float.MAX_VALUE;
 		for (StarSystemAPI s : hives.keySet()) {
 			List<MarketAPI> bases = basesFor(fid, s);
 			if (bases.isEmpty()) continue;
+			if (busy.contains(s.getId())) continue;
 			float d = ly(bases.get(0).getStarSystem(), s);
 			if (onCooldown(g, s)) {
 				if (d < refusedAt) { refusedAt = d; refused = "called off over " + s.getName() + " lately"; }
 				continue;
 			}
-			Candidate c = candidate(faction, bases.get(0), s, hives.get(s), sizes, fp, points, cruise);
+			Candidate c = candidate(faction, bases.get(0), s, hives.get(s), sizes, fp, points, cruise, save);
 			if (c.plan.fleetShort()) {
 				if (d < refusedAt) {
 					refusedAt = d;
@@ -465,31 +537,47 @@ public class ThreatGrandFleets {
 				continue;
 			}
 			if (nearest == null || c.ly < nearest.ly) nearest = c;
+			// stock on its way to a muster stays that muster's: the target does not change under the convoys
+			if (save && g.sending && s.getId().equals(g.targetSystemId)) stuck = c;
+			// the nearest it can launch some mission against with what its base there holds
+			if (ThreatIncConfig.npcPartMissions() && c.provisioned() && (ThreatSuppression.SIEGE.equals(c.plan.type) || c.plan.raidSome()
+					|| c.plan.bombSome()) && (ready == null || c.ly < ready.ly)) ready = c;
 			if (ThreatSuppression.SIEGE.equals(c.plan.type) && c.provisioned()) {
 				c.impact = ThreatNetwork.impact(s);
 				if (c.impact > 0f && (prize == null || c.impact > prize.impact)) prize = c;
 			}
 		}
-		Candidate c = prize != null ? prize : nearest;
+		Candidate c = stuck != null ? stuck : prize != null ? prize : ready != null ? ready : nearest;
 		if (c == null) {
-			g.why = refused != null ? "outweighed - " + refused : "no known Threat world in reach";
+			g.hold = false;
+			g.sending = false;
+			g.why = refused != null ? "outweighed - " + refused : active > 0 ? "no other Threat world in reach" : "no known Threat world in reach";
+			if (g.baseId != null) ThreatConvoys.clearPlayStaging("grand:" + fid);
 			g.baseId = null;
 			g.targetSystemId = null;
 			g.musterSince = 0L;
-			ThreatIncConfig.logQuiet("grand:" + fid, "Navy " + fid + ": " + (refused != null
+			if (active == 0 || refused != null) ThreatIncConfig.logQuiet("grand:" + fid, "Navy " + fid + ": " + (refused != null
 					? "no Threat system its fleet covers - " + refused : "no known Threat world in reach of a base"));
 			return;
 		}
 		long now = Global.getSector().getClock().getTimestamp();
 		if (g.musterSince <= 0L || !c.system.getId().equals(g.targetSystemId)) g.musterSince = now;
+		// the muster moved: the base it left stages nothing for it (the staging is keyed by base, and one left
+		// behind held its stock back from the new one until the next launch)
+		if (g.baseId != null && !g.baseId.equals(c.base.getId())) ThreatConvoys.clearPlayStaging("grand:" + fid);
 		g.baseId = c.base.getId();
 		g.targetSystemId = c.system.getId();
 		String head = "Navy " + fid + ": musters at " + c.base.getName() + " for " + c.system.getName() + " (" + (int) size + " FP, "
 				+ (int) c.ly + " ly" + (c == prize ? ", priority " + ThreatNetwork.levelName(ThreatNetwork.level(c.system)) : "") + ") - ";
-		float free = ThreatHulls.enabled() ? ThreatHulls.freeFP(fid) : size;
+		float free = ThreatHulls.enabled() ? Math.max(0f, ThreatHulls.freeFP(fid) - outFP) : size;
+		if (save) {
+			musterSaving(g, faction, c, sizes, fp, points, cruise, size, free, active, head, random);
+			return;
+		}
 		if (free < size) {
 			g.why = "hulls " + (int) free + " of " + (int) size + " FP";
-			ThreatFactionStock.noteHullShort(fid, size - free);
+			// with an expedition out the yards are not asked for more: the hulls come home
+			if (active == 0) ThreatFactionStock.noteHullShort(fid, size - free);
 			ThreatIncConfig.logQuiet("grand:" + fid, head + g.why);
 			return;
 		}
@@ -511,7 +599,170 @@ public class ThreatGrandFleets {
 		launchDoctrine(g, faction, c, type, sizes, fp, cruise, random);
 	}
 
-	/** The expedition launches: a siege with every marine and armament pooled, a raid with its parties x splitMarineReserve, a bombing with none; all the fuel pooled, the cruise's hold. */
+	/**
+	 * SAVE, THEN SEND (the user, 2026-12-15: "i would rather colonies dont constantly send to staging. they just send
+	 * when they have enough for the expedition ... once they have enough they can send everything and be defenceless
+	 * that part is fine. we would also need something that holds all other activities when they are saving and close
+	 * the expedition requirement ... no relief fleets or anything else that consumes resources"; knob
+	 * navySavesThenSends). The candidate is read on what its muster base and every colony whose stock reaches it hold
+	 * TOGETHER (candidate's pooled figures). Short of a mission nothing moves and no base stages. Funded, the colonies
+	 * ship that mission's stock to the base and no more (ThreatConvoys.stageForNavy: each gives all it holds above its
+	 * garrison floor, its fuel to nothing), and the navy launches when the base itself holds it and the hulls are
+	 * free. While a mission is funded, or the stock stands within navyHoldShare of one, the faction spends on nothing
+	 * else ({@link #holding}) - navyHoldDays at most, and never with an own world under a Threat army.
+	 */
+	protected static void musterSaving(GrandFleet g, FactionAPI faction, Candidate c, List<Integer> sizes, float fp, int points,
+			float cruise, float size, float free, int active, String head, Random random) {
+		String fid = faction.getId();
+		String play = "grand:" + fid;
+		float waited = Global.getSector().getClock().getElapsedDaysSince(g.musterSince);
+		String[] why = new String[] { "" };
+		String type = choose(c.plan, waited, why);
+		boolean funded = type != null && c.provisioned();
+		float close = funded ? 1f : closeness(c);
+		// never with an own world under a Threat army: its relief is provisioned from the colonies' spendable stock and
+		// bombards the landing on their fuel (ThreatGroundFronts.reliefBombarding). The worlds are read directly -
+		// homeUnderAttack() is the 2026-10-20 knob, off, and read false through all of hw368c: the hold stood over 35 of
+		// its 40 landings and relief destroyed 11 of them where hw367c's destroyed 20 of 50
+		boolean invaded = !ThreatGroundFronts.invadedWorlds(fid).isEmpty();
+		boolean hold = close >= Math.max(0f, ThreatIncConfig.navyHoldShare()) && !invaded;
+		if (!hold) g.holdSince = 0L;
+		else if (g.holdSince <= 0L) g.holdSince = Global.getSector().getClock().getTimestamp();
+		float cap = ThreatIncConfig.navyHoldDays();
+		float held = hold ? Global.getSector().getClock().getElapsedDaysSince(g.holdSince) : 0f;
+		boolean lapsed = hold && cap > 0f && held > cap;
+		if (lapsed) hold = false;
+		ThreatIncConfig.logOnChange("navyhold:" + fid, hold ? "on" : "off", "Navy " + fid + ": " + (hold
+				? "its faction spends on nothing else - " + (funded ? "a " + ThreatSuppression.noun(type) + " is funded"
+						: (int) (close * 100f) + "% of a mission saved")
+				: "its faction spends freely" + (lapsed ? " (held " + (int) held + " d, the limit)" : invaded ? " (an own world is invaded)" : "")));
+		g.hold = hold;
+		g.holdDay = ThreatPosture.today();
+		// THE HOME GUARD (the user, 2026-12-15, "yes build"): navyHomeGuardShare of the whole navy stays home for relief -
+		// a navy launches only on the hulls beyond it. hw369c's reliefs fired with 780 FP where hw367c's fired with 1,176
+		float guard = ThreatHulls.enabled() ? Math.max(0f, ThreatIncConfig.navyHomeGuardShare()) * navy(fid) : 0f;
+		if (free < size + guard && active == 0) ThreatFactionStock.noteHullShort(fid, size + guard - free);
+		if (!funded) {
+			// saving: nothing moves
+			g.sending = false;
+			ThreatConvoys.clearPlayStaging(play);
+			g.why = "saving - " + (c.haveFuel < c.passage ? "fuel " + Misc.getWithDGS(Math.round(c.haveFuel)) + " of "
+					+ Misc.getWithDGS(Math.round(c.passage)) : c.haveSupplies < c.suppliesWant ? "supplies "
+					+ Misc.getWithDGS(Math.round(c.haveSupplies)) + " of " + Misc.getWithDGS(Math.round(c.suppliesWant)) : why[0]);
+			if (c.haveFuel < c.passage) ThreatFactionStock.noteShort(fid, Commodities.FUEL, c.passage - c.haveFuel);
+			if (c.haveSupplies < c.suppliesWant) ThreatFactionStock.noteShort(fid, Commodities.SUPPLIES, c.suppliesWant - c.haveSupplies);
+			ThreatIncConfig.logQuiet(play, head + g.why + " (" + (int) waited + " d)");
+			return;
+		}
+		// funded: the launch is read on what the base alone holds
+		Candidate at = candidate(faction, c.base, c.system, c.targets, sizes, fp, points, cruise, false);
+		String atType = choose(at.plan, waited, new String[] { "" });
+		boolean ready = atType != null && at.provisioned() && rank(atType) >= rank(type);
+		if (!ready) {
+			g.sending = true;
+			float[] need = missionNeed(c, type, fp);
+			ThreatConvoys.stageForNavy(c.base, play, fid, c.system, need);
+			g.why = "sending for a " + ThreatSuppression.noun(type) + " - at the base marines " + Misc.getWithDGS(Math.round(at.marines))
+					+ " of " + Misc.getWithDGS(Math.round(need[0])) + ", fuel " + Misc.getWithDGS(Math.round(at.haveFuel)) + " of "
+					+ Misc.getWithDGS(Math.round(need[2])) + ", supplies " + Misc.getWithDGS(Math.round(at.haveSupplies)) + " of "
+					+ Misc.getWithDGS(Math.round(need[3]));
+			ThreatIncConfig.logQuiet(play, head + g.why + " (" + (int) waited + " d)");
+			return;
+		}
+		// DEFENCE FIRST, FOR THE WORLDS THAT MATTER (the user, 2026-12-15: "only when its an important colony under attack.
+		// like one with heavy industry/orbital works etc. or the staging world (primary colony etc). we dont want to nerf
+		// offence because a tiny world is sieged"): nothing new launches while a Threat army stands on one (vitalInvaded);
+		// the navy keeps saving and sending, and the expeditions already out go on
+		MarketAPI vital = ThreatIncConfig.navyDefendsHome() ? vitalInvaded(fid, c.base) : null;
+		if (vital != null) {
+			g.why = "holds for " + vital.getName() + " - a Threat army is on it";
+			ThreatIncConfig.logQuiet(play, head + g.why);
+			return;
+		}
+		if (free < size + guard) {
+			g.why = "hulls " + (int) free + " of " + (int) (size + guard) + " FP" + (guard > 0f ? " (" + (int) guard + " stay home)" : "");
+			ThreatIncConfig.logQuiet(play, head + g.why);
+			return;
+		}
+		g.sending = false;
+		g.hold = false;
+		g.holdSince = 0L;
+		launchDoctrine(g, faction, at, atType, sizes, fp, cruise, random);
+	}
+
+	/**
+	 * The faction's important world with a Threat army on it, or null: one with a shipyard (ThreatFactionStock.isYard -
+	 * Heavy Industry, Orbital Works), the navy's muster base, or the faction's largest colony. A small world's
+	 * invasion is its relief's business alone.
+	 */
+	protected static MarketAPI vitalInvaded(String fid, MarketAPI base) {
+		List<MarketAPI> invaded = ThreatGroundFronts.invadedWorlds(fid);
+		if (invaded.isEmpty()) return null;
+		MarketAPI capital = null;
+		for (MarketAPI m : ThreatReserves.marketsOf(fid)) {
+			if (capital == null || m.getSize() > capital.getSize()) capital = m;
+		}
+		for (MarketAPI m : invaded) {
+			if (m == base || m == capital) return m;
+			for (com.fs.starfarer.api.campaign.econ.Industry ind : m.getIndustries()) {
+				if (ThreatFactionStock.isYard(ind.getId())) return m;
+			}
+		}
+		return null;
+	}
+
+	/** How near the pooled stock stands to a mission, 0-1: the least of its marines, the passage's fuel and the cruise's supplies as shares of what a siege, a raid or a bombing takes - the nearest of the three. */
+	protected static float closeness(Candidate c) {
+		ThreatSuppression.Plan p = c.plan;
+		float supplies = c.suppliesWant > 0f ? c.haveSupplies / c.suppliesWant : 1f;
+		float prov = Math.min(supplies, c.passage > 0f ? c.haveFuel / c.passage : 1f);
+		float best = 0f;
+		if (p.landing != null && p.marinesNeed > 0f) best = Math.max(best, Math.min(prov, p.marines / p.marinesNeed));
+		if (p.raidMarines > 0f) best = Math.max(best, Math.min(prov, p.marines / p.raidMarines));
+		if (p.bombingNeed > 0f) best = Math.max(best, Math.min(supplies, c.haveFuel / (c.passage + p.bombingNeed)));
+		return Math.min(1f, best);
+	}
+
+	/** Siege over raid over bombing. */
+	protected static int rank(String type) {
+		return ThreatSuppression.SIEGE.equals(type) ? 3 : ThreatSuppression.RAID.equals(type) ? 2 : 1;
+	}
+
+	/** What the mission loads, ThreatReserves.COMMODITIES order: a siege's marines (the landing's and its parties'), a raid's parties x splitMarineReserve; the passage, the sat bombs the plan counts (a bombing: every world's) and navyLoadBombardDays over the landing world; the cruise's supplies. No armaments are shipped - the base's own go aboard. */
+	protected static float[] missionNeed(Candidate c, String type, float fp) {
+		boolean siege = ThreatSuppression.SIEGE.equals(type), raid = ThreatSuppression.RAID.equals(type);
+		float marines = siege ? c.plan.marinesNeed : raid ? Math.max(ThreatIncConfig.frontMinMarines(),
+				(float) Math.ceil(c.plan.raidMarines * Math.max(1f, ThreatIncConfig.splitMarineReserve()))) : 0f;
+		float bombs = ThreatSuppression.BOMBING.equals(type) ? Math.max(c.plan.bombingNeed, c.plan.bombFuel) : c.plan.bombFuel;
+		float slices = c.plan.landing != null ? ThreatGroundFronts.bombardFuelPerDay(c.plan.landing.market, fp)
+				* Math.max(0f, ThreatIncConfig.navyLoadBombardDays()) : 0f;
+		return new float[] { marines, 0f, c.passage + bombs + slices, c.suppliesWant };
+	}
+
+	/** Whether the faction's navy holds its faction's other spending now (musterSaving, judged daily): task forces, hunts, scouts, garrisons, outposts, depot and aid convoys wait. */
+	public static boolean holding(String factionId) {
+		if (factionId == null || !ThreatIncConfig.navySavesThenSends()) return false;
+		GrandFleet g = all().get(factionId);
+		return g != null && g.hold && ThreatPosture.today() - g.holdDay <= 3f;
+	}
+
+	/**
+	 * WHAT THE MISSION NEEDS, NOT ALL THE BASE HOLDS (the user, 2026-12-15, "Yes 1 and 2"): the fuel an NPC navy's
+	 * expedition loads - the passage, the sat bombs its plan counts (a bombing: one on every world), and
+	 * navyLoadBombardDays of tactical bombardment over the landing world - never more than the base holds, never
+	 * less than the passage. The rest stays for the next muster: with several expeditions at once the first took
+	 * every unit (hw357a: 21,011 loaded a launch against a passage of 8,594, 1.12M of 4.39M brought home months
+	 * later) and the next read "fuel 3,624 of 8,201". Knob under 0: all the base holds, as before.
+	 */
+	protected static float fuelLoad(Candidate c, String type, float fp) {
+		float days = ThreatIncConfig.navyLoadBombardDays();
+		if (days < 0f) return Math.max(c.passage, c.haveFuel);
+		float bombs = ThreatSuppression.BOMBING.equals(type) ? Math.max(c.plan.bombingNeed, c.plan.bombFuel) : c.plan.bombFuel;
+		float slices = c.plan.landing != null ? ThreatGroundFronts.bombardFuelPerDay(c.plan.landing.market, fp) * days : 0f;
+		return Math.max(c.passage, Math.min(c.haveFuel, c.passage + bombs + slices));
+	}
+
+	/** The expedition launches: a siege with every marine and armament pooled, a raid with its parties x splitMarineReserve, a bombing with none; the fuel its mission needs (fuelLoad), the cruise's hold. */
 	protected static void launchDoctrine(GrandFleet g, FactionAPI faction, Candidate c, String type, List<Integer> sizes,
 			float fp, float cruise, Random random) {
 		String fid = faction.getId();
@@ -529,7 +780,7 @@ public class ThreatGrandFleets {
 				(float) Math.ceil(c.plan.raidMarines * Math.max(1f, ThreatIncConfig.splitMarineReserve()))) : 0f;
 		float marines = wantMarines > 0f ? IncursionManager.siegeDraw(base, marinePool, Commodities.MARINES, wantMarines, "marines") : 0f;
 		float arms = siege && c.arms > 0f ? IncursionManager.siegeDraw(base, marinePool, Commodities.HAND_WEAPONS, c.arms, "armaments") : 0f;
-		float fuel = IncursionManager.siegeDraw(base, pool, Commodities.FUEL, Math.max(c.passage, c.haveFuel), "fuel");
+		float fuel = IncursionManager.siegeDraw(base, pool, Commodities.FUEL, fuelLoad(c, type, fp), "fuel");
 		float supplies = IncursionManager.siegeDraw(base, pool, Commodities.SUPPLIES, c.suppliesWant, "supplies");
 		ThreatConvoys.clearPlayStaging("grand:" + fid);
 		ThreatConvoys.clearCommitment(base);
@@ -551,6 +802,7 @@ public class ThreatGrandFleets {
 		Global.getSector().getIntelManager().addIntel(purge, true);
 		IncursionManager.getPurgeList().add(purge);
 		g.purge = purge;
+		live(g);
 		g.leg = 1;
 		g.destroyed = 0;
 		g.sailed = Global.getSector().getClock().getTimestamp();
@@ -786,6 +1038,7 @@ public class ThreatGrandFleets {
 		FactionAPI faction = purge.getFaction();
 		if (faction == null) return;
 		GrandFleet g = of(faction.getId());
+		if (g.outs != null) g.outs.remove(purge);
 		if (g.purge == purge) g.purge = null;
 		if (purge.isNavy()) {
 			// its fleets may still hold an orbit or be going on (ThreatOnward): the expedition's own sitrep says how it went
@@ -815,6 +1068,22 @@ public class ThreatGrandFleets {
 		if (factionId == null) return null;
 		GrandFleet g = all().get(factionId);
 		if (g == null) return null;
+		if (ThreatIncConfig.npcNavyDoctrine()) {
+			List<ThreatPurgeFGI> outs = new ArrayList<ThreatPurgeFGI>();
+			for (ThreatPurgeFGI p : live(g)) {
+				if (!p.isEnding() && !p.isAborted()) outs.add(p);
+			}
+			if (outs.size() > 1) {
+				float fp = 0f, marines = 0f;
+				for (ThreatPurgeFGI p : outs) {
+					fp += Math.max(0f, p.fightingFP());
+					marines += p.getMarinesAllotted();
+				}
+				return new String[] { "Expeditions: %s out, %s FP, %s marines aboard", String.valueOf(outs.size()),
+						Misc.getWithDGS(Math.round(fp)), Misc.getWithDGS(Math.round(marines)) };
+			}
+			if (outs.size() == 1) g.purge = outs.get(0);
+		}
 		if (out(g)) {
 			StarSystemAPI s = g.purge.getParams() != null && g.purge.getParams().raidParams != null
 					? g.purge.getParams().raidParams.where : null;

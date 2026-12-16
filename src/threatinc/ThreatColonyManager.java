@@ -2828,6 +2828,12 @@ public class ThreatColonyManager {
 	 */
 	public static float shipSupplyMult(MarketAPI market) {
 		if (market == null) return 1f;
+		// A HIVE WORLD READS 1 (2026-12-13, hw338b): nothing on a hive makes or asked for hulls since the
+		// military layer went (2026-10-26), so vanilla's figure read 1 - until every hive world took vanilla's
+		// Spaceport (2026-12-12), which asks size - 2 hulls nobody supplies. The figure fell to its 0.25 floor
+		// on every world of size 3 and up: no world passed isStableForExpansion before its size cap (8 hives
+		// until war day 1,615), anyNominalColony read the whole hive strained, escorts dropped two tiers
+		if (ThreatIncData.resolveColonyMarket(market.getId()) != null) return 1f;
 		return FleetFactoryV3.getShipDeficitFleetSizeMult(market);
 	}
 
@@ -3063,7 +3069,7 @@ public class ThreatColonyManager {
 		if (source != null) {
 			// a forge still retooled around its last wave builds no other
 			// (pickForgeSource checks it; this holds every caller to it)
-			if (!seedReady(source) || ThreatBudding.sealed(source)) return false;
+			if (!seedReady(source) || ThreatBudding.sealed(source) || ThreatBudding.holds(source)) return false;
 			structuresFP = seedFP();
 			float bill = seedWaveFP(source) + assaultFP;
 			// the way out comes from the hive's fuel (ThreatFuel); the wave stays.
@@ -4546,10 +4552,10 @@ public class ThreatColonyManager {
 		return out;
 	}
 
-	/** The colony's bank: what is staged at it plus its spare strata in fleet points (spareFP). */
+	/** The colony's bank: what is staged at it, less what its standing strike order holds (ThreatBudding.strikeHeld), plus its spare strata in fleet points (spareFP). */
 	public static float bankedFP(MarketAPI market) {
 		if (market == null) return 0f;
-		return staged(market.getId()) + spareFP(market);
+		return staged(market.getId()) - ThreatBudding.strikeHeld(market) + spareFP(market);
 	}
 
 	/** Takes fleet points out of the colony: the staged points first, then strata off the world, never below shiftFloorStrata. */
@@ -4565,13 +4571,23 @@ public class ThreatColonyManager {
 	 * floor: it may take a size with it (the user, round 7).
 	 */
 	public static void chargeFP(MarketAPI market, float fp, boolean keepSize) {
+		chargeFP(market, fp, keepSize, false);
+	}
+
+	/**
+	 * chargeFP; the staged points a standing strike order holds (ThreatBudding.strikeHeld) are left alone unless
+	 * {@code strikeToo} - the world's own defence (ThreatBudding.take). The strike's own draw needs no flag: the launch
+	 * clears the order first.
+	 */
+	public static void chargeFP(MarketAPI market, float fp, boolean keepSize, boolean strikeToo) {
 		if (market == null || fp <= 0f) return;
 		String id = market.getId();
 		float have = staged(id);
-		float fromStaged = Math.min(have, fp);
+		float fromStaged = Math.min(strikeToo ? have : Math.max(0f, have - ThreatBudding.strikeHeld(market)), fp);
 		if (fromStaged > 0f) {
 			if (have - fromStaged <= 0.01f) stagedFP().remove(id);
 			else stagedFP().put(id, have - fromStaged);
+			if (strikeToo) ThreatBudding.capStrikeHeld(market);
 		}
 		float rest = fp - fromStaged;
 		if (rest <= 0f) return;
@@ -4685,9 +4701,9 @@ public class ThreatColonyManager {
 		return Math.max(0f, fp - strikeEscrow());
 	}
 
-	/** What a world gives a strike: its strata above the floor less what the posture still wants built at it. */
+	/** What a world gives a strike: its strata above the floor less what the posture still wants built at it; nothing sealed, or with a siege seen bound for its system (ThreatBudding.holds). */
 	protected static float strikeGivable(MarketAPI m) {
-		if (ThreatBudding.sealed(m)) return 0f;
+		if (ThreatBudding.sealed(m) || ThreatBudding.holds(m)) return 0f;
 		return Math.max(0f, strikeSpareFP(m) - Math.max(0f, ThreatPosture.defenceShortFP(m)));
 	}
 
@@ -5145,8 +5161,7 @@ public class ThreatColonyManager {
 		for (ThreatRaiders.Raider r : ThreatRaiders.raidersFrom(id)) {
 			if (r.fleet != null && r.fleet.isAlive()) s += ThreatFrontlines.maintenancePerMonth(r.fleet);
 		}
-		for (CampaignFleetAPI curr : ThreatIncData.reinforcementFleets().values()) {
-			if (curr == null || !curr.isAlive()) continue;
+		for (CampaignFleetAPI curr : ThreatColonyManager.reinforcementsInFlight()) {
 			if (id.equals(curr.getMemoryWithoutUpdate().getString(REINFORCE_TARGET_KEY))) {
 				s += ThreatFrontlines.maintenancePerMonth(curr);
 			}
@@ -5188,6 +5203,10 @@ public class ThreatColonyManager {
 			if (curr == null || !curr.isAlive() || !seen.add(curr.getId())) continue;
 			tally(by, "reinforcement", curr.getFleetPoints(), ThreatFrontlines.maintenancePerMonth(curr));
 		}
+		for (CampaignFleetAPI curr : ThreatIncData.stowedReinforcements().values()) {
+			if (curr == null || !seen.add(curr.getId())) continue;
+			tally(by, "reinforcement (offline)", curr.getFleetPoints(), ThreatFrontlines.maintenancePerMonth(curr));
+		}
 		StringBuilder s = new StringBuilder("Away fleets:");
 		float fp = 0f, sup = 0f;
 		for (Map.Entry<String, float[]> e : by.entrySet()) {
@@ -5226,8 +5245,7 @@ public class ThreatColonyManager {
 		for (ThreatRaiders.Raider r : ThreatRaiders.raidersFrom(id)) {
 			if (r.fleet != null && r.fleet.isAlive()) fp += r.fleet.getFleetPoints();
 		}
-		for (CampaignFleetAPI curr : ThreatIncData.reinforcementFleets().values()) {
-			if (curr == null || !curr.isAlive()) continue;
+		for (CampaignFleetAPI curr : ThreatColonyManager.reinforcementsInFlight()) {
 			if (id.equals(curr.getMemoryWithoutUpdate().getString(REINFORCE_TARGET_KEY))) fp += curr.getFleetPoints();
 		}
 		return fp;
@@ -5519,8 +5537,7 @@ public class ThreatColonyManager {
 	/** Reinforcement swarms currently in transit toward this colony. */
 	public static int inboundReinforcements(String marketId) {
 		int count = 0;
-		for (CampaignFleetAPI fleet : ThreatIncData.reinforcementFleets().values()) {
-			if (fleet == null || !fleet.isAlive()) continue;
+		for (CampaignFleetAPI fleet : ThreatColonyManager.reinforcementsInFlight()) {
 			if (marketId.equals(fleet.getMemoryWithoutUpdate().getString(REINFORCE_TARGET_KEY))) {
 				count++;
 			}
@@ -6035,6 +6052,157 @@ public class ThreatColonyManager {
 		return true;
 	}
 
+	// ------------------------------------------------------------------
+	// reinforcements offline (the user, 2026-12-15)
+	// ------------------------------------------------------------------
+
+	/** Fleet memory of a reinforcement flying offline: the day it arrives, the day it left the map, and where in hyperspace it left it. */
+	public static final String OFFLINE_ETA_KEY = "$threatinc_offlineEta";
+	public static final String OFFLINE_DAY_KEY = "$threatinc_offlineDay";
+	public static final String OFFLINE_AT_KEY = "$threatinc_offlineAt";
+	/** What a system leg stands for in an offline flight's days: the way out to a jump point, or in from one. */
+	public static final float OFFLINE_LEG_UNITS = 6000f;
+
+	/**
+	 * Every reinforcement on its way: the live fleets of ThreatIncData.reinforcementFleets and those flying
+	 * offline (ThreatIncData.stowedReinforcements, {@link #takeOffline}). What counts them - a world's inbound
+	 * swarms, the hive's upkeep, the census - reads this; what needs a fleet ON THE MAP (the leash, a fight in
+	 * the system, the debug board) reads the live map.
+	 */
+	public static List<CampaignFleetAPI> reinforcementsInFlight() {
+		List<CampaignFleetAPI> out = new ArrayList<CampaignFleetAPI>();
+		for (CampaignFleetAPI f : ThreatIncData.reinforcementFleets().values()) {
+			if (f != null && f.isAlive()) out.add(f);
+		}
+		for (CampaignFleetAPI f : ThreatIncData.stowedReinforcements().values()) {
+			if (f != null) out.add(f);
+		}
+		return out;
+	}
+
+	/** Whether the reinforcement is flying offline: its fleet kept, in no location, until it arrives or the player comes near. */
+	public static boolean isOffline(CampaignFleetAPI fleet) {
+		return fleet != null && ThreatIncData.stowedReinforcements().containsKey(fleet.getId());
+	}
+
+	/** Whether the player is within reinforcementOfflineLY of this point of hyperspace (a fleet inside a system stands at the system's place in it). */
+	protected static boolean playerNear(Vector2f hyper) {
+		CampaignFleetAPI pf = Global.getSector().getPlayerFleet();
+		if (pf == null || hyper == null) return true;
+		return Misc.getDistanceLY(pf.getLocationInHyperspace(), hyper) <= ThreatIncConfig.reinforcementOfflineLY();
+	}
+
+	/**
+	 * REINFORCEMENTS FLY OFFLINE AWAY FROM THE PLAYER (the user, 2026-12-15: "the reinforcement fleets are all
+	 * online not offline"; knob reinforcementsOffline). A reinforcement was a live fleet the whole way, in
+	 * whatever system and stretch of hyperspace it crossed - hw365c had 141 of them out at once, half the swarm's
+	 * fleets away, where the game ran 43 days a minute against 225 before the war. One outside its target's
+	 * system with the player nowhere near (reinforcementOfflineLY) and no battle on is taken off the map: the
+	 * fleet itself is kept (its hulls and their damage, its memory), in no location, so the game moves nothing.
+	 * It arrives after the days its burn takes over the distance left ({@link #pollOffline}). Nothing meets it
+	 * meanwhile: no NPC patrol intercepts it, and it is no eye of the swarm's. True when it was taken off.
+	 */
+	protected static boolean takeOffline(CampaignFleetAPI fleet, SectorEntityToken planet,
+			com.fs.starfarer.api.campaign.rules.MemoryAPI mem) {
+		if (!ThreatIncConfig.reinforcementsOffline()) return false;
+		com.fs.starfarer.api.campaign.LocationAPI at = fleet.getContainingLocation();
+		if (at == null || at == planet.getContainingLocation()) return false;
+		if (fleet.getBattle() != null || mem.getBoolean(REINFORCE_ENGAGED_KEY)) return false;
+		Vector2f here = new Vector2f(fleet.getLocationInHyperspace());
+		if (playerNear(here)) return false;
+		float perDay = Math.max(200f, Misc.getSpeedForBurnLevel(fleet.getFleetData().getBurnLevel())
+				* Global.getSector().getClock().getSecondsPerDay());
+		float units = Misc.getDistance(here, planet.getLocationInHyperspace())
+				+ (at.isHyperspace() ? 1f : 2f) * OFFLINE_LEG_UNITS;
+		float today = ThreatPosture.today();
+		mem.set(OFFLINE_DAY_KEY, today);
+		mem.set(OFFLINE_ETA_KEY, today + units / perDay);
+		mem.set(OFFLINE_AT_KEY, here);
+		fleet.removeScriptsOfClass(FramePulse.class);
+		PULSES.remove(fleet.getId());
+		ThreatIncData.reinforcementFleets().remove(fleet.getId());
+		ThreatIncData.stowedReinforcements().put(fleet.getId(), fleet);
+		at.removeEntity(fleet);
+		return true;
+	}
+
+	/**
+	 * The reinforcements flying offline, each poll: one whose world is gone is disbanded as a live one is (its
+	 * hulls re-banked at the nearest hive); one the player has come near comes back onto the map in hyperspace
+	 * at the point of its way it has reached; one whose days are up comes back over its world - at the system's
+	 * nearest jump point when the player is in that system - and the poll that follows seats it.
+	 */
+	protected static void pollOffline() {
+		java.util.Map<String, CampaignFleetAPI> stowed = ThreatIncData.stowedReinforcements();
+		if (stowed.isEmpty()) return;
+		float today = ThreatPosture.today();
+		boolean on = ThreatIncConfig.reinforcementsOffline();
+		for (String id : new ArrayList<String>(stowed.keySet())) {
+			CampaignFleetAPI fleet = stowed.get(id);
+			if (fleet == null) {
+				stowed.remove(id);
+				continue;
+			}
+			com.fs.starfarer.api.campaign.rules.MemoryAPI mem = fleet.getMemoryWithoutUpdate();
+			String targetId = mem.getString(REINFORCE_TARGET_KEY);
+			MarketAPI target = targetId != null ? ThreatIncData.resolveColonyMarket(targetId) : null;
+			SectorEntityToken planet = target != null ? target.getPrimaryEntity() : null;
+			if (planet == null) {
+				stowed.remove(id);
+				float fp = fleet.getFleetPoints();
+				String to = creditHome(null, fp, null);
+				ThreatFeeding.lost(fleet, "its world gone");
+				ThreatIncConfig.log("Reinforcement disbanded offline, its colony gone: " + (int) fp + " FP "
+						+ (to != null ? "re-banked at " + to : "lost, no hive left"));
+				continue;
+			}
+			Vector2f to = planet.getLocationInHyperspace();
+			Object o = mem.get(OFFLINE_AT_KEY);
+			Vector2f from = o instanceof Vector2f ? (Vector2f) o : to;
+			float left = mem.getFloat(OFFLINE_DAY_KEY), eta = mem.getFloat(OFFLINE_ETA_KEY);
+			float frac = eta > left ? Math.max(0f, Math.min(1f, (today - left) / (eta - left))) : 1f;
+			if (frac < 1f) {
+				Vector2f pos = new Vector2f(from.x + (to.x - from.x) * frac, from.y + (to.y - from.y) * frac);
+				if (on && !playerNear(pos)) continue;
+				surface(fleet, Global.getSector().getHyperspace(), pos.x, pos.y, planet);
+				ThreatIncConfig.log("Reinforcement back on the map in hyperspace: " + (int) fleet.getFleetPoints() + " FP -> "
+						+ target.getName() + ", " + (int) (eta - today) + " d of its way left");
+				continue;
+			}
+			com.fs.starfarer.api.campaign.LocationAPI loc = planet.getContainingLocation();
+			SectorEntityToken at = planet;
+			CampaignFleetAPI pf = Global.getSector().getPlayerFleet();
+			if (pf != null && pf.getContainingLocation() == loc && loc instanceof StarSystemAPI) {
+				float best = Float.MAX_VALUE;
+				for (SectorEntityToken jp : ((StarSystemAPI) loc).getJumpPoints()) {
+					float dist = Misc.getDistance(jp, planet);
+					if (dist < best) { best = dist; at = jp; }
+				}
+			}
+			double angle = Math.random() * Math.PI * 2.0;
+			float r = at.getRadius() + 100f;
+			surface(fleet, loc, at.getLocation().x + (float) Math.cos(angle) * r, at.getLocation().y + (float) Math.sin(angle) * r, planet);
+		}
+	}
+
+	/** Puts a reinforcement that flew offline back on the map at the point, live and on its way to its world as it was sent. */
+	protected static void surface(CampaignFleetAPI fleet, com.fs.starfarer.api.campaign.LocationAPI loc, float x, float y, SectorEntityToken planet) {
+		com.fs.starfarer.api.campaign.rules.MemoryAPI mem = fleet.getMemoryWithoutUpdate();
+		ThreatIncData.stowedReinforcements().remove(fleet.getId());
+		mem.unset(OFFLINE_ETA_KEY);
+		mem.unset(OFFLINE_DAY_KEY);
+		mem.unset(OFFLINE_AT_KEY);
+		loc.addEntity(fleet);
+		if (fleet.getContainingLocation() != loc) fleet.setContainingLocation(loc);
+		fleet.setLocation(x, y);
+		ThreatIncData.reinforcementFleets().put(fleet.getId(), fleet);
+		pulse(fleet);
+		ThreatFleetComposer.beltGuard(fleet);
+		fleet.clearAssignments();
+		fleet.addAssignment(FleetAssignment.GO_TO_LOCATION, planet, 365f, "reinforcing the hive");
+		fleet.addAssignment(FleetAssignment.ORBIT_AGGRESSIVE, planet, 1000000f);
+	}
+
 	/**
 	 * Polls in-transit reinforcements: a swarm that reaches its target planet
 	 * joins that colony's garrison (flag, orbit and hunting reflexes restored);
@@ -6042,6 +6210,7 @@ public class ThreatColonyManager {
 	 * route simply drops off the books, reopening the deficit for the next poll.
 	 */
 	public static void checkReinforcementArrivals() {
+		pollOffline();
 		java.util.Map<String, CampaignFleetAPI> inTransit = ThreatIncData.reinforcementFleets();
 		for (String fleetId : new ArrayList<String>(inTransit.keySet())) {
 			CampaignFleetAPI fleet = inTransit.get(fleetId);
@@ -6091,6 +6260,7 @@ public class ThreatColonyManager {
 			}
 			boolean arrived = inSystem && Misc.getDistance(fleet, planet) <= GARRISON_LEASH_RADIUS;
 			if (!arrived) {
+				if (takeOffline(fleet, planet, mem)) continue;
 				overdue(fleet, target, planet, mem);
 				continue;
 			}
@@ -6699,6 +6869,7 @@ public class ThreatColonyManager {
 			if (curr != null && curr.isAlive()) curr.despawn();
 		}
 		ThreatIncData.reinforcementFleets().clear();
+		ThreatIncData.stowedReinforcements().clear();
 
 		ThreatIncData.decivTargets().clear();
 		ThreatIncData.pendingDecivChecks().clear();

@@ -93,6 +93,22 @@ public class ThreatFuel {
 		data().put(stockKey(commodityId), Math.max(0f, amount));
 	}
 
+	/**
+	 * THE ARRIVAL RESERVE (the user, 2026-12-13: "they could also just arrive with a reserve bank of
+	 * fuel. rather than starting with zero"): arrivalFuel banked once a war, when the home chain is
+	 * launched (IncursionManager). A home whose first four slots hold no fuel plant had a stock of 0
+	 * for good, and no wave is sent without fuel in the stock (ThreatColonyManager.hasOperationalFuel),
+	 * so it never claimed the world that would have taken the plant (hw338a: 4 hives for 3,878 days).
+	 */
+	public static void grantArrival() {
+		if (!enabled() || data().get("arrivalGranted") != null) return;
+		data().put("arrivalGranted", Boolean.TRUE);
+		float amount = Math.max(0f, ThreatIncConfig.arrivalFuel());
+		if (amount <= 0f) return;
+		setStock(Commodities.FUEL, stock(Commodities.FUEL) + amount);
+		ThreatIncConfig.log("Arrival reserve: " + (int) amount + " fuel banked with the home chain");
+	}
+
 	/** Market id -> the supplies reserved for the forge the planner waits to build there (reserve). */
 	public static final String KEY_RESERVED = "threatinc_hiveSuppliesReserved";
 

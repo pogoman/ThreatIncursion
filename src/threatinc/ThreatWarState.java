@@ -127,6 +127,7 @@ public class ThreatWarState {
 		// faction (pirates): raiders, not a navy
 		if (Factions.THREAT.equals(id) || faction.isNeutralFaction() || excluded(id)
 				|| wars().containsKey(id)) return null;
+		float late = lateMonths(id);
 		FactionWar war = new FactionWar();
 		war.factionId = id;
 		war.enteredTimestamp = Global.getSector().getClock().getTimestamp();
@@ -137,13 +138,41 @@ public class ThreatWarState {
 		// depots, seeded at the rate they will actually bank. The other way
 		// round an importer seeded nothing but militia (2026-09-24)
 		ThreatReserves.syncWarFooting(warFactionIds());
-		ThreatReserves.seed(id);
+		ThreatReserves.seed(id, late);
+		ThreatHulls.lateStart(id, late);
 		if (notify) ThreatNotice.titled("Mobilised for War").icon(faction)
 				.line("%s has mobilised for war against the Threat.", ThreatNotice.faction(faction))
 				.line("Its colonies now stock marines, armaments, fuel and supplies.")
 				.send();
 		ThreatIncConfig.log("War mode: " + id + " mobilised (" + why + ")");
 		return war;
+	}
+
+	/** Persistent: the day on the war clock (ThreatIncData.daysSinceStart) the first NPC faction mobilised - the war's opening. */
+	protected static final String KEY_WAR_OPENED = "threatinc_warOpenedDay";
+
+	/**
+	 * THE LATE WAR'S HEAD START (the user, 2026-12-15, after hw360a opened at day 1,707 against 167 hives where four
+	 * other games of the seed opened at 1,133-1,348: "if war starts late starting resources for human factions should
+	 * be scaled accordingly to give them boost"): the months the war opened after lateWarFromDay, times
+	 * lateWarBoostMult, lateWarMaxMonths at most. A mobilising faction's depots are seeded with that many months
+	 * of banking more (ThreatReserves.seed) and its navy with that many months of its yards' output
+	 * (ThreatHulls.lateStart). Counted from the WAR's opening - the first NPC faction to mobilise, recorded here -
+	 * not the faction's own day: one that joins years into a war that opened on time gets nothing. 0 for the
+	 * player (their stock is their own), and in a save whose war opened before this build.
+	 */
+	protected static float lateMonths(String factionId) {
+		float mult = ThreatIncConfig.lateWarBoostMult();
+		if (mult <= 0f || Factions.PLAYER.equals(factionId)) return 0f;
+		Map<String, Object> data = Global.getSector().getPersistentData();
+		Object opened = data.get(KEY_WAR_OPENED);
+		if (!(opened instanceof Float)) {
+			for (String other : wars().keySet()) if (!Factions.PLAYER.equals(other)) return 0f; // opened before this build
+			opened = Float.valueOf(ThreatIncData.daysSinceStart());
+			data.put(KEY_WAR_OPENED, opened);
+		}
+		float months = Math.max(0f, ((Float) opened - ThreatIncConfig.lateWarFromDay()) / 30f) * mult;
+		return Math.min(months, Math.max(0f, ThreatIncConfig.lateWarMaxMonths()));
 	}
 
 	/** A faction that takes no part in the war effort (warExcludedFactions - pirates by default). */

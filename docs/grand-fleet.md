@@ -367,3 +367,22 @@ done, so `readyToLand` says yes) and the PASS then refuses the landing on the be
 Diti: no landing - 1433 troops would not outlast a counter-attack of 10873 (need 18122)"), so the stay tried
 again the next day. FIXED (14:30, next jar): after `landStaying`, dry with no front of ours on the world ends it
 ("dry, landing refused") and the leg moves on.
+
+## 13. Several expeditions at once (the user, 2026-12-14; jar 16:09:18, not run in game)
+
+hw343: every navy had an expedition out 63-97% of the time, back to back, and stood at 56-150k FP with one
+3,000-FP expedition out - 2% of its hulls (`facts.md`, "WHY DO THE HUMAN NAVIES HOARD HULLS"). The doctrine's
+muster returned while the faction's one expedition was out.
+
+- `GrandFleet.outs` holds every expedition of the faction until it has ended (`live(g)`; `purge` is the last
+  launched, and all there is on an older save).
+- `musterDoctrine` musters the next one while others are out: a system one of them is bound for is skipped,
+  and the hulls it may take are `ThreatHulls.freeFP` less what the ones out fight with (`fightingFP` - an NPC
+  expedition is not on `ThreatAidCapacity`'s ledger, so `freeFP` alone never fell). An ending or aborted
+  expedition holds its hulls until it has ended but no longer bars its system or counts to the cap.
+- Each still waits for the passage's fuel and the cruise's supplies at its base; a launch draws all the
+  base's pooled fuel, so the stock paces them. Size is `musterFP` as before, 3,000 at most.
+- `threatinc_navyExpeditionsAtOnce`: 0 none but hulls and stock, 1 the old one at a time.
+- Hull-short is noted to the yards only with nothing out.
+
+To watch in the first run: how many a faction has out at once, and the fleet count near the player.

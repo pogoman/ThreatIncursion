@@ -115,6 +115,8 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 			ThreatColonyManager.enforceReinforcementLeash();
 			// and a garrison swarm's fight near its world pulls the rest of the garrison in
 			ThreatGarrisonMuster.advance();
+			// and the relief over an invaded world is weighed and fights as one
+			ThreatReliefMuster.advance();
 			// Support / Defend fleets and the swarm's stations keep to their orbit the same way
 			ThreatFleetOrders.enforceLeash();
 			ThreatSwarmDefend.enforceLeash();
@@ -775,6 +777,7 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 			// several bootstrap swarms from the Abyss, one per chain planet
 			if (ThreatIncData.isOGSystem(systemId)) {
 				ThreatColonyManager.launchOGChain(system, random);
+				ThreatFuel.grantArrival();
 				// always announced: this is the incursion's opening move, and
 				// the player must know SEVERAL swarms are coming - killing one
 				// does not stop the chain
@@ -1428,6 +1431,11 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 		if (faction == null || faction.isPlayerFaction()) return;
 		// an excluded faction (pirates) runs no military operations at all
 		if (ThreatWarState.excluded(faction.getId())) return;
+		// SAVING HOLDS THE REST (the user, 2026-12-15): no task force while the navy saves for its expedition
+		if (ThreatGrandFleets.holding(faction.getId())) {
+			ThreatIncConfig.logQuiet("held:" + faction.getId(), "Held: " + faction.getId() + " sends no task force - its navy is saving for an expedition");
+			return;
+		}
 		// no counter-attack on a hive no one has found: the scouts go first
 		if (!ThreatScouts.sectorKnows(hiveSystem.getId())) return;
 
@@ -5929,6 +5937,11 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 	 * prepaid trip). Float.MAX_VALUE: no cap.
 	 */
 	protected static float pricedFP = Float.MAX_VALUE;
+	/** A RICH SWARM SENDS MORE (the user, 2026-12-15): the multiplier on the staged margin while ThreatOffensive re-prices a campaign it can afford to send larger (ThreatOffensive.reprice); 1 outside. Not saved. */
+	protected static float needMult = 1f;
+	public static void setNeedMult(float mult) {
+		needMult = mult > 1f ? mult : 1f;
+	}
 
 	/** Caps the plan of the strike about to launch at the size its campaign priced (pricedFP); MAX_VALUE clears it. */
 	public static void setPricedFP(float fp) {
@@ -6109,7 +6122,9 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 		float def = !Float.isNaN(defGiven) ? defGiven : sizedDefence(target, memo);
 		if (def >= Float.MAX_VALUE) return null;
 		if (defOut != null) defOut[0] = def;
-		float need = def * ThreatIncConfig.strikeStagedMargin();
+		float need = def * ThreatIncConfig.strikeStagedMargin() * needMult;
+		// A RICH SWARM SENDS MORE (ThreatOffensive.pass): a prong launching at the size its campaign priced fills to that size
+		if (pricedFP < Float.MAX_VALUE && ThreatIncConfig.offensiveRichMonths() > 0f) need = Float.MAX_VALUE;
 		// SHIPS ARE THE SOLDIERS (2026-10-25): the landing comes out of the strike's hulls
 		// (ThreatStrikeFGI.embark), so the muster buys it on top of the orbit - the points left
 		// once the landing's hulls are broken up must still meet the need
@@ -7127,6 +7142,30 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 			Global.getSector().getPersistentData().put(KEY_PURGES, val);
 		}
 		return (List<Object>) val;
+	}
+
+	/**
+	 * ENDED EXPEDITIONS LEAVE THE SAVE (2026-12-14): the list was pruned only by countActivePurges, which nothing has
+	 * called since the council's concurrency cap went, so every siege expedition ever launched stayed in the save with
+	 * its action records (hw343b, war day 3,072: 147 ended of 155 launched, 2.2 MB) and every loop over the list walked
+	 * them. Once a day (ThreatGrandFleets.daily). A play's own expedition stays: ThreatPlays.purgeOf reads it after its end.
+	 */
+	public static void pruneEndedPurges() {
+		List<Object> list = getPurgeList();
+		int before = list.size();
+		for (java.util.Iterator<Object> it = list.iterator(); it.hasNext();) {
+			Object curr = it.next();
+			if (!(curr instanceof FleetGroupIntel)) {
+				it.remove();
+				continue;
+			}
+			if (!((FleetGroupIntel) curr).isEnded()) continue;
+			if (curr instanceof ThreatPurgeFGI && ((ThreatPurgeFGI) curr).getPlayId() != null) continue;
+			it.remove();
+		}
+		if (list.size() < before) {
+			ThreatIncConfig.logQuiet("purgeprune", "Expeditions: " + (before - list.size()) + " ended expedition(s) off the list, " + list.size() + " kept");
+		}
 	}
 
 	public static int countActivePurges() {
