@@ -3203,6 +3203,6 @@ day 3,814, 0 exceptions, settings restored, three profiler recordings (the mod o
   ("stops building" 0) and the Orbital Works upgrade back (0).
 - **The humans did worst of the four.** Structures eaten a landing 1.8 (1.7, 1.6), so the swarm's gain is its landings (184), not
   faster eating. Whether the lost free restore has a part in it one game cannot say.
-- **NEW BUG: a strike's guard is built whole whatever it lost** (`facts.md`, "WHY IS A STRIKE'S GUARD BIGGER"). Not fixed.
+- **NEW BUG: a strike's guard is built whole whatever it lost** (`facts.md`, "WHY IS A STRIKE'S GUARD BIGGER"). Fixed after this run (jar 16:30), not run.
 - Slow late: 23-49 days a minute from w3,000 (hw372c 47-69) with 189-299 swarm fleets away, the user at the machine. At 16:11
   the harness read 10 a minute, posted Shift, read 3 and toggled back. Not traced further.

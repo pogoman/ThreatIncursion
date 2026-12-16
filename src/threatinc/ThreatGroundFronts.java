@@ -4765,7 +4765,18 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 	 */
 	public static float applyFleetLosses(CampaignFleetAPI fleet, float fp, List<FleetMemberAPI> lost,
 			String bankKey) {
-		if (fleet == null || fp <= 0f || !fleet.isAlive()) return 0f;
+		if (fleet == null || !fleet.isAlive()) return 0f;
+		return removeShips(fleet, fp, lost, bankKey);
+	}
+
+	/**
+	 * {@link #applyFleetLosses} without the alive test, for a fleet built and not
+	 * yet placed: the engine calls a fleet alive only once a location lists it, so
+	 * the trim of a strike's guard (ThreatStrikeFGI.buildFirst) took nothing off
+	 * until 2026-12-16.
+	 */
+	public static float removeShips(CampaignFleetAPI fleet, float fp, List<FleetMemberAPI> lost, String bankKey) {
+		if (fleet == null || fp <= 0f) return 0f;
 		MemoryAPI mem = fleet.getMemoryWithoutUpdate();
 		float bank = mem.getFloat(bankKey) + fp;
 		List<FleetMemberAPI> members = smallestFirst(fleet);

@@ -1953,11 +1953,12 @@ public class ThreatStrikeFGI extends GenericRaidFGI {
 		// THE LOSSES SHOW (the user, Pelesius 2026-12-05: "did they lose anything of their fleet?" - a 350 FP
 		// strike lost 50 to the station, then left a 667 FP guard, the bank paying 219 to make the pack whole):
 		// what is built over the share comes off, smallest hulls first, so the fleet left over the world is
-		// what the strike has left of it. The pack's recipe ignores damage under 0.4 (specFor)
+		// what the strike has left of it. The pack's recipe ignores damage under 0.4 (specFor). removeShips,
+		// not applyFleetLosses: these fleets are in no location yet, and the engine calls that not alive
 		float over = (ledgerBuilt - before) - share;
 		for (CampaignFleetAPI f : built) {
 			if (over < 1f) break;
-			float cut = ThreatGroundFronts.applyFleetLosses(f, over, null, GUARD_TRIM_KEY);
+			float cut = ThreatGroundFronts.removeShips(f, over, null, GUARD_TRIM_KEY);
 			f.getMemoryWithoutUpdate().unset(GUARD_TRIM_KEY);
 			ledgerBuilt -= cut;
 			over -= cut;
