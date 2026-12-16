@@ -3182,3 +3182,27 @@ in 2,696 s (85 a minute), war day 3,808, 0 exceptions, settings restored, three 
 
 The rule fired twice in 18 offensives (x1.00, x1.11): the fund sat under its 6-month reserve. The gap between the two games is
 not the rule's; it is what one game is worth on this seed. Detail and the read of the user's save: `facts.md`, 2026-12-15 21:15.
+
+## s117 - 2026-12-16 15:27-16:23: the rich rule off, a landing that ends releases its claims, one game (hw373c, seed c from day 0, jar 15:24)
+
+Launched on the user's "Yes, run it". HEAD 0ebd5abd (origin/main a516b20f, fetched 15:27). 3,811 days in 3,084 s (74 a minute), war
+day 3,814, 0 exceptions, settings restored, three profiler recordings (the mod on the stack 21% / 29% / 30%).
+
+| at w3,806 | hw364c | hw371c | hw372c (rich rule on) | hw373c |
+|---|---|---|---|---|
+| hives, strata | 285, 2.00M | 202, 1.04M | 249, 1.44M | 282, 1.11M |
+| swarm fleets / navies | 225k / 159k | 97k / 180k | 271k / 165k | 172k / 111k |
+| strikes, landings | 59, 106 | 45, 61 | 63, 122 | 91, 184 |
+| worlds occupied, structures eaten (yards) | 37, 116 (3) | 14, 78 (6) | 31, 149 (3) | 63, 246 (11) |
+| expeditions, hives eradicated | 259, 72 | 207, 46 | 181, 48 | 133, 34 |
+| destroyed by relief | 32 of 73 | 14 of 46 | 28 of 92 | 46 of 136 |
+| strike over expected defence | 3.19 x | 3.24 x | 4.50 x | 3.31 x |
+| industries sent to rebuild | - | 9 | 14 | 75 |
+
+- **The claim release works** and **the rich rule's side effect is gone** (the ratio row). Not exercised: a claimed first build
+  ("stops building" 0) and the Orbital Works upgrade back (0).
+- **The humans did worst of the four.** Structures eaten a landing 1.8 (1.7, 1.6), so the swarm's gain is its landings (184), not
+  faster eating. Whether the lost free restore has a part in it one game cannot say.
+- **NEW BUG: a strike's guard is built whole whatever it lost** (`facts.md`, "WHY IS A STRIKE'S GUARD BIGGER"). Not fixed.
+- Slow late: 23-49 days a minute from w3,000 (hw372c 47-69) with 189-299 swarm fleets away, the user at the machine. At 16:11
+  the harness read 10 a minute, posted Shift, read 3 and toggled back. Not traced further.
