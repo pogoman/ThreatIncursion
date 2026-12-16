@@ -137,7 +137,9 @@
 	# A RICH SWARM SENDS MORE (2026-12-15): while the strike fund holds more than offensiveRichMonths of its income, a
 	# campaign's strikes are scaled up together, to offensiveRichMaxScale x at most, until it spends the fund above that
 	# reserve; only a size the fuel in stock and the supplies away pay today. offensiveRichMonths 0 = off.
-	"threatinc_offensiveRichMonths": 6,
+	# OFF 2026-12-16 (the user): above 0 it ALSO fills every prong to its priced size at launch, rich or not (hw372c: the
+	# median strike 14,407 FP against hw371c's 5,660, the largest 140,301 against 45,820). Was 6
+	"threatinc_offensiveRichMonths": 0,
 	"threatinc_offensiveRichMaxScale": 3,
 	# ...and takes the spare Defense Swarms of the hive's systems first (those
 	# within GatherLY of the staging system; 0 = all), the banks building only

@@ -364,7 +364,7 @@ the spare strata `strikeFund` is read from. It sails the day the points are stag
 `threatinc_prongStagingDays` (60; 0 restores the old drop). One prong a staging colony is asked a day - the
 order holds one bill - and a second prong at the same staging waits behind the first.
 
-## A rich swarm sends more (2026-12-15; jar 21:22:31, not run in game)
+## A rich swarm sends more (2026-12-15; jar 21:22:31, run once in hw372c; OFF since 2026-12-16, `offensiveRichMonths` 0)
 
 A strike is sized to the defence it expects (`ThreatOffensive.price` -> `IncursionManager.stagedPlan`, `strikeStagedMargin`), never to
 what the fund holds. After the swarm stopped counting one navy at every world it was seen at (`ThreatSwarmIntel.knownNavyFP`), the
