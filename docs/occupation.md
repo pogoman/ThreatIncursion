@@ -425,6 +425,11 @@ x0 on a claimed industry's outputs sits on supply entries vanilla no longer list
 claim ends (`releaseClaim`) and where the front goes (`ThreatGroundFronts.syncSiegeState`) - before that a landing
 bombarded out from orbit left what it had claimed making nothing until the next save.
 
+**A landing that ends releases everything** (2026-12-16, jar 15:24, not run; the user, Herzog): bombarded out, ground down,
+spent or overrun, the front leaves through `ThreatGroundFronts.remove`, which calls `ThreatOccupation.releaseAll` first -
+every claim left rebuilds from its eaten share, as on a district retaken. Before, the clocks went with the front and a
+half-eaten industry stood whole at once. The colony's own end (`colonyGroundVictory`, `colonyRazed`) releases nothing.
+
 **The restore** (`ThreatCoreBuild.restoreStep`) - and since 2026-12-15 08:47 the ONLY thing an NPC faction's core
 pass builds: REBUILD ONLY is the rule (`threatinc_humansRebuildOnly` true, the user: "i wanted rebuild only to stay
 on") - is YARD, MILITARY, REST, AND FREE (the user, 2026-12-15 07:00; run with building on in hw360, not yet

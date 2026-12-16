@@ -755,6 +755,17 @@ public class ThreatOccupation {
 		ThreatGroundFronts.reapply(front.marketId);
 	}
 
+	/**
+	 * The landing is gone while the world stands - bombarded out, ground down, spent, withdrawn: every claim left is
+	 * released, each rebuilt from its eaten share as a district retaken does ({@link #releaseClaim}). Before 2026-12-16
+	 * the clocks went with the front and a half-eaten industry stood whole again at once (the user, Herzog). Called
+	 * before the front comes off the map ({@link ThreatGroundFronts#remove}).
+	 */
+	protected static void releaseAll(GroundFront front, MarketAPI market) {
+		if (!occupies(front, market) || front.claims == null) return;
+		for (String id : new ArrayList<String>(front.claims)) releaseClaim(front, market, id);
+	}
+
 	/** The claim is released: off the list, rebuilt from its eaten share (log only, no notice); the reapply is the caller's. */
 	protected static void releaseClaim(GroundFront front, MarketAPI market, String id) {
 		List<String> claims = claims(front);

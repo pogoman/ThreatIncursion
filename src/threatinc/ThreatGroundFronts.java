@@ -718,7 +718,7 @@ public class ThreatGroundFronts {
 
 	/** Removes the front; returns [marines, armaments] recovered. */
 	public static int[] withdraw(String marketId) {
-		GroundFront front = fronts().remove(marketId);
+		GroundFront front = remove(marketId);
 		if (front == null) return new int[] {0, 0};
 		reapply(marketId);
 		return new int[] {Math.round(front.marines), (int) Math.floor(front.armaments)};
@@ -726,8 +726,19 @@ public class ThreatGroundFronts {
 
 	/** Total loss - a front shelled to nothing by its own side's danger close. */
 	public static void destroy(String marketId) {
-		fronts().remove(marketId);
+		remove(marketId);
 		reapply(marketId);
+	}
+
+	/**
+	 * Takes the front off a world that goes on standing, releasing first whatever a landing had claimed
+	 * ({@link ThreatOccupation#releaseAll}); the reapply is the caller's. Every end of a landing but the
+	 * colony's own goes through here. Returns the front, null with none.
+	 */
+	protected static GroundFront remove(String marketId) {
+		GroundFront front = getFront(marketId);
+		if (front != null) ThreatOccupation.releaseAll(front, resolveMarket(marketId));
+		return fronts().remove(marketId);
 	}
 
 	/** Strata effects live in industry apply(); recompute after they change. */
@@ -2332,7 +2343,7 @@ public class ThreatGroundFronts {
 				announceCollapse(front, market);
 			}
 			ThreatIncConfig.log("Front collapsed at " + market.getName());
-			fronts().remove(front.marketId);
+			remove(front.marketId);
 			reapply(front.marketId);
 			return;
 		}
@@ -2426,7 +2437,7 @@ public class ThreatGroundFronts {
 						.send();
 				ThreatIncConfig.log("Threat front at " + market.getName()
 						+ " collapsed: dry and below grind strength");
-				fronts().remove(front.marketId);
+				remove(front.marketId);
 				reapply(front.marketId);
 				return;
 			}
@@ -2611,7 +2622,7 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 				.send();
 		ThreatIncConfig.log("The line at " + market.getName() + ": the beachhead is overrun ("
 				+ (int) pressure + " against " + (int) defense + ")");
-		fronts().remove(front.marketId);
+		remove(front.marketId);
 		reapply(front.marketId);
 	}
 
@@ -2964,7 +2975,7 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 				.line("The surface is clear.")
 				.send();
 		ThreatIncConfig.log("Front at " + market.getName() + " (threat) destroyed by " + by);
-		fronts().remove(front.marketId);
+		remove(front.marketId);
 		reapply(front.marketId);
 		return true;
 	}
