@@ -1,11 +1,11 @@
 [center][size=20pt][b]The Abyssal War[/b][/size]
-[i]v0.9.5 - recovered hulls - for Starsector 0.98.5a-RC9[/i][/center]
+[i]v0.10.0 - supply lines - for Starsector 0.98.5a-RC9[/i][/center]
 
 [hr]
 
 [size=14pt][b]Download[/b][/size]
 
-[url=https://github.com/pogoman/ThreatIncursion/releases/download/v0.9.5/AbyssalWar-0.9.5.zip]AbyssalWar-0.9.5.zip[/url]
+[url=https://github.com/pogoman/ThreatIncursion/releases/download/v0.10.0/AbyssalWar-0.10.0.zip]AbyssalWar-0.10.0.zip[/url]
 
 Extract into your Starsector mods/ folder and enable it in the launcher. It extracts to mods/ThreatIncursion - overwrite your existing folder rather than keeping both. Saves from 0.8 and 0.9 carry on; removing the mod mid-war breaks the save.
 
@@ -23,7 +23,7 @@ Extract into your Starsector mods/ folder and enable it in the launcher. It extr
 [list]
 [li]At game start a hidden fringe system is seeded with several Threat colonies ("hives"). Nobody knows[/li]
 [li]They grow, spread to neighbouring systems and scout the core. When they can afford a strike that beats what they saw, they attack[/li]
-[li]A faction whose world is struck mobilises: war economy, patrols, scouts, one big attack fleet. Factions find hives only by flying into their systems[/li]
+[li]A faction whose world is struck mobilises: war economy, patrols, scouts, expeditions. Factions find hives only by flying into their systems[/li]
 [li]You find hives the same way: fly into the system, or own a colony next door. Found hives appear on the board; the map hides the rest[/li]
 [li]Once you have colonies, press Mobilise on the board. Your colonies bank hulls, marines, heavy armaments, fuel and supplies, and you spend them on orders[/li]
 [li]A hive dies when its strata (below) reach zero: bomb it from orbit, land marines, or cut off what feeds it. Kill every hive and the war ends[/li]
@@ -37,7 +37,7 @@ Extract into your Starsector mods/ folder and enable it in the launcher. It extr
 [li][b]Strata is also its fleets.[/b] A hive has no standing garrison. When attacked, or to strike, it turns strata into ships ("budding"); when the ships come home it turns them back into strata ("absorbing"). A hive that buds a defence fleet has that much less on the ground[/li]
 [li][b]Reclaimed hulls.[/b] The swarm now captures ships and modifies them with threat weaponry and fragments. Each hive world keeps a count of the hulls it has taken; a fleet budded there includes those hulls, with Threat weapons, beside its own ships. A wreck also adds strata to the world[/li]
 [li][b]The Fabrication Core[/b] is the industry that makes strata. It needs metals and fuel, more of each the bigger the colony. Both met in full: the hive grows a size at a time. Short: it holds. Starved: it loses strata daily and shrinks a size at a time until it is gone[/li]
-[li]Hives import from each other like any market. [b]Blockade[/b] a hive (hold its orbit with warships) and it imports nothing; only its own mines, refineries and fuel plants still feed its Core. Saturation bombardment disrupts those for a year[/li]
+[li]Hives import from each other like any market. [b]Blockade[/b] a hive (hold its orbit with warships) and its accessibility falls by up to 60%; disrupt its port and it loses another 50%. Either one also stops it raising fleets or taking them in. Its own mines, refineries and fuel plants still feed its Core; a saturation bombardment puts those and the port out for a year[/li]
 [li]A hive's accessibility is how much strata stands nearby ("swarm density"). Dense systems grow; an isolated hive starves[/li]
 [li]Hives move strata between systems: back-line worlds bud fleets that fly to the front and are absorbed there. A world under attack pulls strata in. The hive's best mine, refinery and fuel plant never give strata away below their own size[/li]
 [li]A strike is strata too. The hive stages strata at its front worlds, grows them toward size 8, then buds the mass as one strike sized to beat the defence its scouts saw[/li]
@@ -55,15 +55,15 @@ Extract into your Starsector mods/ folder and enable it in the launcher. It extr
 [i]A hive's Core fed in full: metals 3 of 3, fuel 1 of 1, 600 strata a month, the next size in 36 days.[/i][/center]
 
 [center][img width=900]https://raw.githubusercontent.com/pogoman/ThreatIncursion/main/forum/hive-blockaded.png[/img]
-[i]The same hive blockaded: nothing docks, the Core gets nothing, it loses a size in 24 days.[/i][/center]
+[i]The same hive cut off: the Core gets nothing, it loses a size in 24 days.[/i][/center]
 
 [size=14pt][b]Killing a hive[/b][/size]
 [list]
 [li]Find it: fly into the system. The Threat tab lists every found system nearest first, with what your last scout saw there and how old that is. Scout sends a scout from the board; Map shows the system[/li]
-[li]Starve it: blockade the orbit, saturation-bomb its mine, refinery or fuel plant, or kill the hive those imports come from. A seed hive dies on blockade alone[/li]
+[li]Starve it: blockade the orbit, saturation-bomb its port, mine, refinery or fuel plant, or kill the hive those imports come from[/li]
 [li]Bomb it: tactical bombardment from the dock razes strata for fuel. The hive buds ships from its strata to stop you; beat them first[/li]
 [li]Invade it: Ground operations at the dock lands all or half your marines with heavy armaments. The front fights the strata standing and keeps fighting after you leave; Push or Hold it from the board, Reinforce it, Recall evacuates it[/li]
-[li]Or do it all from the board: Attack on a system's row raises a fleet at your chosen colony, sized by the Fleet lever against the swarms seen there, carrying fuel and marines by the levers, and holds the system for the Days lever. It blockades, bombs while it has fuel, lands its marines on arrival and comes home when both are spent[/li]
+[li]Or do it all from the board: Attack on a system's row raises a fleet at your chosen colony, sized by the Fleet lever against the swarms seen there, with Marines, Fuel and Days levers beside it. What it carries makes it a Bombing, Raid or Siege expedition. It bombs or raids every world in the system, lands its marines once the rest are out of the fight, goes on to the next world if it can, and comes home when it is spent[/li]
 [li]Its size on the board is what your last scout saw. Nothing about a hive is live[/li]
 [/list]
 
@@ -108,10 +108,10 @@ Extract into your Starsector mods/ folder and enable it in the launcher. It extr
 
 [size=14pt][b]The sector[/b][/size]
 [list]
-[li]A faction mobilises when one of its worlds is struck, never before. Its colonies bank the same reserves yours do[/li]
-[li]It attacks with one grand fleet: half its navy and every marine and fuel unit its bases can spare, to the nearest hive it outweighs. It bombs and lands until the hive is gone, moves to the next it can reach, and comes home when its holds run dry[/li]
+[li]A faction mobilises when one of its worlds is struck or a strike comes close to one of its fleets. Its colonies bank the same reserves yours do[/li]
+[li]It attacks with expeditions like yours - a siege when it has the marines, a raid or a bombing run when it does not - whenever it has the hulls and fuel for one, each at a different hive system[/li]
 [li]Factions aid each other through the same asks and offers you see, their own colonies first[/li]
-[li]Every strike, grand fleet, convoy and scout is a real fleet you can meet, intercept or fight beside[/li]
+[li]Every strike, expedition, convoy and scout is a real fleet you can meet, intercept or fight beside[/li]
 [li]Kill every hive and every faction stands down[/li]
 [/list]
 
@@ -127,7 +127,7 @@ Extract into your Starsector mods/ folder and enable it in the launcher. It extr
 [list]
 [li]Default: a hive seeded on the fringe at game start, striking once it can pay[/li]
 [li]Chill: wake it after the Abyssal questline, or when your colony reaches size 6[/li]
-[li]Instant War: a mature sector-wide war on a fresh save in one toggle[/li]
+[li]Instant War: a mature sector-wide war on a fresh save. Set [tt]threatinc_debugInstantWar[/tt] to true in [tt]data/config/settings.json[/tt], start a new game, then set it back to false[/li]
 [/list]
 
 The settings menu (LunaLib, Shift+F2) holds the knobs that matter; the rest live in [tt]data/config/settings.json[/tt].
@@ -135,6 +135,79 @@ The settings menu (LunaLib, Shift+F2) holds the knobs that matter; the rest live
 [hr]
 
 [size=14pt][b]Changelog[/b][/size]
+
+[b]0.10.0 - supply lines[/b]
+[spoiler]
+Hives live on their supply lines now: a blockade or a broken port cuts them, and your fleets and the factions' bomb, raid and land on whole systems. Saves from 0.9 carry on.
+
+[b]Hive supply lines[/b]
+[list]
+[li]Every hive world has a Spaceport again. Disrupted, it loses its +50% accessibility. A blockade takes up to -60%, as in vanilla. A hive's imports and exports follow its accessibility, and the figure on the tooltip is the one the game ships on[/li]
+[li]A hive whose port is down, or whose orbit is fully blockaded, raises no fleets and takes none in[/li]
+[li]A saturation bombardment puts the port out with the rest of the world's industry for a year. A ground raid can disrupt it too[/li]
+[li]Swarm density is measured against the hive's other worlds, so a thin or cut-off region starves and a dense one grows[/li]
+[li]The Fabrication Core feels vanilla's temporary shortages, a raid's included[/li]
+[/list]
+
+[b]Attacking a hive system[/b]
+[list]
+[li]An expedition is named for what it carries: Bombing, Raid or Siege. The Attack prompt says which, and what it will suppress[/li]
+[li]It divides in the target system: a task group to each world, the main force to the one it will land on. Groups drop saturation bombs while the fuel lasts and raid where it does not, the port first. The marines land once the other worlds are out of the fight[/li]
+[li]An expedition that takes a world goes on to the next in the system if it can[/li]
+[li]Attack has its own Marines and Fuel levers on the Threat tab. Armaments follow the marines, supplies follow the Days lever[/li]
+[li]A hive system raises its defence when it sees a siege on the way, or when a fleet enters, not only once its world is under fire[/li]
+[li]The expedition's intel keeps a dated log: bombs, raids, landings, battles, losses[/li]
+[li]Marines lost on a hive world are down by a third[/li]
+[/list]
+
+[b]Defending your worlds[/b]
+[list]
+[li]Any fleet under orders over an invaded world bombards the landing while the Threat does not hold the space, your Deploy included. You can do it yourself from the world's military options[/li]
+[li]A landing losing 5% of its troops a day or more goes to ground: it takes a tenth of the losses, but does not push, hold or eat, and your marines can push it off[/li]
+[li]The swarm eats ground defences first, then other military structures, then shipyards. It no longer eats orbital stations[/li]
+[li]An eaten industry's AI core, special item and improvement come back when you rebuild it[/li]
+[li]When a landing ends, the industries it was eating rebuild from what was left of them[/li]
+[li]A long siege costs a world 1 stability every 90 days[/li]
+[li]The swarm does not land on a world with nothing left to eat[/li]
+[/list]
+
+[b]The factions[/b]
+[list]
+[li]The grand fleet is gone. A faction sends an expedition whenever it has the hulls, marines and fuel for one, several at a time, each at a different system[/li]
+[li]A faction also mobilises when a Threat strike comes close to one of its fleets[/li]
+[li]Factions no longer build new industries in the war. They rebuild what the swarm ate, shipyards first, at no cost but time. A war that opens late gives them a head start[/li]
+[li]Factions save fuel and supplies at the base that will launch, and larger colonies bank more[/li]
+[li]Relief fleets over one world fight together instead of each running from the swarm alone[/li]
+[li]A call for a fleet is answered from any base in reach that can supply it, not only the nearest[/li]
+[li]Marines count for far more standing in aid, sent or received[/li]
+[li]Your navy at home no longer costs supplies[/li]
+[/list]
+
+[b]The swarm[/b]
+[list]
+[li]The swarm saves up more before its first strike, and builds its fuel plants before the war instead of in it[/li]
+[li]Strikes wait for all their fleets, fly home when done, and no longer leave more ships behind than survived the fight[/li]
+[li]To settle a system with a Remnant Nexus the swarm must beat the Nexus with a real fleet. A Nexus you destroy leaves a Gate Control Fragment, which repairs one dormant Gate[/li]
+[li]In battle, fabricators deploy last[/li]
+[li]Converted hulls are recoloured, with the swarm's fragment plating over them[/li]
+[/list]
+
+[b]War board[/b]
+[list]
+[li]The Threat tab has Priority and Suppressed columns: how much a system matters to the hive's network, and how much of it is out of the fight. Hovering a row lists each world's structures as last seen. The Notes column is gone[/li]
+[li]On other factions' worlds you are told when the swarm lands, when its landing is destroyed and when it lifts off, nothing in between. Notices stay in the intel tab for 90 days[/li]
+[li]The settings menu is shorter: 52 player settings. The testing switches are out of it and still in data/config/settings.json[/li]
+[/list]
+
+[b]Fixes[/b]
+[list]
+[li]A fleet over one world no longer counts as blockading the world or moon beside it[/li]
+[li]Fleets sent on to another world no longer go dark and crawl there[/li]
+[li]A hive bombarded to nothing is destroyed, not left with a few strata[/li]
+[li]Finished strikes, sieges and task forces are cleared from the save[/li]
+[li]While the swarm locks a dock the comm directory stays open, and repairs are locked[/li]
+[/list]
+[/spoiler]
 
 [b]0.9.5 - recovered hulls[/b]
 [spoiler]

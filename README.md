@@ -1,6 +1,6 @@
 # The Abyssal War
 
-A standalone sector-doom mod for Starsector 0.98a. The Threat - the abyssal
+A standalone sector-doom mod for Starsector 0.98.5a. The Threat - the abyssal
 fabricator swarm from the vanilla endgame - colonises the fringe, grows, and
 invades the core worlds. Its colonies are real markets; you beat it by
 starving, bombing and invading them, not by killing fleets.
@@ -11,7 +11,7 @@ starving, bombing and invading them, not by killing fleets.
   colonies ("hives"). They grow, spread and scout the core, and strike once
   they can afford to beat the defence they saw.
 - A faction whose world is struck mobilises: war economy, patrols, scouts,
-  one grand fleet. Factions, and you, find hives only by flying into their
+  expeditions against the hives. Factions, and you, find hives only by flying into their
   systems.
 - Press Mobilise on the war board (intel screen "The Abyssal War") and your
   colonies bank hulls, marines, heavy armaments, fuel and supplies, which
@@ -35,9 +35,9 @@ starving, bombing and invading them, not by killing fleets.
   ships. A wreck also adds strata to the world.
 - **The Fabrication Core** makes strata from metals and fuel, more of each
   the bigger the colony. Both met: it grows a size at a time. Short: it
-  holds. Starved: it shrinks until it dies. Blockade a hive and it imports
-  nothing; only its own mines, refineries and fuel plants still feed it, and
-  saturation bombardment disrupts those. Accessibility is swarm density, so
+  holds. Starved: it shrinks. Blockade a hive or disrupt its port and its
+  imports are cut and it can raise no fleets; its own mines, refineries and
+  fuel plants still feed it, and saturation bombardment disrupts those. Accessibility is swarm density, so
   an isolated hive starves.
 - **Strata move.** Quiet worlds bud fleets that the front absorbs; a world
   under attack pulls strata in; the hive stages strata at its front worlds
@@ -60,8 +60,8 @@ starving, bombing and invading them, not by killing fleets.
   every front.
 - Kill a hive from the dock (tactical bombardment razes strata; Ground
   operations lands marines) or from the board (Attack raises a fleet at your
-  chosen colony, sized by levers, and blockades, bombs and lands for its
-  term).
+  chosen colony, sized by levers, that bombs, raids and lands on the whole
+  system).
 - Every order is None / Med / Max of what the sending colony can spare.
   Every fleet and convoy pays its passage and burns its hold. Nothing of
   yours moves unless you order it, and no order of yours is refused.
@@ -77,7 +77,7 @@ breaks the save.
 
 ## Requirements
 
-- Starsector 0.98a-RC8
+- Starsector 0.98.5a-RC9
 - Vanilla-only; LunaLib optional (in-game menu of the knobs that matter;
   the rest live in `data/config/settings.json`)
 - Nexerelin compatible
