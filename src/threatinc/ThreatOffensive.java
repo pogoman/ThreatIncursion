@@ -568,6 +568,7 @@ public class ThreatOffensive {
 			// the fuel it waits on is demand on the stock: the planner builds the plants (ThreatFuel.heldShort)
 			if (fuelStock < fuel && ThreatIncConfig.strikeWaitBooksFuel()) ThreatFuel.heldShort("the offensive", fuel);
 			setSaving(campaign);
+			Global.getSector().getPersistentData().put(KEY_SAVING_FUEL, fuel);
 			note("Offensive: saving for " + campaign.size() + " of " + prongs.size() + " target(s) " + where
 					+ ", " + (int) cost + " FP from the fund with " + (int) spare + " FP of spare swarms, " + (int) fuel + " fuel and " + (int) supplies + " supplies (" + (!sustained ? "not yet kept, " : "") + (int) suppliesStock + " free, +" + (int) suppliesFlow + "/mo spare); fund " + (int) fund + " FP (+" + (int) perMonth
 					+ "/mo), fuel " + (int) fuelStock + " (+" + (int) ThreatFuel.perMonth() + "/mo), launch in "
@@ -1029,6 +1030,7 @@ public class ThreatOffensive {
 
 	/** Records the campaign's stagings and their bills ("stagingId|costFP", one a staging) while it is saved for or budding. */
 	protected static void setSaving(List<Prong> campaign) {
+		Global.getSector().getPersistentData().remove(KEY_SAVING_FUEL);
 		Map<String, Float> bills = new HashMap<String, Float>();
 		for (Prong p : campaign) {
 			if (p.staging == null) continue;
@@ -1042,6 +1044,15 @@ public class ThreatOffensive {
 
 	protected static void clearSaving() {
 		Global.getSector().getPersistentData().remove(KEY_SAVING);
+		Global.getSector().getPersistentData().remove(KEY_SAVING_FUEL);
+	}
+
+	protected static final String KEY_SAVING_FUEL = "threatinc_offensiveSavingFuel";
+
+	/** Fuel the campaign being saved for needs for its trips; 0 with none saved for. A front haul leaves it in the stock (ThreatBudding.shift). */
+	public static float savingFuel() {
+		Object v = Global.getSector().getPersistentData().get(KEY_SAVING_FUEL);
+		return v instanceof Float ? (Float) v : 0f;
 	}
 
 	/** The staging colony's market id -> fleet points of the campaign's bill it stages, while the offensive saves for one; empty else. */

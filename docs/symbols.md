@@ -36,7 +36,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `HiveVitalityCondition.unapply(String id)` :54
 - `HiveVitalityCondition.createTooltipAfterDescription(TooltipMakerAPI tooltip, boolean expanded)` :65
 
-## IncursionManager (7238 lines)
+## IncursionManager (7261 lines)
 - `IncursionManager.isDone()` :84 - Set once the bootstrap heal has run this session (transient:
 - `IncursionManager.runWhilePaused()` :88
 - `IncursionManager.advance(float amount)` :95 - The live manager (transient, re-created each load), for static callers such as retaliation.
@@ -308,10 +308,12 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `IncursionManager.firstTargetId(GenericRaidFGI purge)` :7130
 - `IncursionManager.getPurgeList()` :7138
 - `IncursionManager.pruneEndedPurges()` :7153 - ENDED EXPEDITIONS LEAVE THE SAVE (2026-12-14):
-- `IncursionManager.countActivePurges()` :7171
-- `IncursionManager.countActiveFGIs(List<Object> list)` :7175
-- `IncursionManager.getSystem(String systemId)` :7198
-- `IncursionManager.syncSystemMarkers()` :7209 - Keeps one map-visible intel marker per infested system:
+- `IncursionManager.pruneEndedOperations()` :7176 - ENDED STRIKES AND TASK FORCES LEAVE THE SAVE (2026-12-16):
+- `IncursionManager.pruneEnded(List<Object> list, String what, String logKey)` :7182 - Drops every ended intel from a list of the save's.
+- `IncursionManager.countActivePurges()` :7194
+- `IncursionManager.countActiveFGIs(List<Object> list)` :7198
+- `IncursionManager.getSystem(String systemId)` :7221
+- `IncursionManager.syncSystemMarkers()` :7232 - Keeps one map-visible intel marker per infested system:
 
 ## InfestedSystemIntel (320 lines)
 - `InfestedSystemIntel.InfestedSystemIntel(String systemId)` :28
@@ -937,69 +939,71 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatBountyIntel.createIntelInfo(TooltipMakerAPI info, ListInfoMode mode)` :48
 - `ThreatBountyIntel.getIntelTags(SectorMapAPI map)` :53
 
-## ThreatBudding (1263 lines)
+## ThreatBudding (1303 lines)
 ### the flow
 - `ThreatBudding.sealed(MarketAPI market)` :108 - NO FLEET IN OR OUT (the user, 2026-12-13:
 - `ThreatBudding.sealedWhy(MarketAPI market)` :114 - Why the world is sealed, for a log line or a tooltip:
 - `ThreatBudding.flowPerDay(MarketAPI market)` :121 - Strata the world moves a day, either way:
-- `ThreatBudding.flowFP(MarketAPI market)` :127 - #flowPerDay in fleet points.
-- `ThreatBudding.flowPerDay(StarSystemAPI system)` :132 - Strata a day the system's worlds move together (a strike buds at every world of the staging system).
-- `ThreatBudding.buddableFP(MarketAPI market, boolean forDefence)` :144 - Fleet points the world can bud:
-- `ThreatBudding.buddableFP(StarSystemAPI system)` :152 - Fleet points the system's worlds can bud for the defence of one of them (the only-if-enough rule's figure).
+- `ThreatBudding.stagedAtOnce(MarketAPI market)` :127 - Of the world's staged points, what its own defence raises in one go rather than at the flow (stagedDefendsAtOnce);
+- `ThreatBudding.flowFP(MarketAPI market)` :133 - #flowPerDay in fleet points.
+- `ThreatBudding.flowPerDay(StarSystemAPI system)` :138 - Strata a day the system's worlds move together (a strike buds at every world of the staging system).
+- `ThreatBudding.buddableFP(MarketAPI market, boolean forDefence)` :150 - Fleet points the world can bud:
+- `ThreatBudding.buddableFP(StarSystemAPI system)` :158 - Fleet points the system's worlds can bud for the defence of one of them (the only-if-enough rule's figure).
 ### orders
-- `ThreatBudding.hasOrder(MarketAPI market)` :166
-- `ThreatBudding.kind(MarketAPI market)` :170
-- `ThreatBudding.pool(MarketAPI market)` :174
-- `ThreatBudding.want(MarketAPI market)` :178
-- `ThreatBudding.pendingFP(MarketAPI world)` :183 - Fleet points budding toward the world:
-- `ThreatBudding.order(MarketAPI market, String kind, float wantFP, MarketAPI target, String why)` :195 - Places (or raises) an order at the world:
-- `ThreatBudding.bookFuel(MarketAPI from, MarketAPI to, float wantFP)` :221 - THE SHIFT BOOKS ITS PASSAGE (the user, 2026-10-31, option A on hw326c's 358 drops):
-- `ThreatBudding.bookedFuel()` :238 - The fuel every live shift order has booked for its passage (bookFuel);
-- `ThreatBudding.clear(MarketAPI market)` :252
-- `ThreatBudding.defend(MarketAPI world, float attackFP, float haveFP, float wantFP)` :272 - The posture's rally found the world short (ThreatPosture.rally, after what stood spare was sent):
-- `ThreatBudding.orderStrike(MarketAPI colony, MarketAPI target, float wantFP)` :304 - A strike's bill buds into the staging colony's staged points at its system's flow (IncursionManager.launchStrike holds the launch until #strikeStaged).
-- `ThreatBudding.strikeStaged(MarketAPI colony, float billFP)` :321 - Whether the colony's staged points hold the strike's bill:
-- `ThreatBudding.clearStrike(MarketAPI colony)` :325
-- `ThreatBudding.strikeHeld(MarketAPI colony)` :342 - STAGED POINTS ARE THE STRIKE'S (2026-12-14, hw340b):
-- `ThreatBudding.stageForStrike(MarketAPI colony, float fp)` :350 - Stages fleet points at the colony for its strike order:
-- `ThreatBudding.holdForStrike(MarketAPI colony, float fp)` :357 - Marks fleet points already staged at the colony as its strike order's.
-- `ThreatBudding.capStrikeHeld(MarketAPI colony)` :365 - After a charge that spent held points (the world's defence):
-- `ThreatBudding.strikeWant(MarketAPI colony)` :373 - The bill of the colony's standing strike order, or 0 with none.
-- `ThreatBudding.hasStrikeOrder(MarketAPI colony)` :377
+- `ThreatBudding.hasOrder(MarketAPI market)` :172
+- `ThreatBudding.kind(MarketAPI market)` :176
+- `ThreatBudding.pool(MarketAPI market)` :180
+- `ThreatBudding.want(MarketAPI market)` :184
+- `ThreatBudding.pendingFP(MarketAPI world)` :189 - Fleet points budding toward the world:
+- `ThreatBudding.order(MarketAPI market, String kind, float wantFP, MarketAPI target, String why)` :201 - Places (or raises) an order at the world:
+- `ThreatBudding.bookFuel(MarketAPI from, MarketAPI to, float wantFP)` :227 - THE SHIFT BOOKS ITS PASSAGE (the user, 2026-10-31, option A on hw326c's 358 drops):
+- `ThreatBudding.bookedFuel()` :244 - The fuel every live shift order has booked for its passage (bookFuel);
+- `ThreatBudding.clear(MarketAPI market)` :258
+- `ThreatBudding.defend(MarketAPI world, float attackFP, float haveFP, float wantFP)` :278 - The posture's rally found the world short (ThreatPosture.rally, after what stood spare was sent):
+- `ThreatBudding.orderStrike(MarketAPI colony, MarketAPI target, float wantFP)` :310 - A strike's bill buds into the staging colony's staged points at its system's flow (IncursionManager.launchStrike holds the launch until #strikeStaged).
+- `ThreatBudding.strikeStaged(MarketAPI colony, float billFP)` :327 - Whether the colony's staged points hold the strike's bill:
+- `ThreatBudding.clearStrike(MarketAPI colony)` :331
+- `ThreatBudding.strikeHeld(MarketAPI colony)` :348 - STAGED POINTS ARE THE STRIKE'S (2026-12-14, hw340b):
+- `ThreatBudding.stageForStrike(MarketAPI colony, float fp)` :356 - Stages fleet points at the colony for its strike order:
+- `ThreatBudding.holdForStrike(MarketAPI colony, float fp)` :363 - Marks fleet points already staged at the colony as its strike order's.
+- `ThreatBudding.capStrikeHeld(MarketAPI colony)` :371 - After a charge that spent held points (the world's defence):
+- `ThreatBudding.strikeWant(MarketAPI colony)` :379 - The bill of the colony's standing strike order, or 0 with none.
+- `ThreatBudding.hasStrikeOrder(MarketAPI colony)` :383
 ### the poll
-- `ThreatBudding.poll(float elapsedDays, Random random)` :386 - IncursionManager's poll, after maintainGarrisons:
-- `ThreatBudding.intruders(MarketAPI market)` :424 - Hostile warfleet points in the world's system at the last poll:
-- `ThreatBudding.siegeSeen(MarketAPI market)` :434 - Fleet points of the sieges the swarm has seen bound for the world's system and still coming, at the last poll;
-- `ThreatBudding.holds(MarketAPI market)` :447 - A HIVE WITH A SIEGE SEEN COMING GIVES NOTHING AWAY (the user, 2026-12-14:
-- `ThreatBudding.pollSighted()` :452 - Reads the sieges seen coming (SIGHTED) and drops the shifts budding out of the systems they are bound for:
-- `ThreatBudding.warfleet(CampaignFleetAPI fleet)` :470 - A fleet that weighs in a system's defence either way:
-- `ThreatBudding.pollEntry()` :493 - THE DEFENCE BUDS WHEN THE ENEMY ENTERS THE SYSTEM (the user, 2026-12-13:
-- `ThreatBudding.readLoss(MarketAPI market, MemoryAPI mem, float elapsedDays)` :568 - Strata a day the world lost to the enemy over the last poll, from the accumulator ThreatStrata.add keeps.
-- `ThreatBudding.lossRate(MarketAPI market)` :575
-- `ThreatBudding.noteLoss(MarketAPI market, float strata)` :580 - Called by ThreatStrata.add:
-- `ThreatBudding.doomed(MarketAPI market, float wantFP, float poolFP)` :590 - Whether the world's defence should spawn short now:
-- `ThreatBudding.advance(MarketAPI market, MemoryAPI mem, float elapsedDays, boolean contested, Random random)` :599 - One poll of a budding order:
-- `ThreatBudding.take(MarketAPI market, float fp, boolean forDefence)` :686 - Takes fleet points off the world into its pool:
-- `ThreatBudding.fuelAffordFP(MarketAPI from, MarketAPI to, float ownBooked)` :711 - Fleet points whose one-way passage from from to to the hive's free fuel pays today (ThreatFuel.passage is linear in FP;
-- `ThreatBudding.receiverOf(MarketAPI market)` :718
-- `ThreatBudding.spawn(MarketAPI market, MemoryAPI mem, String kind, float poolFP, String why, Random random)` :725 - The pool becomes a fleet, whole, over the world:
+- `ThreatBudding.poll(float elapsedDays, Random random)` :392 - IncursionManager's poll, after maintainGarrisons:
+- `ThreatBudding.intruders(MarketAPI market)` :430 - Hostile warfleet points in the world's system at the last poll:
+- `ThreatBudding.siegeSeen(MarketAPI market)` :440 - Fleet points of the sieges the swarm has seen bound for the world's system and still coming, at the last poll;
+- `ThreatBudding.holds(MarketAPI market)` :453 - A HIVE WITH A SIEGE SEEN COMING GIVES NOTHING AWAY (the user, 2026-12-14:
+- `ThreatBudding.pollSighted()` :458 - Reads the sieges seen coming (SIGHTED) and drops the shifts budding out of the systems they are bound for:
+- `ThreatBudding.warfleet(CampaignFleetAPI fleet)` :476 - A fleet that weighs in a system's defence either way:
+- `ThreatBudding.pollEntry()` :499 - THE DEFENCE BUDS WHEN THE ENEMY ENTERS THE SYSTEM (the user, 2026-12-13:
+- `ThreatBudding.readLoss(MarketAPI market, MemoryAPI mem, float elapsedDays)` :574 - Strata a day the world lost to the enemy over the last poll, from the accumulator ThreatStrata.add keeps.
+- `ThreatBudding.lossRate(MarketAPI market)` :581
+- `ThreatBudding.noteLoss(MarketAPI market, float strata)` :586 - Called by ThreatStrata.add:
+- `ThreatBudding.doomed(MarketAPI market, float wantFP, float poolFP)` :596 - Whether the world's defence should spawn short now:
+- `ThreatBudding.advance(MarketAPI market, MemoryAPI mem, float elapsedDays, boolean contested, Random random)` :605 - One poll of a budding order:
+- `ThreatBudding.take(MarketAPI market, float fp, boolean forDefence)` :711 - Takes fleet points off the world into its pool:
+- `ThreatBudding.fuelAffordFP(MarketAPI from, MarketAPI to, float ownBooked)` :736 - Fleet points whose one-way passage from from to to the hive's free fuel pays today (ThreatFuel.passage is linear in FP;
+- `ThreatBudding.receiverOf(MarketAPI market)` :743
+- `ThreatBudding.spawn(MarketAPI market, MemoryAPI mem, String kind, float poolFP, String why, Random random)` :750 - The pool becomes a fleet, whole, over the world:
+- `ThreatBudding.deploy(MarketAPI market, MarketAPI to, String forStrike, float poolFP, String why, Random random)` :758 - Fleet points already budded into a fleet over the world:
 ### absorbing
-- `ThreatBudding.absorbLingering(MarketAPI market, MemoryAPI mem, float elapsedDays, boolean contested, boolean intruded, float today)` :766 - A fleet over its own hive world with the orbit quiet for defendLingerDays (a shift at once) is absorbed at the flow rate, to the cap.
-- `ThreatBudding.absorbHulls(MarketAPI market, CampaignFleetAPI fleet, float fp, String label)` :800 - Absorbs up to fp of the fleet's hulls into the world's strata:
+- `ThreatBudding.absorbLingering(MarketAPI market, MemoryAPI mem, float elapsedDays, boolean contested, boolean intruded, float today)` :795 - A fleet over its own hive world with the orbit quiet for defendLingerDays (a shift at once) is absorbed at the flow rate, to the cap.
+- `ThreatBudding.absorbHulls(MarketAPI market, CampaignFleetAPI fleet, float fp, String label)` :829 - Absorbs up to fp of the fleet's hulls into the world's strata:
 ### strikes
-- `ThreatBudding.advanceStrike(MarketAPI colony, MemoryAPI mem, float elapsedDays, float today)` :842 - One poll of a strike order:
-- `ThreatBudding.advanceStrikeNearest(final MarketAPI colony, float want, float staged, float inbound, float open, float elapsedDays)` :937 - THE NEAREST GIVE FIRST, WHOLE, AND ONLY WHAT THE FUEL PAYS (2026-12-14, hw342;
-- `ThreatBudding.compare(MarketAPI a, MarketAPI b)` :967
-- `ThreatBudding.stageArrivals(MarketAPI colony)` :1001 - A swarm flagged for the strike (FOR_STRIKE) seated over the staging colony with the orbit quiet is staged whole:
-- `ThreatBudding.strikeInbound(MarketAPI colony)` :1021 - Fleet points on their way to the staging colony for its strike:
-- `ThreatBudding.strikeBound()` :1041 - Fleet points already budded toward the hive's strikes:
+- `ThreatBudding.advanceStrike(MarketAPI colony, MemoryAPI mem, float elapsedDays, float today)` :871 - One poll of a strike order:
+- `ThreatBudding.advanceStrikeNearest(final MarketAPI colony, float want, float staged, float inbound, float open, float elapsedDays)` :966 - THE NEAREST GIVE FIRST, WHOLE, AND ONLY WHAT THE FUEL PAYS (2026-12-14, hw342;
+- `ThreatBudding.compare(MarketAPI a, MarketAPI b)` :996
+- `ThreatBudding.stageArrivals(MarketAPI colony)` :1030 - A swarm flagged for the strike (FOR_STRIKE) seated over the staging colony with the orbit quiet is staged whole:
+- `ThreatBudding.strikeInbound(MarketAPI colony)` :1050 - Fleet points on their way to the staging colony for its strike:
+- `ThreatBudding.strikeBound()` :1070 - Fleet points already budded toward the hive's strikes:
 ### the shift
-- `ThreatBudding.shift()` :1065 - The hive's one lever, in place of the pressure pass (ThreatColonyManager.redistributeGarrisons):
+- `ThreatBudding.shift()` :1095 - The hive's one lever, in place of the pressure pass (ThreatColonyManager.redistributeGarrisons):
 ### readouts
-- `ThreatBudding.flowText(MarketAPI market)` :1209 - The board's flow cell for a world:
-- `ThreatBudding.days(float strata, float flow)` :1240
-- `ThreatBudding.visual(MarketAPI market, String label, float fp, boolean rising)` :1245 - The rising or falling glows over the world, for a player in the system:
-- `ThreatBudding.standingFP()` :1253 - Fleets over hive worlds that are the strata in space:
+- `ThreatBudding.flowText(MarketAPI market)` :1249 - The board's flow cell for a world:
+- `ThreatBudding.days(float strata, float flow)` :1280
+- `ThreatBudding.visual(MarketAPI market, String label, float fp, boolean rising)` :1285 - The rising or falling glows over the world, for a player in the system:
+- `ThreatBudding.standingFP()` :1293 - Fleets over hive worlds that are the strata in space:
 
 ## ThreatBuildCost (121 lines)
 - `ThreatBuildCost.pricedAs(String industryId)` :26 - The hive's own structures, priced as the vanilla ones they stand in for.
@@ -1040,7 +1044,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatCoalition.jointEnough(FactionAPI owner, MarketAPI market, MarketAPI ownerBase)` :598 - Whether the owner and its partners together can field a relief that outweighs the army over the world.
 - `ThreatCoalition.jointRelief(FactionAPI owner, MarketAPI market, MarketAPI ownerBase, float owed)` :623 - COALITION RELIEF (the user, 2026-10-08, the second human change after yards at home):
 
-## ThreatColonyManager (7150 lines)
+## ThreatColonyManager (7152 lines)
 ### founding
 - `ThreatColonyManager.foundColony(PlanetAPI planet, int initialSize)` :120 - Converts a planet's dormant condition-only market into a live Threat fabrication colony.
 - `ThreatColonyManager.foundColony(PlanetAPI planet, int initialSize, String payerId)` :133 - foundColony, its structures free:
@@ -1087,335 +1091,335 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatColonyManager.planHiveEconomy(MarketAPI market)` :875 - Adds at most one industry/structure to the colony, chosen by what the hive economy as a whole is missing.
 - `ThreatColonyManager.planHiveEconomyFree(MarketAPI market)` :880 - planHiveEconomy paid for by nobody:
 - `ThreatColonyManager.planHiveEconomy(MarketAPI market, String payerId)` :890 - planHiveEconomy, its build bought from payerId's bank (buyStructure;
-- `ThreatColonyManager.linkStock(int link)` :997 - The hive stock a chain link fills (ThreatFuel):
-- `ThreatColonyManager.tryBuildLink(MarketAPI market, int link, String label, boolean spread, String payerId)` :1013 - Builds the link's industry here if the colony lacks it and the hive market carries its input.
-- `ThreatColonyManager.hasLink(MarketAPI market, int link)` :1026
-- `ThreatColonyManager.countLink(int link)` :1031 - Copies of the link across the hive, built or building.
-- `ThreatColonyManager.countLinkIn(String systemId, int link)` :1039
-- `ThreatColonyManager.largestLinkSize(int link)` :1048 - Size of the largest colony holding the link, built or building;
-- `ThreatColonyManager.outputCovered(int link)` :1064 - Whether the hive's largest producer of the link's output covers its largest single consumer.
-- `ThreatColonyManager.spreadAllows(MarketAPI market, int link)` :1084 - Spare copies go to the system holding the fewest, so a single siege can't take the hive's whole supply of anything.
-- `ThreatColonyManager.redundancyTarget()` :1112 - Copies of each chain link the hive wants:
-- `ThreatColonyManager.liveColonySystemIds()` :1116
-- `ThreatColonyManager.ensureSpaceport(MarketAPI market)` :1132 - EVERY HIVE WORLD HAS VANILLA'S SPACEPORT (the user, 2026-12-12, docs/hive-supply-lines.md 3):
-- `ThreatColonyManager.hiveMaxSupply(String commodityId)` :1152 - The most any one hive world makes of a commodity:
-- `ThreatColonyManager.maintainPorts()` :1162 - Tick sweep:
-- `ThreatColonyManager.retireForge(MarketAPI market)` :1173 - No forge on a hive (2026-10-25, phase B:
+- `ThreatColonyManager.linkStock(int link)` :999 - The hive stock a chain link fills (ThreatFuel):
+- `ThreatColonyManager.tryBuildLink(MarketAPI market, int link, String label, boolean spread, String payerId)` :1015 - Builds the link's industry here if the colony lacks it and the hive market carries its input.
+- `ThreatColonyManager.hasLink(MarketAPI market, int link)` :1028
+- `ThreatColonyManager.countLink(int link)` :1033 - Copies of the link across the hive, built or building.
+- `ThreatColonyManager.countLinkIn(String systemId, int link)` :1041
+- `ThreatColonyManager.largestLinkSize(int link)` :1050 - Size of the largest colony holding the link, built or building;
+- `ThreatColonyManager.outputCovered(int link)` :1066 - Whether the hive's largest producer of the link's output covers its largest single consumer.
+- `ThreatColonyManager.spreadAllows(MarketAPI market, int link)` :1086 - Spare copies go to the system holding the fewest, so a single siege can't take the hive's whole supply of anything.
+- `ThreatColonyManager.redundancyTarget()` :1114 - Copies of each chain link the hive wants:
+- `ThreatColonyManager.liveColonySystemIds()` :1118
+- `ThreatColonyManager.ensureSpaceport(MarketAPI market)` :1134 - EVERY HIVE WORLD HAS VANILLA'S SPACEPORT (the user, 2026-12-12, docs/hive-supply-lines.md 3):
+- `ThreatColonyManager.hiveMaxSupply(String commodityId)` :1154 - The most any one hive world makes of a commodity:
+- `ThreatColonyManager.maintainPorts()` :1164 - Tick sweep:
+- `ThreatColonyManager.retireForge(MarketAPI market)` :1175 - No forge on a hive (2026-10-25, phase B:
 ### home relics: the first hive carries what it woke up with
-- `ThreatColonyManager.maintainHomeRelics()` :1195 - No Domain items on a hive (2026-10-25, phase B of docs/strata-are-the-threat.md:
-- `ThreatColonyManager.relicFits(String itemId, Industry ind)` :1208 - Whether vanilla would let this item work in this industry (planet type, atmosphere...).
-- `ThreatColonyManager.inputShort(MarketAPI market, Industry ind, String commodityId)` :1220 - The industry wants more of the input than this world can get.
-- `ThreatColonyManager.hasDeposit(MarketAPI market, String commodityId)` :1227
-- `ThreatColonyManager.depositMod(MarketAPI market, String commodityId)` :1235 - The world's deposit modifier for a commodity (-1 sparse ..
-- `ThreatColonyManager.markEconomyDirty()` :1257 - Vanilla recomputes market availability - what each world can draw from the others - on its own monthly economy step, while an industry's local supply updates the moment it is (re)applied.
-- `ThreatColonyManager.flushEconomy()` :1262 - End of tick:
-- `ThreatColonyManager.maintainHiveEconomy()` :1297 - Tick sweep for the planner's hive-wide rules.
-- `ThreatColonyManager.buildSignature(MarketAPI market)` :1324 - What the planner changed on a colony shows here:
+- `ThreatColonyManager.maintainHomeRelics()` :1197 - No Domain items on a hive (2026-10-25, phase B of docs/strata-are-the-threat.md:
+- `ThreatColonyManager.relicFits(String itemId, Industry ind)` :1210 - Whether vanilla would let this item work in this industry (planet type, atmosphere...).
+- `ThreatColonyManager.inputShort(MarketAPI market, Industry ind, String commodityId)` :1222 - The industry wants more of the input than this world can get.
+- `ThreatColonyManager.hasDeposit(MarketAPI market, String commodityId)` :1229
+- `ThreatColonyManager.depositMod(MarketAPI market, String commodityId)` :1237 - The world's deposit modifier for a commodity (-1 sparse ..
+- `ThreatColonyManager.markEconomyDirty()` :1259 - Vanilla recomputes market availability - what each world can draw from the others - on its own monthly economy step, while an industry's local supply updates the moment it is (re)applied.
+- `ThreatColonyManager.flushEconomy()` :1264 - End of tick:
+- `ThreatColonyManager.maintainHiveEconomy()` :1299 - Tick sweep for the planner's hive-wide rules.
+- `ThreatColonyManager.buildSignature(MarketAPI market)` :1326 - What the planner changed on a colony shows here:
 ### idle stock: surplus plants converted, idle fleet points garrisoned
-- `ThreatColonyManager.linkIndex(String industryId)` :1338 - The chain link of this industry (CHAIN_LINKS), -1 for none.
-- `ThreatColonyManager.convertSurplus()` :1362 - CONVERSION:
-- `ThreatColonyManager.compare(MarketAPI a, MarketAPI b)` :1397
-- `ThreatColonyManager.conversionFor(MarketAPI m)` :1438 - What a fuel plant's slot on this world becomes (convertSurplus), or null for nothing worth tearing it down for.
-- `ThreatColonyManager.conversionPayable(MarketAPI m, String build)` :1452 - Whether the conversion's build can be paid now:
-- `ThreatColonyManager.conversionRank(String build)` :1457 - Lower first:
-- `ThreatColonyManager.retireMilitary()` :1477 - RETIREMENT (2026-10-01, user's call):
-- `ThreatColonyManager.compare(MarketAPI a, MarketAPI b)` :1505
-- `ThreatColonyManager.structureName(String industryId)` :1527 - The structure's name from its spec, for the log.
+- `ThreatColonyManager.linkIndex(String industryId)` :1340 - The chain link of this industry (CHAIN_LINKS), -1 for none.
+- `ThreatColonyManager.convertSurplus()` :1364 - CONVERSION:
+- `ThreatColonyManager.compare(MarketAPI a, MarketAPI b)` :1399
+- `ThreatColonyManager.conversionFor(MarketAPI m)` :1440 - What a fuel plant's slot on this world becomes (convertSurplus), or null for nothing worth tearing it down for.
+- `ThreatColonyManager.conversionPayable(MarketAPI m, String build)` :1454 - Whether the conversion's build can be paid now:
+- `ThreatColonyManager.conversionRank(String build)` :1459 - Lower first:
+- `ThreatColonyManager.retireMilitary()` :1479 - RETIREMENT (2026-10-01, user's call):
+- `ThreatColonyManager.compare(MarketAPI a, MarketAPI b)` :1507
+- `ThreatColonyManager.structureName(String industryId)` :1529 - The structure's name from its spec, for the log.
 ### hive accessibility: the strata density (docs/strata-are-the-threat.md 4)
-- `ThreatColonyManager.applyHiveAccessibility()` :1557 - THE STRATA DENSITY (the user, 2026-10-25, round 4:
-- `ThreatColonyManager.settleHiveAccessibility()` :1571 - AT LOAD (2026-12-12):
-- `ThreatColonyManager.refreshDensityRef()` :1594 - THE DENSITY IS RELATIVE (the user, 2026-12-12:
-- `ThreatColonyManager.densityRefNow()` :1617 - The density that reads 0%:
-- `ThreatColonyManager.hiveBlockadePenalty(MarketAPI market)` :1629 - The accessibility a human blockade takes off the world:
-- `ThreatColonyManager.portDown(MarketAPI market)` :1636 - Whether the world's port is down (disrupted or building):
-- `ThreatColonyManager.portAccess()` :1642 - What a working port gives (vanilla's Spaceport.BASE_ACCESSIBILITY, +50%).
-- `ThreatColonyManager.refuseDistanceLine(MarketAPI market)` :1663 - Whether the world's accessibility stat refuses vanilla's distance line, installing the refusing stat when it does not.
-- `ThreatColonyManager.forgetLanded()` :1678 - On load:
-- `ThreatColonyManager.checkDistanceLine()` :1690 - After an economy step (ThreatMapFog.economyUpdated):
-- `ThreatColonyManager.applyHiveAccessibility(MarketAPI market)` :1732 - One world, from the poll and from HiveVitalityCondition.apply (each recompute):
-- `ThreatColonyManager.hiveBlockaded(MarketAPI market)` :1770 - Whether a human blockade holds the world's orbit (ThreatBlockade.syncHive, any cut):
-- `ThreatColonyManager.hiveDensityAccess(MarketAPI market)` :1775 - The accessibility the strata density gives the world (applyHiveAccessibility's rule), a blockade aside.
-- `ThreatColonyManager.strataDensity(MarketAPI market)` :1790 - The weighed strata around a hive world:
-- `ThreatColonyManager.densityShare(MarketAPI other)` :1814 - The share of its strata a hive world gives its neighbours' density:
-- `ThreatColonyManager.signedPct(float v)` :1820 - "+23%" / "-15%" / "0%".
-- `ThreatColonyManager.shippingAccessibility(int units)` :1826 - The accessibility that gives units of same-faction shipping (the blockade figure applyHiveAccessibility lands at 0 units).
-- `ThreatColonyManager.getPort(MarketAPI market)` :1831 - The colony's port:
-- `ThreatColonyManager.groupHasIndustry(String industryId)` :1838
-- `ThreatColonyManager.groupCountIndustry(String industryId)` :1845
-- `ThreatColonyManager.groupHasVolatiles()` :1853
+- `ThreatColonyManager.applyHiveAccessibility()` :1559 - THE STRATA DENSITY (the user, 2026-10-25, round 4:
+- `ThreatColonyManager.settleHiveAccessibility()` :1573 - AT LOAD (2026-12-12):
+- `ThreatColonyManager.refreshDensityRef()` :1596 - THE DENSITY IS RELATIVE (the user, 2026-12-12:
+- `ThreatColonyManager.densityRefNow()` :1619 - The density that reads 0%:
+- `ThreatColonyManager.hiveBlockadePenalty(MarketAPI market)` :1631 - The accessibility a human blockade takes off the world:
+- `ThreatColonyManager.portDown(MarketAPI market)` :1638 - Whether the world's port is down (disrupted or building):
+- `ThreatColonyManager.portAccess()` :1644 - What a working port gives (vanilla's Spaceport.BASE_ACCESSIBILITY, +50%).
+- `ThreatColonyManager.refuseDistanceLine(MarketAPI market)` :1665 - Whether the world's accessibility stat refuses vanilla's distance line, installing the refusing stat when it does not.
+- `ThreatColonyManager.forgetLanded()` :1680 - On load:
+- `ThreatColonyManager.checkDistanceLine()` :1692 - After an economy step (ThreatMapFog.economyUpdated):
+- `ThreatColonyManager.applyHiveAccessibility(MarketAPI market)` :1734 - One world, from the poll and from HiveVitalityCondition.apply (each recompute):
+- `ThreatColonyManager.hiveBlockaded(MarketAPI market)` :1772 - Whether a human blockade holds the world's orbit (ThreatBlockade.syncHive, any cut):
+- `ThreatColonyManager.hiveDensityAccess(MarketAPI market)` :1777 - The accessibility the strata density gives the world (applyHiveAccessibility's rule), a blockade aside.
+- `ThreatColonyManager.strataDensity(MarketAPI market)` :1792 - The weighed strata around a hive world:
+- `ThreatColonyManager.densityShare(MarketAPI other)` :1816 - The share of its strata a hive world gives its neighbours' density:
+- `ThreatColonyManager.signedPct(float v)` :1822 - "+23%" / "-15%" / "0%".
+- `ThreatColonyManager.shippingAccessibility(int units)` :1828 - The accessibility that gives units of same-faction shipping (the blockade figure applyHiveAccessibility lands at 0 units).
+- `ThreatColonyManager.getPort(MarketAPI market)` :1833 - The colony's port:
+- `ThreatColonyManager.groupHasIndustry(String industryId)` :1840
+- `ThreatColonyManager.groupCountIndustry(String industryId)` :1847
+- `ThreatColonyManager.groupHasVolatiles()` :1855
 ### native machinery: the population IS the machines
-- `ThreatColonyManager.ensureFabricationCore(MarketAPI market)` :1889 - A hive colony's population supplies heavy machinery natively, scaling with colony size.
-- `ThreatColonyManager.ensureFabricationCore(MarketAPI market, String payerId)` :1900 - ensureFabricationCore, a missing organ bought from payerId's bank (null:
-- `ThreatColonyManager.stripFragmentFabricators()` :1944 - RETIRED mechanic cleanup:
-- `ThreatColonyManager.hasOperationalNexus(MarketAPI market)` :1965 - Whether the world's war organ stands:
-- `ThreatColonyManager.retireMilitaryLayer(MarketAPI market)` :1975 - THE MILITARY LAYER GOES (phase D, docs/strata-are-the-threat.md 4):
-- `ThreatColonyManager.ensureFabricationCores()` :1986 - Fast-cadence sweep:
+- `ThreatColonyManager.ensureFabricationCore(MarketAPI market)` :1891 - A hive colony's population supplies heavy machinery natively, scaling with colony size.
+- `ThreatColonyManager.ensureFabricationCore(MarketAPI market, String payerId)` :1902 - ensureFabricationCore, a missing organ bought from payerId's bank (null:
+- `ThreatColonyManager.stripFragmentFabricators()` :1946 - RETIRED mechanic cleanup:
+- `ThreatColonyManager.hasOperationalNexus(MarketAPI market)` :1967 - Whether the world's war organ stands:
+- `ThreatColonyManager.retireMilitaryLayer(MarketAPI market)` :1977 - THE MILITARY LAYER GOES (phase D, docs/strata-are-the-threat.md 4):
+- `ThreatColonyManager.ensureFabricationCores()` :1988 - Fast-cadence sweep:
 ### economic health
-- `ThreatColonyManager.growthInputs()` :2031 - The inputs that gate growth and set the supply half of vitality.
-- `ThreatColonyManager.isEconomicallyHealthy(MarketAPI market)` :2080 - Whether a colony can still grow:
-- `ThreatColonyManager.chokedInput(MarketAPI market, String[] commodities)` :2092 - The first input in the list below the half-fed bar, or null if none.
-- `ThreatColonyManager.econDebugSummary(MarketAPI market)` :2109 - Debug:
-- `ThreatColonyManager.hasOperationalFuel(MarketAPI market)` :2142 - Whether a colony's fuel economy is intact enough to fabricate and launch expedition fleets.
-- `ThreatColonyManager.canProjectFleets(MarketAPI market)` :2156 - Growth-healthy AND fuelled:
-- `ThreatColonyManager.fuelRangeLY(MarketAPI market)` :2179 - How far expeditions from this colony reach, in light-years - the rule for faction military worlds and the player's colonies, and for hive worlds only with billedReach off (the hive's reach is its bill
-- `ThreatColonyManager.fleetSizeMult(MarketAPI market)` :2193 - Vanilla's fleet-size multiplier for a market (Stats.COMBAT_FLEET_SIZE_MULT, read the way FleetFactoryV3 reads it):
-- `ThreatColonyManager.expeditionFuelCapacity(MarketAPI market)` :2211 - Units of fuel the colony's expeditions can carry:
-- `ThreatColonyManager.pickStrikeStaging(String systemId, boolean requireReadyForge)` :2237 - The system's strike staging colony:
-- `ThreatColonyManager.isStableForExpansion(MarketAPI market)` :2279 - The bar to found colonies in NEW systems, deliberately higher than canProjectFleets:
+- `ThreatColonyManager.growthInputs()` :2033 - The inputs that gate growth and set the supply half of vitality.
+- `ThreatColonyManager.isEconomicallyHealthy(MarketAPI market)` :2082 - Whether a colony can still grow:
+- `ThreatColonyManager.chokedInput(MarketAPI market, String[] commodities)` :2094 - The first input in the list below the half-fed bar, or null if none.
+- `ThreatColonyManager.econDebugSummary(MarketAPI market)` :2111 - Debug:
+- `ThreatColonyManager.hasOperationalFuel(MarketAPI market)` :2144 - Whether a colony's fuel economy is intact enough to fabricate and launch expedition fleets.
+- `ThreatColonyManager.canProjectFleets(MarketAPI market)` :2158 - Growth-healthy AND fuelled:
+- `ThreatColonyManager.fuelRangeLY(MarketAPI market)` :2181 - How far expeditions from this colony reach, in light-years - the rule for faction military worlds and the player's colonies, and for hive worlds only with billedReach off (the hive's reach is its bill
+- `ThreatColonyManager.fleetSizeMult(MarketAPI market)` :2195 - Vanilla's fleet-size multiplier for a market (Stats.COMBAT_FLEET_SIZE_MULT, read the way FleetFactoryV3 reads it):
+- `ThreatColonyManager.expeditionFuelCapacity(MarketAPI market)` :2213 - Units of fuel the colony's expeditions can carry:
+- `ThreatColonyManager.pickStrikeStaging(String systemId, boolean requireReadyForge)` :2239 - The system's strike staging colony:
+- `ThreatColonyManager.isStableForExpansion(MarketAPI market)` :2281 - The bar to found colonies in NEW systems, deliberately higher than canProjectFleets:
 ### forge fabrication: every expedition is paid for
-- `ThreatColonyManager.getForge(MarketAPI market)` :2293 - The colony's forge, if it has one:
-- `ThreatColonyManager.seedReady(MarketAPI market)` :2301 - Whether this colony can send a Seeding Swarm now:
-- `ThreatColonyManager.desiredGarrisonCount(MarketAPI market)` :2324 - The garrison FLOOR this colony's nexus always rebuilds to:
-- `ThreatColonyManager.nominalGarrison(MarketAPI market)` :2338 - The garrison a colony's SIZE calls for - the size table, untouched by the hull economy.
-- `ThreatColonyManager.garrisonTargetCount(MarketAPI market)` :2348 - The swarm count a colony's garrison fills toward when nothing presses it:
-- `ThreatColonyManager.garrisonReserve(MarketAPI market)` :2359 - Defense Swarms a colony always keeps home;
-- `ThreatColonyManager.baseReserve(MarketAPI market)` :2364 - The reserve without a military tier:
-- `ThreatColonyManager.garrisonAvailableForLaunch(MarketAPI market)` :2375 - Defense Swarms an expedition staged at this colony can muster:
-- `ThreatColonyManager.ownAvailableForLaunch(MarketAPI market)` :2391 - Defense Swarms ONE colony is willing to send out:
-- `ThreatColonyManager.launchOrder(MarketAPI market, boolean all)` :2432 - The garrison fleets a launch may take from the colony, in the muster's order:
-- `ThreatColonyManager.compare(CampaignFleetAPI a, CampaignFleetAPI b)` :2438
-- `ThreatColonyManager.spareFleets(MarketAPI market)` :2462 - The garrison fleets a colony gives a world under attack (ThreatPosture's massing):
-- `ThreatColonyManager.spareFleets(MarketAPI market, boolean withinNeed)` :2471 - As above;
-- `ThreatColonyManager.compare(CampaignFleetAPI a, CampaignFleetAPI b)` :2481
-- `ThreatColonyManager.launchPool(MarketAPI market)` :2502 - The colonies an expedition staged here draws swarms from:
-- `ThreatColonyManager.peekGarrison(MarketAPI market, int count)` :2515 - The expedition sizes consumeGarrison would muster now, without mustering them (the largest swarms first).
-- `ThreatColonyManager.peekGarrison(MarketAPI market, int count, float[] fpOut)` :2520 - peekGarrison, adding the swarms' fleet points into fpOut[0].
-- `ThreatColonyManager.peekColony(MarketAPI market, int count)` :2528 - ONE colony's live garrison fleets as a muster takes them, largest first, up to count, with no availability gate (IncursionManager.stagedSpares weighs every fleet of the hive itself).
-- `ThreatColonyManager.consumeFromColony(MarketAPI market, int count, float[] fpOut)` :2539 - Musters count of ONE colony's largest live garrison fleets whatever its availability reads (a staged plan's entry, IncursionManager.launchStrike:
-- `ThreatColonyManager.peekMuster(MarketAPI market, int count)` :2562 - peekGarrison fleet by fleet, in the order consumeGarrison takes them:
-- `ThreatColonyManager.consumeGarrison(MarketAPI market, int count)` :2581 - Musters up to count Defense Swarm fleets as the substance of an expedition:
-- `ThreatColonyManager.consumeGarrison(MarketAPI market, int count, float[] fpOut)` :2590 - consumeGarrison, adding the mustered swarms' fleet points into fpOut[0]:
-- `ThreatColonyManager.musterPool(MarketAPI market, int count, boolean despawn, float[] fpOut, List<MusterFleet> fleetsOut)` :2599 - consumeGarrison's walk;
-- `ThreatColonyManager.musterFrom(MarketAPI market, int n, int skip, boolean despawn, List<Integer> out, float[] fpOut, List<MusterFleet> fleetsOut, boolean all)` :2628 - Takes up to n of the colony's largest live garrison fleets, after the first skip:
-- `ThreatColonyManager.swarmCount(CampaignFleetAPI fleet)` :2667 - How many swarms a garrison fleet embodies (SWARM_COUNT_KEY):
-- `ThreatColonyManager.expeditionSizeFor(CampaignFleetAPI swarm)` :2680 - The expedition fleet size tier that re-embodies this garrison swarm as EXACTLY the fleet that left orbit:
-- `ThreatColonyManager.pickForgeSource(StarSystemAPI target, boolean requireStable)` :2708 - Nearest colony that can fabricate and dispatch a wave at the target:
-- `ThreatColonyManager.forgeSourceBlock(MarketAPI market, boolean requireStable)` :2760 - Why a colony can send no wave now - pickForgeSource's gates in its order, with the figures of the one that failed - or null when it could:
-- `ThreatColonyManager.fleetFPs(MarketAPI market)` :2778 - The colony's live garrison fleets' FP, largest first, for a log line.
-- `ThreatColonyManager.shipsAvailable(MarketAPI market)` :2792 - Ship-hull availability in the hive economy as seen from this market.
-- `ThreatColonyManager.ogSystemHasRareOre()` :2799 - Whether the recorded OG home system carries rare-ore deposits.
-- `ThreatColonyManager.deficitOf(MarketAPI market, String commodityId)` :2818 - The real supply-vs-demand shortfall for a commodity at this market, in econ units:
-- `ThreatColonyManager.shipSupplyMult(MarketAPI market)` :2829 - How badly the hive is short of ship hulls at this colony:
+- `ThreatColonyManager.getForge(MarketAPI market)` :2295 - The colony's forge, if it has one:
+- `ThreatColonyManager.seedReady(MarketAPI market)` :2303 - Whether this colony can send a Seeding Swarm now:
+- `ThreatColonyManager.desiredGarrisonCount(MarketAPI market)` :2326 - The garrison FLOOR this colony's nexus always rebuilds to:
+- `ThreatColonyManager.nominalGarrison(MarketAPI market)` :2340 - The garrison a colony's SIZE calls for - the size table, untouched by the hull economy.
+- `ThreatColonyManager.garrisonTargetCount(MarketAPI market)` :2350 - The swarm count a colony's garrison fills toward when nothing presses it:
+- `ThreatColonyManager.garrisonReserve(MarketAPI market)` :2361 - Defense Swarms a colony always keeps home;
+- `ThreatColonyManager.baseReserve(MarketAPI market)` :2366 - The reserve without a military tier:
+- `ThreatColonyManager.garrisonAvailableForLaunch(MarketAPI market)` :2377 - Defense Swarms an expedition staged at this colony can muster:
+- `ThreatColonyManager.ownAvailableForLaunch(MarketAPI market)` :2393 - Defense Swarms ONE colony is willing to send out:
+- `ThreatColonyManager.launchOrder(MarketAPI market, boolean all)` :2434 - The garrison fleets a launch may take from the colony, in the muster's order:
+- `ThreatColonyManager.compare(CampaignFleetAPI a, CampaignFleetAPI b)` :2440
+- `ThreatColonyManager.spareFleets(MarketAPI market)` :2464 - The garrison fleets a colony gives a world under attack (ThreatPosture's massing):
+- `ThreatColonyManager.spareFleets(MarketAPI market, boolean withinNeed)` :2473 - As above;
+- `ThreatColonyManager.compare(CampaignFleetAPI a, CampaignFleetAPI b)` :2483
+- `ThreatColonyManager.launchPool(MarketAPI market)` :2504 - The colonies an expedition staged here draws swarms from:
+- `ThreatColonyManager.peekGarrison(MarketAPI market, int count)` :2517 - The expedition sizes consumeGarrison would muster now, without mustering them (the largest swarms first).
+- `ThreatColonyManager.peekGarrison(MarketAPI market, int count, float[] fpOut)` :2522 - peekGarrison, adding the swarms' fleet points into fpOut[0].
+- `ThreatColonyManager.peekColony(MarketAPI market, int count)` :2530 - ONE colony's live garrison fleets as a muster takes them, largest first, up to count, with no availability gate (IncursionManager.stagedSpares weighs every fleet of the hive itself).
+- `ThreatColonyManager.consumeFromColony(MarketAPI market, int count, float[] fpOut)` :2541 - Musters count of ONE colony's largest live garrison fleets whatever its availability reads (a staged plan's entry, IncursionManager.launchStrike:
+- `ThreatColonyManager.peekMuster(MarketAPI market, int count)` :2564 - peekGarrison fleet by fleet, in the order consumeGarrison takes them:
+- `ThreatColonyManager.consumeGarrison(MarketAPI market, int count)` :2583 - Musters up to count Defense Swarm fleets as the substance of an expedition:
+- `ThreatColonyManager.consumeGarrison(MarketAPI market, int count, float[] fpOut)` :2592 - consumeGarrison, adding the mustered swarms' fleet points into fpOut[0]:
+- `ThreatColonyManager.musterPool(MarketAPI market, int count, boolean despawn, float[] fpOut, List<MusterFleet> fleetsOut)` :2601 - consumeGarrison's walk;
+- `ThreatColonyManager.musterFrom(MarketAPI market, int n, int skip, boolean despawn, List<Integer> out, float[] fpOut, List<MusterFleet> fleetsOut, boolean all)` :2630 - Takes up to n of the colony's largest live garrison fleets, after the first skip:
+- `ThreatColonyManager.swarmCount(CampaignFleetAPI fleet)` :2669 - How many swarms a garrison fleet embodies (SWARM_COUNT_KEY):
+- `ThreatColonyManager.expeditionSizeFor(CampaignFleetAPI swarm)` :2682 - The expedition fleet size tier that re-embodies this garrison swarm as EXACTLY the fleet that left orbit:
+- `ThreatColonyManager.pickForgeSource(StarSystemAPI target, boolean requireStable)` :2710 - Nearest colony that can fabricate and dispatch a wave at the target:
+- `ThreatColonyManager.forgeSourceBlock(MarketAPI market, boolean requireStable)` :2762 - Why a colony can send no wave now - pickForgeSource's gates in its order, with the figures of the one that failed - or null when it could:
+- `ThreatColonyManager.fleetFPs(MarketAPI market)` :2780 - The colony's live garrison fleets' FP, largest first, for a log line.
+- `ThreatColonyManager.shipsAvailable(MarketAPI market)` :2794 - Ship-hull availability in the hive economy as seen from this market.
+- `ThreatColonyManager.ogSystemHasRareOre()` :2801 - Whether the recorded OG home system carries rare-ore deposits.
+- `ThreatColonyManager.deficitOf(MarketAPI market, String commodityId)` :2820 - The real supply-vs-demand shortfall for a commodity at this market, in econ units:
+- `ThreatColonyManager.shipSupplyMult(MarketAPI market)` :2831 - How badly the hive is short of ship hulls at this colony:
 ### colonization waves
-- `ThreatColonyManager.structureFP()` :2858 - Fleet points a structure the planner builds costs the paying world's strata (structureStrata, 750:
-- `ThreatColonyManager.seedFP()` :2863 - Fleet points a founding costs its source beyond the Seeding Swarm's hulls:
-- `ThreatColonyManager.seedWaveFP(MarketAPI source)` :2873 - The fleet points a Seeding Swarm costs its source:
-- `ThreatColonyManager.payerOf(MarketAPI market, String payerId)` :2878 - The world whose strata pay a build:
-- `ThreatColonyManager.affordStructure(MarketAPI market, String payerId, String industryId)` :2900 - Whether the structure can be paid for:
-- `ThreatColonyManager.buyStructure(MarketAPI market, String industryId, String payerId)` :2911 - Adds the structure if it is paid for (affordStructure):
-- `ThreatColonyManager.addEssentialStructure(MarketAPI market, String industryId, String payerId)` :2921 - Adds a structure the colony cannot exist without, free:
-- `ThreatColonyManager.buyWaitingStructures()` :2929 - Poll:
-- `ThreatColonyManager.settleFounding(CampaignFleetAPI fleet, MarketAPI market)` :2952 - A wave that founded its colony:
-- `ThreatColonyManager.refundFounding(CampaignFleetAPI fleet)` :2978 - A wave that will not found its colony:
-- `ThreatColonyManager.abandonWave(CampaignFleetAPI fleet)` :3005 - A wave dropped from waveFleets with no colony to found (ThreatIncData.clearSystem):
-- `ThreatColonyManager.seedingEscort(MarketAPI source)` :3019 - The escort tier of a wave the colony fabricates:
-- `ThreatColonyManager.foundingFuel(MarketAPI source, StarSystemAPI target)` :3034 - Fuel a founding from the colony at the target system takes from the stock:
-- `ThreatColonyManager.launchColonizationWave(MarketAPI source, StarSystemAPI targetSystem, PlanetAPI targetPlanet, Random random)` :3045 - Dispatches a Seeding Swarm at the target planet.
-- `ThreatColonyManager.waveStallDays(CampaignFleetAPI fleet)` :3186 - Days a wave may take:
-- `ThreatColonyManager.waveStalled(CampaignFleetAPI fleet, PlanetAPI planet)` :3193 - Whether the wave has been out longer than its passage allows (waveStallDays) without founding;
-- `ThreatColonyManager.standingNexus(StarSystemAPI system)` :3208 - The live Remnant Nexus standing in the system, or null;
-- `ThreatColonyManager.assaultNexus(CampaignFleetAPI fleet, StarSystemAPI system, PlanetAPI planet, Random random)` :3222 - The wave's fight with the Remnant Nexus of its system (2026-12-08, the user:
-- `ThreatColonyManager.ordoSpec(CampaignFleetAPI nexus)` :3320 - What vanilla gives a Nexus, as {fleets, fleet points a fleet, days a lost fleet takes to return}:
-- `ThreatColonyManager.ordoPool(CampaignFleetAPI nexus)` :3329 - The ordos of a Nexus that vanilla has not spawned, in fleet points:
-- `ThreatColonyManager.setOrdoPool(CampaignFleetAPI nexus, float fp)` :3339 - Books the pool of a Nexus after an exchange (ordoPool regrows it from this moment).
-- `ThreatColonyManager.nexusAssaultFP(StarSystemAPI system)` :3351 - Fleet points a wave bound for the system flies with beyond its carrier, to take the Remnant Nexus there:
-- `ThreatColonyManager.checkWaveArrivals(Random random)` :3358
-- `ThreatColonyManager.clearSeedingSwarmIntel()` :3561 - Seeding-swarm transit intel was removed - the player must not be able to watch the swarm spread.
-- `ThreatColonyManager.clearThreatMissionIntel()` :3577 - Vanilla's procedural mission generators treat any faction with markets in the economy as a legitimate mission poster - so the moment the hive economy went live, the THREAT began offering survey commis
-- `ThreatColonyManager.retireFleet(CampaignFleetAPI fleet, StarSystemAPI system)` :3599
+- `ThreatColonyManager.structureFP()` :2860 - Fleet points a structure the planner builds costs the paying world's strata (structureStrata, 750:
+- `ThreatColonyManager.seedFP()` :2865 - Fleet points a founding costs its source beyond the Seeding Swarm's hulls:
+- `ThreatColonyManager.seedWaveFP(MarketAPI source)` :2875 - The fleet points a Seeding Swarm costs its source:
+- `ThreatColonyManager.payerOf(MarketAPI market, String payerId)` :2880 - The world whose strata pay a build:
+- `ThreatColonyManager.affordStructure(MarketAPI market, String payerId, String industryId)` :2902 - Whether the structure can be paid for:
+- `ThreatColonyManager.buyStructure(MarketAPI market, String industryId, String payerId)` :2913 - Adds the structure if it is paid for (affordStructure):
+- `ThreatColonyManager.addEssentialStructure(MarketAPI market, String industryId, String payerId)` :2923 - Adds a structure the colony cannot exist without, free:
+- `ThreatColonyManager.buyWaitingStructures()` :2931 - Poll:
+- `ThreatColonyManager.settleFounding(CampaignFleetAPI fleet, MarketAPI market)` :2954 - A wave that founded its colony:
+- `ThreatColonyManager.refundFounding(CampaignFleetAPI fleet)` :2980 - A wave that will not found its colony:
+- `ThreatColonyManager.abandonWave(CampaignFleetAPI fleet)` :3007 - A wave dropped from waveFleets with no colony to found (ThreatIncData.clearSystem):
+- `ThreatColonyManager.seedingEscort(MarketAPI source)` :3021 - The escort tier of a wave the colony fabricates:
+- `ThreatColonyManager.foundingFuel(MarketAPI source, StarSystemAPI target)` :3036 - Fuel a founding from the colony at the target system takes from the stock:
+- `ThreatColonyManager.launchColonizationWave(MarketAPI source, StarSystemAPI targetSystem, PlanetAPI targetPlanet, Random random)` :3047 - Dispatches a Seeding Swarm at the target planet.
+- `ThreatColonyManager.waveStallDays(CampaignFleetAPI fleet)` :3188 - Days a wave may take:
+- `ThreatColonyManager.waveStalled(CampaignFleetAPI fleet, PlanetAPI planet)` :3195 - Whether the wave has been out longer than its passage allows (waveStallDays) without founding;
+- `ThreatColonyManager.standingNexus(StarSystemAPI system)` :3210 - The live Remnant Nexus standing in the system, or null;
+- `ThreatColonyManager.assaultNexus(CampaignFleetAPI fleet, StarSystemAPI system, PlanetAPI planet, Random random)` :3224 - The wave's fight with the Remnant Nexus of its system (2026-12-08, the user:
+- `ThreatColonyManager.ordoSpec(CampaignFleetAPI nexus)` :3322 - What vanilla gives a Nexus, as {fleets, fleet points a fleet, days a lost fleet takes to return}:
+- `ThreatColonyManager.ordoPool(CampaignFleetAPI nexus)` :3331 - The ordos of a Nexus that vanilla has not spawned, in fleet points:
+- `ThreatColonyManager.setOrdoPool(CampaignFleetAPI nexus, float fp)` :3341 - Books the pool of a Nexus after an exchange (ordoPool regrows it from this moment).
+- `ThreatColonyManager.nexusAssaultFP(StarSystemAPI system)` :3353 - Fleet points a wave bound for the system flies with beyond its carrier, to take the Remnant Nexus there:
+- `ThreatColonyManager.checkWaveArrivals(Random random)` :3360
+- `ThreatColonyManager.clearSeedingSwarmIntel()` :3563 - Seeding-swarm transit intel was removed - the player must not be able to watch the swarm spread.
+- `ThreatColonyManager.clearThreatMissionIntel()` :3579 - Vanilla's procedural mission generators treat any faction with markets in the economy as a legitimate mission poster - so the moment the hive economy went live, the THREAT began offering survey commis
+- `ThreatColonyManager.retireFleet(CampaignFleetAPI fleet, StarSystemAPI system)` :3601
 ### in-system expansion
-- `ThreatColonyManager.anyWaveInFlight()` :3622 - Whether any colonization wave is in flight - the board's "the war is not over yet" test.
-- `ThreatColonyManager.anyNominalColony()` :3633 - Whether ANY hive colony runs a nominal forge economy.
-- `ThreatColonyManager.tryExpandInSystem(Random random)` :3655 - The swarm consolidates before it reaches outward:
+- `ThreatColonyManager.anyWaveInFlight()` :3624 - Whether any colonization wave is in flight - the board's "the war is not over yet" test.
+- `ThreatColonyManager.anyNominalColony()` :3635 - Whether ANY hive colony runs a nominal forge economy.
+- `ThreatColonyManager.tryExpandInSystem(Random random)` :3657 - The swarm consolidates before it reaches outward:
 ### vitality: health-scaled growth, and decline under siege
-- `ThreatColonyManager.disruptedDefenseResilience(Industry ind)` :3695 - How much of a defensive organ's bonus still fires while it is disrupted:
-- `ThreatColonyManager.refreshWornDefenses()` :3711 - Keeps the worn defense figure current.
-- `ThreatColonyManager.organDown(Industry ind)` :3722 - An organ counts as down when missing, disrupted, or non-functional.
-- `ThreatColonyManager.coreStands(MarketAPI market)` :3727 - Whether the world's Fabrication Core stands - built, functional, not disrupted:
-- `ThreatColonyManager.anyOrganDisrupted(MarketAPI market)` :3737 - Whether any of the colony's key organs (Core, Nexus, port) is currently disrupted - the "under active siege" test.
-- `ThreatColonyManager.disruptedOrganNames(MarketAPI market)` :3747 - The display names of the colony's key organs (Fabrication Core, Swarm Nexus, Port) that are currently disrupted, in that order.
-- `ThreatColonyManager.computeFabricationMult(MarketAPI market)` :3778 - The fabrication half of colony health:
-- `ThreatColonyManager.wornDownFactor(Industry ind, float base)` :3806 - A disrupted organ's fabrication factor:
-- `ThreatColonyManager.computeSupplyMult(MarketAPI market)` :3822 - The REDUCED-CAPACITY half:
-- `ThreatColonyManager.computeHealth(MarketAPI market)` :3850 - Colony health in [0..1] = fabrication (the Core, worn by its disruption days) x supply (inputs, reduced capacity).
-- `ThreatColonyManager.growthMultFor(float health)` :3859 - Growth pace [0..1] for a health value - shared by the tick and the UI.
-- `ThreatColonyManager.effectiveTickDays()` :3868 - The effective tick length the vitality engine runs at (fast-clock aware).
-- `ThreatColonyManager.updateColonyVitality(float elapsedDays)` :3893 - Called from the fast-cadence poll (~half-day), NOT the 30-day tick:
-- `ThreatColonyManager.applyHiveOutput(MarketAPI market)` :3921 - A HIVE INDUSTRY PRODUCES AT ITS SIZE (the user, 2026-10-26, after hw277:
-- `ThreatColonyManager.coreDemand(int size, String commodityId)` :3938 - The Fabrication Core's demand for an input at a hive size:
-- `ThreatColonyManager.coreDemand(MarketAPI market, String commodityId)` :3946 - The same for a world:
-- `ThreatColonyManager.consumingTo(MarketAPI market)` :3953 - The size a conquered hive is consuming its world up to (CONSUME_TO_FLAG);
-- `ThreatColonyManager.growing()` :3974 - Strata a day the state moves the world:
-- `ThreatColonyManager.starving()` :3975
-- `ThreatColonyManager.word()` :3976
-- `ThreatColonyManager.coreState(MarketAPI market)` :3988 - THE CORE'S STATE (the user, 2026-10-25, rounds 1-2):
-- `ThreatColonyManager.famine(int demand, int have)` :4041 - A famine:
-- `ThreatColonyManager.nextSizeFed(MarketAPI market, int size)` :4050 - Whether the market sees the Core's inputs for the size above size well enough not to starve there (fewer than two units short across both, no famine) - the Core grows a world only into a size it can f
-- `ThreatColonyManager.inputsText(MarketAPI market, int size)` :4064 - The world's inputs for the log:
-- `ThreatColonyManager.available(MarketAPI market, String commodityId)` :4072 - Units of a commodity the market sees now (vanilla's available:
-- `ThreatColonyManager.availableAt(MarketAPI market, String commodityId, int demand)` :4085 - Units of a commodity the market would see at a demand of demand - vanilla's own rule (CommodityMarketData, decompiled 2026-10-26):
-- `ThreatColonyManager.tempShortage(MarketAPI market, String commodityId)` :4108 - Units vanilla's temporary shortages hold off a commodity now:
-- `ThreatColonyManager.starveText(MarketAPI market, int size)` :4120 - Why a world starves, for the log:
-- `ThreatColonyManager.advanceCoreGrowth(MarketAPI market, float elapsedDays)` :4133 - The Core's state moved over the poll (coreState):
-- `ThreatColonyManager.growing(MarketAPI market)` :4162 - Whether the Core grows the world now (coreState).
-- `ThreatColonyManager.growthPace(MarketAPI market)` :4167 - The world's growth now, of a world of its size fed in full:
-- `ThreatColonyManager.daysToLoseSize(MarketAPI market)` :4177 - Days until a starving hive loses its size at the rate it starves now (a size-1 world:
-- `ThreatColonyManager.daysToNextSize(MarketAPI market)` :4191 - Days until a hive grows its next size at the rate the Core grows it now;
-- `ThreatColonyManager.applyHiveOrder(MarketAPI market)` :4208 - Machine hive-order (docs/suppression-balance.md v2 section 5):
-- `ThreatColonyManager.growColony(MarketAPI market, int cap)` :4221 - One growth step:
-- `ThreatColonyManager.eradicate(MarketAPI market, String byFactionId, String how)` :4247 - ERADICATION:
+- `ThreatColonyManager.disruptedDefenseResilience(Industry ind)` :3697 - How much of a defensive organ's bonus still fires while it is disrupted:
+- `ThreatColonyManager.refreshWornDefenses()` :3713 - Keeps the worn defense figure current.
+- `ThreatColonyManager.organDown(Industry ind)` :3724 - An organ counts as down when missing, disrupted, or non-functional.
+- `ThreatColonyManager.coreStands(MarketAPI market)` :3729 - Whether the world's Fabrication Core stands - built, functional, not disrupted:
+- `ThreatColonyManager.anyOrganDisrupted(MarketAPI market)` :3739 - Whether any of the colony's key organs (Core, Nexus, port) is currently disrupted - the "under active siege" test.
+- `ThreatColonyManager.disruptedOrganNames(MarketAPI market)` :3749 - The display names of the colony's key organs (Fabrication Core, Swarm Nexus, Port) that are currently disrupted, in that order.
+- `ThreatColonyManager.computeFabricationMult(MarketAPI market)` :3780 - The fabrication half of colony health:
+- `ThreatColonyManager.wornDownFactor(Industry ind, float base)` :3808 - A disrupted organ's fabrication factor:
+- `ThreatColonyManager.computeSupplyMult(MarketAPI market)` :3824 - The REDUCED-CAPACITY half:
+- `ThreatColonyManager.computeHealth(MarketAPI market)` :3852 - Colony health in [0..1] = fabrication (the Core, worn by its disruption days) x supply (inputs, reduced capacity).
+- `ThreatColonyManager.growthMultFor(float health)` :3861 - Growth pace [0..1] for a health value - shared by the tick and the UI.
+- `ThreatColonyManager.effectiveTickDays()` :3870 - The effective tick length the vitality engine runs at (fast-clock aware).
+- `ThreatColonyManager.updateColonyVitality(float elapsedDays)` :3895 - Called from the fast-cadence poll (~half-day), NOT the 30-day tick:
+- `ThreatColonyManager.applyHiveOutput(MarketAPI market)` :3923 - A HIVE INDUSTRY PRODUCES AT ITS SIZE (the user, 2026-10-26, after hw277:
+- `ThreatColonyManager.coreDemand(int size, String commodityId)` :3940 - The Fabrication Core's demand for an input at a hive size:
+- `ThreatColonyManager.coreDemand(MarketAPI market, String commodityId)` :3948 - The same for a world:
+- `ThreatColonyManager.consumingTo(MarketAPI market)` :3955 - The size a conquered hive is consuming its world up to (CONSUME_TO_FLAG);
+- `ThreatColonyManager.growing()` :3976 - Strata a day the state moves the world:
+- `ThreatColonyManager.starving()` :3977
+- `ThreatColonyManager.word()` :3978
+- `ThreatColonyManager.coreState(MarketAPI market)` :3990 - THE CORE'S STATE (the user, 2026-10-25, rounds 1-2):
+- `ThreatColonyManager.famine(int demand, int have)` :4043 - A famine:
+- `ThreatColonyManager.nextSizeFed(MarketAPI market, int size)` :4052 - Whether the market sees the Core's inputs for the size above size well enough not to starve there (fewer than two units short across both, no famine) - the Core grows a world only into a size it can f
+- `ThreatColonyManager.inputsText(MarketAPI market, int size)` :4066 - The world's inputs for the log:
+- `ThreatColonyManager.available(MarketAPI market, String commodityId)` :4074 - Units of a commodity the market sees now (vanilla's available:
+- `ThreatColonyManager.availableAt(MarketAPI market, String commodityId, int demand)` :4087 - Units of a commodity the market would see at a demand of demand - vanilla's own rule (CommodityMarketData, decompiled 2026-10-26):
+- `ThreatColonyManager.tempShortage(MarketAPI market, String commodityId)` :4110 - Units vanilla's temporary shortages hold off a commodity now:
+- `ThreatColonyManager.starveText(MarketAPI market, int size)` :4122 - Why a world starves, for the log:
+- `ThreatColonyManager.advanceCoreGrowth(MarketAPI market, float elapsedDays)` :4135 - The Core's state moved over the poll (coreState):
+- `ThreatColonyManager.growing(MarketAPI market)` :4164 - Whether the Core grows the world now (coreState).
+- `ThreatColonyManager.growthPace(MarketAPI market)` :4169 - The world's growth now, of a world of its size fed in full:
+- `ThreatColonyManager.daysToLoseSize(MarketAPI market)` :4179 - Days until a starving hive loses its size at the rate it starves now (a size-1 world:
+- `ThreatColonyManager.daysToNextSize(MarketAPI market)` :4193 - Days until a hive grows its next size at the rate the Core grows it now;
+- `ThreatColonyManager.applyHiveOrder(MarketAPI market)` :4210 - Machine hive-order (docs/suppression-balance.md v2 section 5):
+- `ThreatColonyManager.growColony(MarketAPI market, int cap)` :4223 - One growth step:
+- `ThreatColonyManager.eradicate(MarketAPI market, String byFactionId, String how)` :4249 - ERADICATION:
 ### garrisons
-- `ThreatColonyManager.desiredGarrison(int size)` :4266 - Garrison composition by colony size;
+- `ThreatColonyManager.desiredGarrison(int size)` :4268 - Garrison composition by colony size;
 ### slot fitness: a garrison slot is a promise of a certain weight of defense
-- `ThreatColonyManager.swarmTier(CampaignFleetAPI swarm)` :4284 - The escort tier a swarm was fabricated at (LOW for untagged legacy swarms).
-- `ThreatColonyManager.isUnderStrength(CampaignFleetAPI swarm)` :4294 - Whether a swarm has been shot down to a shell of itself:
-- `ThreatColonyManager.isFitForSlot(CampaignFleetAPI swarm, int[] slot)` :4309 - Whether a swarm genuinely HOLDS a garrison slot:
-- `ThreatColonyManager.countFitGarrison(MarketAPI market)` :4319 - How many of a colony's garrison slots are properly held.
-- `ThreatColonyManager.compare(CampaignFleetAPI a, CampaignFleetAPI b)` :4327
-- `ThreatColonyManager.compare(int[] a, int[] b)` :4335
-- `ThreatColonyManager.nextSlotTier(MarketAPI market)` :4351 - The escort tier the colony's NEXT open slot demands - the bar a reinforcement must clear to be worth sending here.
-- `ThreatColonyManager.hasSwarmOfTier(MarketAPI market, int tier)` :4358 - Whether the colony has a live swarm fabricated at or above this tier.
-- `ThreatColonyManager.weakestWeakHolder(MarketAPI market)` :4372 - The weakest unambiguous weak holder on station - below even the colony's least demanding slot's tier, or under strength - that is not currently in a battle.
-- `ThreatColonyManager.maintainGarrisons(Random random)` :4395 - Each poll:
-- `ThreatColonyManager.maintainColonyGarrisons(Random random, Map<String, Float> ledgerFP)` :4403 - maintainGarrisons' loop over the colonies:
-- `ThreatColonyManager.launchStockFleets(MarketAPI market)` :4421 - The fleets that are a colony's launch stock in substance:
+- `ThreatColonyManager.swarmTier(CampaignFleetAPI swarm)` :4286 - The escort tier a swarm was fabricated at (LOW for untagged legacy swarms).
+- `ThreatColonyManager.isUnderStrength(CampaignFleetAPI swarm)` :4296 - Whether a swarm has been shot down to a shell of itself:
+- `ThreatColonyManager.isFitForSlot(CampaignFleetAPI swarm, int[] slot)` :4311 - Whether a swarm genuinely HOLDS a garrison slot:
+- `ThreatColonyManager.countFitGarrison(MarketAPI market)` :4321 - How many of a colony's garrison slots are properly held.
+- `ThreatColonyManager.compare(CampaignFleetAPI a, CampaignFleetAPI b)` :4329
+- `ThreatColonyManager.compare(int[] a, int[] b)` :4337
+- `ThreatColonyManager.nextSlotTier(MarketAPI market)` :4353 - The escort tier the colony's NEXT open slot demands - the bar a reinforcement must clear to be worth sending here.
+- `ThreatColonyManager.hasSwarmOfTier(MarketAPI market, int tier)` :4360 - Whether the colony has a live swarm fabricated at or above this tier.
+- `ThreatColonyManager.weakestWeakHolder(MarketAPI market)` :4374 - The weakest unambiguous weak holder on station - below even the colony's least demanding slot's tier, or under strength - that is not currently in a battle.
+- `ThreatColonyManager.maintainGarrisons(Random random)` :4397 - Each poll:
+- `ThreatColonyManager.maintainColonyGarrisons(Random random, Map<String, Float> ledgerFP)` :4405 - maintainGarrisons' loop over the colonies:
+- `ThreatColonyManager.launchStockFleets(MarketAPI market)` :4423 - The fleets that are a colony's launch stock in substance:
 ### the bank is the strata (phase A, 2026-10-25): every Threat fleet is budded
-- `ThreatColonyManager.staged(String marketId)` :4485 - Fleet points staged at the colony, by market id.
-- `ThreatColonyManager.stage(MarketAPI market, float fp)` :4492 - Stages fleet points at the colony for a bill it is about to pay (a pooled founding, a funded strike):
-- `ThreatColonyManager.spareFP(MarketAPI market)` :4498 - The strata the colony holds above its size's own and above keepStrata, in fleet points:
-- `ThreatColonyManager.strikeSpareFP(MarketAPI market)` :4505 - The strata above keepStrata (800, a critical producer's size), in fleet points:
-- `ThreatColonyManager.keepStrata(MarketAPI market)` :4519 - The strata a strike or a shift leaves on the world:
-- `ThreatColonyManager.criticalProducers()` :4531 - The hive worlds that are the sole largest source of a producer industry (keepStrata), read once a quarter-day.
-- `ThreatColonyManager.bankedFP(MarketAPI market)` :4556 - The colony's bank:
-- `ThreatColonyManager.chargeFP(MarketAPI market, float fp)` :4562 - Takes fleet points out of the colony:
-- `ThreatColonyManager.chargeFP(MarketAPI market, float fp, boolean keepSize)` :4573 - chargeFP;
-- `ThreatColonyManager.chargeFP(MarketAPI market, float fp, boolean keepSize, boolean strikeToo)` :4582 - chargeFP;
-- `ThreatColonyManager.creditFP(MarketAPI market, float fp)` :4605 - Puts fleet points back into the colony's strata (hulls recycled, survivors home);
-- `ThreatColonyManager.absorb(MarketAPI market, float strata)` :4611 - Adds strata to the world up to its cap, the rest to the nearest other live hive world with room (one hop;
-- `ThreatColonyManager.strataDistanceLY(MarketAPI a, MarketAPI b)` :4638 - Light-years between two markets (Float.MAX_VALUE when either has no hyperspace location).
-- `ThreatColonyManager.poolSystemBanks(MarketAPI source, float bill)` :4651 - Whether the source's bank, topped up from its system's other colonies, pays the bill;
-- `ThreatColonyManager.poolSystemBanks(MarketAPI source, float bill, String what)` :4656 - poolSystemBanks for a bill of this kind, named in the log ("Founding bill at ...", "Swarm Bastion bill at ...").
-- `ThreatColonyManager.strikeFund()` :4698 - THE STRIKE FUND is the hive's spare strata (phase A, 2026-10-25;
-- `ThreatColonyManager.strikeGivable(MarketAPI m)` :4705 - What a world gives a strike:
-- `ThreatColonyManager.strikeEscrow()` :4711 - Fleet points the offensive holds in escrow for prongs it has priced (strikeFund is read net of them).
-- `ThreatColonyManager.addStrikeFund(float fp)` :4717 - The offensive's escrow:
-- `ThreatColonyManager.strikeFundPerMonth()` :4722 - Fleet points a month the fund gains:
-- `ThreatColonyManager.hiveFabricationPerMonth()` :4728 - Fleet points a month the hive's Fabrication Cores grow on the worlds growing now (coreState):
-- `ThreatColonyManager.spendStrikeFund(MarketAPI staging, float bill)` :4742 - Pays the bill from the strike fund:
-- `ThreatColonyManager.compare(MarketAPI a, MarketAPI b)` :4764
-- `ThreatColonyManager.takeStrikeFP(MarketAPI market, float fp)` :4781 - Takes up to this many fleet points of strata off a world for a strike, down to shiftFloorStrata (a size or more with it);
-- `ThreatColonyManager.hiveGivers(MarketAPI source)` :4790 - Every live colony of the hive that gives to a staged strike's bill:
-- `ThreatColonyManager.hivePoolableFP(MarketAPI source)` :4803 - What the whole hive could put toward a staged strike at the source:
-- `ThreatColonyManager.poolHiveBanks(MarketAPI source, float bill, String what)` :4815 - poolSystemBanks across the whole hive, for a staged strike (the user, 2026-10-05:
-- `ThreatColonyManager.compare(MarketAPI a, MarketAPI b)` :4824
-- `ThreatColonyManager.poolableFP(MarketAPI source)` :4844 - What poolSystemBanks could put toward a bill at the source:
-- `ThreatColonyManager.canAffordFP(MarketAPI market, float fp)` :4857 - Whether the colony's bank pays for a fleet of this many points.
-- `ThreatColonyManager.fpBank(String marketId)` :4862 - The bank by market id (the hooks' API:
-- `ThreatColonyManager.drawFP(String marketId, float fp)` :4867 - Takes fleet points out of a colony by market id (chargeFP).
-- `ThreatColonyManager.creditFP(String marketId, float fp)` :4872 - Puts fleet points back into a colony's strata by market id (survivors home, hulls recycled).
-- `ThreatColonyManager.migrateBankToStrata()` :4881 - Once per save (KEY_STRATA_MIGRATED):
+- `ThreatColonyManager.staged(String marketId)` :4487 - Fleet points staged at the colony, by market id.
+- `ThreatColonyManager.stage(MarketAPI market, float fp)` :4494 - Stages fleet points at the colony for a bill it is about to pay (a pooled founding, a funded strike):
+- `ThreatColonyManager.spareFP(MarketAPI market)` :4500 - The strata the colony holds above its size's own and above keepStrata, in fleet points:
+- `ThreatColonyManager.strikeSpareFP(MarketAPI market)` :4507 - The strata above keepStrata (800, a critical producer's size), in fleet points:
+- `ThreatColonyManager.keepStrata(MarketAPI market)` :4521 - The strata a strike or a shift leaves on the world:
+- `ThreatColonyManager.criticalProducers()` :4533 - The hive worlds that are the sole largest source of a producer industry (keepStrata), read once a quarter-day.
+- `ThreatColonyManager.bankedFP(MarketAPI market)` :4558 - The colony's bank:
+- `ThreatColonyManager.chargeFP(MarketAPI market, float fp)` :4564 - Takes fleet points out of the colony:
+- `ThreatColonyManager.chargeFP(MarketAPI market, float fp, boolean keepSize)` :4575 - chargeFP;
+- `ThreatColonyManager.chargeFP(MarketAPI market, float fp, boolean keepSize, boolean strikeToo)` :4584 - chargeFP;
+- `ThreatColonyManager.creditFP(MarketAPI market, float fp)` :4607 - Puts fleet points back into the colony's strata (hulls recycled, survivors home);
+- `ThreatColonyManager.absorb(MarketAPI market, float strata)` :4613 - Adds strata to the world up to its cap, the rest to the nearest other live hive world with room (one hop;
+- `ThreatColonyManager.strataDistanceLY(MarketAPI a, MarketAPI b)` :4640 - Light-years between two markets (Float.MAX_VALUE when either has no hyperspace location).
+- `ThreatColonyManager.poolSystemBanks(MarketAPI source, float bill)` :4653 - Whether the source's bank, topped up from its system's other colonies, pays the bill;
+- `ThreatColonyManager.poolSystemBanks(MarketAPI source, float bill, String what)` :4658 - poolSystemBanks for a bill of this kind, named in the log ("Founding bill at ...", "Swarm Bastion bill at ...").
+- `ThreatColonyManager.strikeFund()` :4700 - THE STRIKE FUND is the hive's spare strata (phase A, 2026-10-25;
+- `ThreatColonyManager.strikeGivable(MarketAPI m)` :4707 - What a world gives a strike:
+- `ThreatColonyManager.strikeEscrow()` :4713 - Fleet points the offensive holds in escrow for prongs it has priced (strikeFund is read net of them).
+- `ThreatColonyManager.addStrikeFund(float fp)` :4719 - The offensive's escrow:
+- `ThreatColonyManager.strikeFundPerMonth()` :4724 - Fleet points a month the fund gains:
+- `ThreatColonyManager.hiveFabricationPerMonth()` :4730 - Fleet points a month the hive's Fabrication Cores grow on the worlds growing now (coreState):
+- `ThreatColonyManager.spendStrikeFund(MarketAPI staging, float bill)` :4744 - Pays the bill from the strike fund:
+- `ThreatColonyManager.compare(MarketAPI a, MarketAPI b)` :4766
+- `ThreatColonyManager.takeStrikeFP(MarketAPI market, float fp)` :4783 - Takes up to this many fleet points of strata off a world for a strike, down to shiftFloorStrata (a size or more with it);
+- `ThreatColonyManager.hiveGivers(MarketAPI source)` :4792 - Every live colony of the hive that gives to a staged strike's bill:
+- `ThreatColonyManager.hivePoolableFP(MarketAPI source)` :4805 - What the whole hive could put toward a staged strike at the source:
+- `ThreatColonyManager.poolHiveBanks(MarketAPI source, float bill, String what)` :4817 - poolSystemBanks across the whole hive, for a staged strike (the user, 2026-10-05:
+- `ThreatColonyManager.compare(MarketAPI a, MarketAPI b)` :4826
+- `ThreatColonyManager.poolableFP(MarketAPI source)` :4846 - What poolSystemBanks could put toward a bill at the source:
+- `ThreatColonyManager.canAffordFP(MarketAPI market, float fp)` :4859 - Whether the colony's bank pays for a fleet of this many points.
+- `ThreatColonyManager.fpBank(String marketId)` :4864 - The bank by market id (the hooks' API:
+- `ThreatColonyManager.drawFP(String marketId, float fp)` :4869 - Takes fleet points out of a colony by market id (chargeFP).
+- `ThreatColonyManager.creditFP(String marketId, float fp)` :4874 - Puts fleet points back into a colony's strata by market id (survivors home, hulls recycled).
+- `ThreatColonyManager.migrateBankToStrata()` :4883 - Once per save (KEY_STRATA_MIGRATED):
 ### homecoming: a fleet the bank paid for pays back what comes home
-- `ThreatColonyManager.bindToLedger(CampaignFleetAPI fleet, String homeMarketId)` :4958 - Binds the fleet to the colony's bank:
-- `ThreatColonyManager.unbindLedger(CampaignFleetAPI fleet)` :4968 - The fleet's strength is now accounted elsewhere (a garrison, another ledger):
-- `ThreatColonyManager.ledgerBound(CampaignFleetAPI fleet)` :4974 - Whether the fleet still owes its bank a homecoming credit.
-- `ThreatColonyManager.settleLedger(CampaignFleetAPI fleet, boolean destroyed)` :4984 - Credits what survives of a bound fleet to its bank and unbinds it;
-- `ThreatColonyManager.creditHome(String marketId, float fp, SectorEntityToken near)` :5004 - Credits fleet points to the colony's bank, or - the colony gone - to the live colony nearest the fleet (any live colony without one).
-- `ThreatColonyManager.nearestLiveColony(SectorEntityToken near)` :5017 - The live colony nearest the entity (any live colony without one);
-- `ThreatColonyManager.bindStrayToNearest(CampaignFleetAPI fleet)` :5039 - A garrison swarm with no colony left to hold (its colony dead, or a raider come back to none) leaves as a fleet bound for the nearest live colony's bank:
-- `ThreatColonyManager.reportFleetDespawnedToListener(CampaignFleetAPI fleet, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason reason, Object param)` :5053 - On a ledger-bound fleet:
-- `ThreatColonyManager.reportBattleOccurred(CampaignFleetAPI fleet, CampaignFleetAPI primaryWinner, com.fs.starfarer.api.campaign.BattleAPI battle)` :5059
-- `ThreatColonyManager.fpPerShipUnit30d()` :5071 - Fleet points a forge ship-unit makes a month - the income knob (threatinc_fabFPPerShipUnit, default 100).
-- `ThreatColonyManager.forgeOutput(MarketAPI market)` :5087 - Hull units a forge colony makes:
-- `ThreatColonyManager.hiveShipOutput()` :5096 - Hull units every forge of the hive makes together.
-- `ThreatColonyManager.nexusDraw(MarketAPI market)` :5108 - Hull units this colony's nexus draws:
-- `ThreatColonyManager.hiveNexusDraw()` :5117 - Hull units every nexus of the hive draws together.
+- `ThreatColonyManager.bindToLedger(CampaignFleetAPI fleet, String homeMarketId)` :4960 - Binds the fleet to the colony's bank:
+- `ThreatColonyManager.unbindLedger(CampaignFleetAPI fleet)` :4970 - The fleet's strength is now accounted elsewhere (a garrison, another ledger):
+- `ThreatColonyManager.ledgerBound(CampaignFleetAPI fleet)` :4976 - Whether the fleet still owes its bank a homecoming credit.
+- `ThreatColonyManager.settleLedger(CampaignFleetAPI fleet, boolean destroyed)` :4986 - Credits what survives of a bound fleet to its bank and unbinds it;
+- `ThreatColonyManager.creditHome(String marketId, float fp, SectorEntityToken near)` :5006 - Credits fleet points to the colony's bank, or - the colony gone - to the live colony nearest the fleet (any live colony without one).
+- `ThreatColonyManager.nearestLiveColony(SectorEntityToken near)` :5019 - The live colony nearest the entity (any live colony without one);
+- `ThreatColonyManager.bindStrayToNearest(CampaignFleetAPI fleet)` :5041 - A garrison swarm with no colony left to hold (its colony dead, or a raider come back to none) leaves as a fleet bound for the nearest live colony's bank:
+- `ThreatColonyManager.reportFleetDespawnedToListener(CampaignFleetAPI fleet, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason reason, Object param)` :5055 - On a ledger-bound fleet:
+- `ThreatColonyManager.reportBattleOccurred(CampaignFleetAPI fleet, CampaignFleetAPI primaryWinner, com.fs.starfarer.api.campaign.BattleAPI battle)` :5061
+- `ThreatColonyManager.fpPerShipUnit30d()` :5073 - Fleet points a forge ship-unit makes a month - the income knob (threatinc_fabFPPerShipUnit, default 100).
+- `ThreatColonyManager.forgeOutput(MarketAPI market)` :5089 - Hull units a forge colony makes:
+- `ThreatColonyManager.hiveShipOutput()` :5098 - Hull units every forge of the hive makes together.
+- `ThreatColonyManager.nexusDraw(MarketAPI market)` :5110 - Hull units this colony's nexus draws:
+- `ThreatColonyManager.hiveNexusDraw()` :5119 - Hull units every nexus of the hive draws together.
 ### upkeep: a standing fleet cost its bank while it existed - not charged since phase A (2026-10-25); the rate stays for the readouts
-- `ThreatColonyManager.upkeepPerDay(float fleetFP)` :5137 - Upkeep a day on this many fleet points (threatinc_garrisonUpkeepPerMonth per 30 days).
-- `ThreatColonyManager.garrisonFP(List<CampaignFleetAPI> fleets)` :5142 - Fleet points of the garrison on station (its list alone).
-- `ThreatColonyManager.awayFleetSupplies(MarketAPI market)` :5158 - Supplies a month of the colony's fleets away but not on the ledger:
-- `ThreatColonyManager.awayFleetsLine()` :5179 - The census's snapshot of the hive's fleets away by kind - every live fleet on a ledger that is not a garrison (ledgerFleetFP's set), the abstract strikes, the raiders and the reinforcements in transit
-- `ThreatColonyManager.tally(Map<String, float[]> by, String kind, float fp, float perMonth)` :5222
-- `ThreatColonyManager.navyFP(MarketAPI market, List<CampaignFleetAPI> fleets)` :5230 - The colony's garrison FP above its patrols (ThreatPosture.minimumFP):
-- `ThreatColonyManager.ownedFleetFP(MarketAPI market, List<CampaignFleetAPI> fleets)` :5239 - Fleet points of the fleets the colony keeps near home:
-- `ThreatColonyManager.upkeepLog(String marketId)` :5287
-- `ThreatColonyManager.flushUpkeepMonth()` :5300 - Every 30 days:
-- `ThreatColonyManager.hiveLedgerSummary()` :5334 - The hive's fleet economy in one line for the census:
-- `ThreatColonyManager.clearFabrication(String marketId)` :5351 - The colony's ledger is gone with it.
-- `ThreatColonyManager.swarmCostEstimate(int[] spec)` :5363 - What a swarm of this spec ({fabricators, escort tier}) costs:
-- `ThreatColonyManager.swarmCostEstimate(String job, int[] spec)` :5372 - swarmCostEstimate for a fleet of this job (ThreatFleetComposer.JOB_*):
-- `ThreatColonyManager.costKey(String job, int[] spec)` :5387 - The fabCosts key:
-- `ThreatColonyManager.learnSwarmCost(int[] spec, float fp)` :5393 - Folds a fabricated garrison swarm's real cost into its spec's mean (a quarter weight).
-- `ThreatColonyManager.learnSwarmCost(String job, int[] spec, float fp)` :5398 - Folds a fleet of this job's real cost into its job and spec's mean (a quarter weight).
-- `ThreatColonyManager.fabricateGarrisonSwarm(MarketAPI market, int[] spec, Random random)` :5411 - Fabricates one Defense Swarm of the given garrison-table slot ({numFabricators, escort-strength ordinal}) and parks it in orbit over the colony;
-- `ThreatColonyManager.buildGarrisonSwarm(MarketAPI market, int[] spec, Random random)` :5418 - fabricateGarrisonSwarm's fleet, built and tagged but not yet in space (placeGarrisonSwarm, or growGarrisonFleet).
-- `ThreatColonyManager.placeGarrisonSwarm(MarketAPI market, CampaignFleetAPI fleet, Random random)` :5437 - Parks a built swarm in orbit over its colony (buildGarrisonSwarm checked the planet and system).
-- `ThreatColonyManager.maxShipsPerFleet()` :5446 - The engine's ship limit for an AI fleet (settings maxShipsInAIFleet, vanilla's 30, our settings.json 60):
-- `ThreatColonyManager.swarmFabs(CampaignFleetAPI swarm)` :5451 - The fabricator count a swarm was fabricated with (0 for untagged legacy swarms).
-- `ThreatColonyManager.garrisonHostFor(List<CampaignFleetAPI> fleets, SectorEntityToken planet, int[] spec, CampaignFleetAPI swarm)` :5463 - The standing garrison fleet a freshly built swarm of this spec joins:
-- `ThreatColonyManager.growGarrisonFleet(CampaignFleetAPI host, CampaignFleetAPI swarm)` :5488 - Moves a built, unplaced swarm's ships into a standing garrison fleet of its spec (garrisonHostFor):
-- `ThreatColonyManager.mergeInto(CampaignFleetAPI host, CampaignFleetAPI from)` :5501 - Moves every ship of a built fleet that never took to space into host (the garrison's growth, a strike's packed fleets).
-- `ThreatColonyManager.fillGarrisonNow(MarketAPI market, Random random)` :5516 - Debug (ThreatDebugWar):
+- `ThreatColonyManager.upkeepPerDay(float fleetFP)` :5139 - Upkeep a day on this many fleet points (threatinc_garrisonUpkeepPerMonth per 30 days).
+- `ThreatColonyManager.garrisonFP(List<CampaignFleetAPI> fleets)` :5144 - Fleet points of the garrison on station (its list alone).
+- `ThreatColonyManager.awayFleetSupplies(MarketAPI market)` :5160 - Supplies a month of the colony's fleets away but not on the ledger:
+- `ThreatColonyManager.awayFleetsLine()` :5181 - The census's snapshot of the hive's fleets away by kind - every live fleet on a ledger that is not a garrison (ledgerFleetFP's set), the abstract strikes, the raiders and the reinforcements in transit
+- `ThreatColonyManager.tally(Map<String, float[]> by, String kind, float fp, float perMonth)` :5224
+- `ThreatColonyManager.navyFP(MarketAPI market, List<CampaignFleetAPI> fleets)` :5232 - The colony's garrison FP above its patrols (ThreatPosture.minimumFP):
+- `ThreatColonyManager.ownedFleetFP(MarketAPI market, List<CampaignFleetAPI> fleets)` :5241 - Fleet points of the fleets the colony keeps near home:
+- `ThreatColonyManager.upkeepLog(String marketId)` :5289
+- `ThreatColonyManager.flushUpkeepMonth()` :5302 - Every 30 days:
+- `ThreatColonyManager.hiveLedgerSummary()` :5336 - The hive's fleet economy in one line for the census:
+- `ThreatColonyManager.clearFabrication(String marketId)` :5353 - The colony's ledger is gone with it.
+- `ThreatColonyManager.swarmCostEstimate(int[] spec)` :5365 - What a swarm of this spec ({fabricators, escort tier}) costs:
+- `ThreatColonyManager.swarmCostEstimate(String job, int[] spec)` :5374 - swarmCostEstimate for a fleet of this job (ThreatFleetComposer.JOB_*):
+- `ThreatColonyManager.costKey(String job, int[] spec)` :5389 - The fabCosts key:
+- `ThreatColonyManager.learnSwarmCost(int[] spec, float fp)` :5395 - Folds a fabricated garrison swarm's real cost into its spec's mean (a quarter weight).
+- `ThreatColonyManager.learnSwarmCost(String job, int[] spec, float fp)` :5400 - Folds a fleet of this job's real cost into its job and spec's mean (a quarter weight).
+- `ThreatColonyManager.fabricateGarrisonSwarm(MarketAPI market, int[] spec, Random random)` :5413 - Fabricates one Defense Swarm of the given garrison-table slot ({numFabricators, escort-strength ordinal}) and parks it in orbit over the colony;
+- `ThreatColonyManager.buildGarrisonSwarm(MarketAPI market, int[] spec, Random random)` :5420 - fabricateGarrisonSwarm's fleet, built and tagged but not yet in space (placeGarrisonSwarm, or growGarrisonFleet).
+- `ThreatColonyManager.placeGarrisonSwarm(MarketAPI market, CampaignFleetAPI fleet, Random random)` :5439 - Parks a built swarm in orbit over its colony (buildGarrisonSwarm checked the planet and system).
+- `ThreatColonyManager.maxShipsPerFleet()` :5448 - The engine's ship limit for an AI fleet (settings maxShipsInAIFleet, vanilla's 30, our settings.json 60):
+- `ThreatColonyManager.swarmFabs(CampaignFleetAPI swarm)` :5453 - The fabricator count a swarm was fabricated with (0 for untagged legacy swarms).
+- `ThreatColonyManager.garrisonHostFor(List<CampaignFleetAPI> fleets, SectorEntityToken planet, int[] spec, CampaignFleetAPI swarm)` :5465 - The standing garrison fleet a freshly built swarm of this spec joins:
+- `ThreatColonyManager.growGarrisonFleet(CampaignFleetAPI host, CampaignFleetAPI swarm)` :5490 - Moves a built, unplaced swarm's ships into a standing garrison fleet of its spec (garrisonHostFor):
+- `ThreatColonyManager.mergeInto(CampaignFleetAPI host, CampaignFleetAPI from)` :5503 - Moves every ship of a built fleet that never took to space into host (the garrison's growth, a strike's packed fleets).
+- `ThreatColonyManager.fillGarrisonNow(MarketAPI market, Random random)` :5518 - Debug (ThreatDebugWar):
 ### garrison redistribution: colonies reinforce each other
-- `ThreatColonyManager.canRebuildGarrison(MarketAPI market)` :5531 - Whether a colony can regrow swarms it sends away:
-- `ThreatColonyManager.inboundReinforcements(String marketId)` :5538 - Reinforcement swarms currently in transit toward this colony.
-- `ThreatColonyManager.effectiveGarrison(MarketAPI market)` :5553 - A colony's garrison for balancing purposes:
-- `ThreatColonyManager.swarmsAway(String marketId)` :5567 - Defense Swarms out of orbit that are coming back to this colony:
-- `ThreatColonyManager.canReinforce(MarketAPI source, MarketAPI target)` :5581 - Whether a swarm from source can reach target.
-- `ThreatColonyManager.redistributeGarrisons()` :5626 - The swarm redistributes its Defense Swarms so no colony is left bare while a sibling sits at full strength.
-- `ThreatColonyManager.redistributeNominal(List<MarketAPI> colonies)` :5639 - redistributeGarrisons' pass toward the nominal size tables.
-- `ThreatColonyManager.compare(MarketAPI a, MarketAPI b)` :5669
-- `ThreatColonyManager.cheapestRow(MarketAPI market)` :5691 - The receiver's cheapest garrison row (its table's lowest tier), or null.
-- `ThreatColonyManager.rowFor(MarketAPI fabricator, MarketAPI receiver, float deficit)` :5709 - The swarm fabricateFor builds:
-- `ThreatColonyManager.fabricateFor(MarketAPI fabricator, MarketAPI receiver, float deficit)` :5728 - Builds the swarm rowFor sizes to the receiver's deficit at the fabricator, paid from its bank, into its garrison to be sent on.
-- `ThreatColonyManager.pressureFleet(MarketAPI donor, float max, float deficit)` :5748 - The donor's fleet for the pressure pass:
-- `ThreatColonyManager.pickDonor(List<MarketAPI> colonies, MarketAPI receiver, int needTier)` :5767 - The donor for a receiver:
-- `ThreatColonyManager.FramePulse(CampaignFleetAPI fleet)` :5830
-- `ThreatColonyManager.isDone()` :5831
-- `ThreatColonyManager.runWhilePaused()` :5832
-- `ThreatColonyManager.advance(float amount)` :5833
-- `ThreatColonyManager.ring()` :5852 - The ring oldest first, "location x/y;
-- `ThreatColonyManager.engineLists(CampaignFleetAPI fleet, StringBuilder b)` :5878 - The overdue read's engine check (the 2026-10-09 decompile:
-- `ThreatColonyManager.pulse(CampaignFleetAPI fleet)` :5925 - Attaches the frame pulse to a reinforcement swarm once.
-- `ThreatColonyManager.dispatchReinforcement(MarketAPI source, MarketAPI target, int minTier)` :5953 - Sends one Defense Swarm from source to reinforce target.
-- `ThreatColonyManager.smallestOfTier(MarketAPI market, int minTier)` :5958 - The colony's smallest live garrison fleet of at least this tier;
-- `ThreatColonyManager.sendReinforcement(MarketAPI source, MarketAPI target, CampaignFleetAPI pick)` :5969 - dispatchReinforcement with the fleet chosen:
-- `ThreatColonyManager.sendToGarrison(CampaignFleetAPI fleet, MarketAPI target)` :6025 - A fleet from outside the garrisons - a recalled strike's (ThreatStrikeFGI.recallTo) - flies to the colony and joins its garrison on arrival, as a reinforcement does (checkReinforcementArrivals), with 
+- `ThreatColonyManager.canRebuildGarrison(MarketAPI market)` :5533 - Whether a colony can regrow swarms it sends away:
+- `ThreatColonyManager.inboundReinforcements(String marketId)` :5540 - Reinforcement swarms currently in transit toward this colony.
+- `ThreatColonyManager.effectiveGarrison(MarketAPI market)` :5555 - A colony's garrison for balancing purposes:
+- `ThreatColonyManager.swarmsAway(String marketId)` :5569 - Defense Swarms out of orbit that are coming back to this colony:
+- `ThreatColonyManager.canReinforce(MarketAPI source, MarketAPI target)` :5583 - Whether a swarm from source can reach target.
+- `ThreatColonyManager.redistributeGarrisons()` :5628 - The swarm redistributes its Defense Swarms so no colony is left bare while a sibling sits at full strength.
+- `ThreatColonyManager.redistributeNominal(List<MarketAPI> colonies)` :5641 - redistributeGarrisons' pass toward the nominal size tables.
+- `ThreatColonyManager.compare(MarketAPI a, MarketAPI b)` :5671
+- `ThreatColonyManager.cheapestRow(MarketAPI market)` :5693 - The receiver's cheapest garrison row (its table's lowest tier), or null.
+- `ThreatColonyManager.rowFor(MarketAPI fabricator, MarketAPI receiver, float deficit)` :5711 - The swarm fabricateFor builds:
+- `ThreatColonyManager.fabricateFor(MarketAPI fabricator, MarketAPI receiver, float deficit)` :5730 - Builds the swarm rowFor sizes to the receiver's deficit at the fabricator, paid from its bank, into its garrison to be sent on.
+- `ThreatColonyManager.pressureFleet(MarketAPI donor, float max, float deficit)` :5750 - The donor's fleet for the pressure pass:
+- `ThreatColonyManager.pickDonor(List<MarketAPI> colonies, MarketAPI receiver, int needTier)` :5769 - The donor for a receiver:
+- `ThreatColonyManager.FramePulse(CampaignFleetAPI fleet)` :5832
+- `ThreatColonyManager.isDone()` :5833
+- `ThreatColonyManager.runWhilePaused()` :5834
+- `ThreatColonyManager.advance(float amount)` :5835
+- `ThreatColonyManager.ring()` :5854 - The ring oldest first, "location x/y;
+- `ThreatColonyManager.engineLists(CampaignFleetAPI fleet, StringBuilder b)` :5880 - The overdue read's engine check (the 2026-10-09 decompile:
+- `ThreatColonyManager.pulse(CampaignFleetAPI fleet)` :5927 - Attaches the frame pulse to a reinforcement swarm once.
+- `ThreatColonyManager.dispatchReinforcement(MarketAPI source, MarketAPI target, int minTier)` :5955 - Sends one Defense Swarm from source to reinforce target.
+- `ThreatColonyManager.smallestOfTier(MarketAPI market, int minTier)` :5960 - The colony's smallest live garrison fleet of at least this tier;
+- `ThreatColonyManager.sendReinforcement(MarketAPI source, MarketAPI target, CampaignFleetAPI pick)` :5971 - dispatchReinforcement with the fleet chosen:
+- `ThreatColonyManager.sendToGarrison(CampaignFleetAPI fleet, MarketAPI target)` :6027 - A fleet from outside the garrisons - a recalled strike's (ThreatStrikeFGI.recallTo) - flies to the colony and joins its garrison on arrival, as a reinforcement does (checkReinforcementArrivals), with 
 ### reinforcements offline (the user, 2026-12-15)
-- `ThreatColonyManager.reinforcementsInFlight()` :6072 - Every reinforcement on its way:
-- `ThreatColonyManager.isOffline(CampaignFleetAPI fleet)` :6084 - Whether the reinforcement is flying offline:
-- `ThreatColonyManager.playerNear(Vector2f hyper)` :6089 - Whether the player is within reinforcementOfflineLY of this point of hyperspace (a fleet inside a system stands at the system's place in it).
-- `ThreatColonyManager.takeOffline(CampaignFleetAPI fleet, SectorEntityToken planet, com.fs.starfarer.api.campaign.rules.MemoryAPI mem)` :6105 - REINFORCEMENTS FLY OFFLINE AWAY FROM THE PLAYER (the user, 2026-12-15:
-- `ThreatColonyManager.pollOffline()` :6135 - The reinforcements flying offline, each poll:
-- `ThreatColonyManager.surface(CampaignFleetAPI fleet, com.fs.starfarer.api.campaign.LocationAPI loc, float x, float y, SectorEntityToken planet)` :6189 - Puts a reinforcement that flew offline back on the map at the point, live and on its way to its world as it was sent.
-- `ThreatColonyManager.checkReinforcementArrivals()` :6212 - Polls in-transit reinforcements:
-- `ThreatColonyManager.engageOnArrival(CampaignFleetAPI fleet, MarketAPI target, SectorEntityToken planet, com.fs.starfarer.api.campaign.rules.MemoryAPI mem, float hostile)` :6299 - A reinforcement within the orbit hold range of its target with hostiles over it (user, 2026-10-12):
-- `ThreatColonyManager.reportFleetDespawnedToListener(CampaignFleetAPI fleet, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason reason, Object param)` :6319 - On a swarm engaged on arrival:
-- `ThreatColonyManager.reportBattleOccurred(CampaignFleetAPI fleet, CampaignFleetAPI primaryWinner, com.fs.starfarer.api.campaign.BattleAPI battle)` :6323
-- `ThreatColonyManager.overdue(CampaignFleetAPI fleet, MarketAPI target, SectorEntityToken planet, com.fs.starfarer.api.campaign.rules.MemoryAPI mem)` :6346 - A reinforcement out longer than reinforcementOverdueDays (90) is logged where it stands (whereabouts) and given its travel order afresh, once a span (blinders on, the 365-day GO_TO_LOCATION and the or
-- `ThreatColonyManager.whereabouts(CampaignFleetAPI fleet, SectorEntityToken planet)` :6389 - Where a fleet stands and what it is doing, for the overdue read:
-- `ThreatColonyManager.digInAtConquest(CampaignFleetAPI fleet)` :6517 - A strike's landing fleet over the world it just took (ThreatSwarmDefend, the front gone):
-- `ThreatColonyManager.enforceGarrisonLeash()` :6563 - Per-frame leash enforcement (called from IncursionManager.advance):
-- `ThreatColonyManager.enforceReinforcementLeash()` :6637 - The reinforcement leash's radius in hold ranges:
-- `ThreatColonyManager.countLiveGarrison(String marketId)` :6666
-- `ThreatColonyManager.countLiveGarrisonInSystem(String systemId)` :6674
+- `ThreatColonyManager.reinforcementsInFlight()` :6074 - Every reinforcement on its way:
+- `ThreatColonyManager.isOffline(CampaignFleetAPI fleet)` :6086 - Whether the reinforcement is flying offline:
+- `ThreatColonyManager.playerNear(Vector2f hyper)` :6091 - Whether the player is within reinforcementOfflineLY of this point of hyperspace (a fleet inside a system stands at the system's place in it).
+- `ThreatColonyManager.takeOffline(CampaignFleetAPI fleet, SectorEntityToken planet, com.fs.starfarer.api.campaign.rules.MemoryAPI mem)` :6107 - REINFORCEMENTS FLY OFFLINE AWAY FROM THE PLAYER (the user, 2026-12-15:
+- `ThreatColonyManager.pollOffline()` :6137 - The reinforcements flying offline, each poll:
+- `ThreatColonyManager.surface(CampaignFleetAPI fleet, com.fs.starfarer.api.campaign.LocationAPI loc, float x, float y, SectorEntityToken planet)` :6191 - Puts a reinforcement that flew offline back on the map at the point, live and on its way to its world as it was sent.
+- `ThreatColonyManager.checkReinforcementArrivals()` :6214 - Polls in-transit reinforcements:
+- `ThreatColonyManager.engageOnArrival(CampaignFleetAPI fleet, MarketAPI target, SectorEntityToken planet, com.fs.starfarer.api.campaign.rules.MemoryAPI mem, float hostile)` :6301 - A reinforcement within the orbit hold range of its target with hostiles over it (user, 2026-10-12):
+- `ThreatColonyManager.reportFleetDespawnedToListener(CampaignFleetAPI fleet, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason reason, Object param)` :6321 - On a swarm engaged on arrival:
+- `ThreatColonyManager.reportBattleOccurred(CampaignFleetAPI fleet, CampaignFleetAPI primaryWinner, com.fs.starfarer.api.campaign.BattleAPI battle)` :6325
+- `ThreatColonyManager.overdue(CampaignFleetAPI fleet, MarketAPI target, SectorEntityToken planet, com.fs.starfarer.api.campaign.rules.MemoryAPI mem)` :6348 - A reinforcement out longer than reinforcementOverdueDays (90) is logged where it stands (whereabouts) and given its travel order afresh, once a span (blinders on, the 365-day GO_TO_LOCATION and the or
+- `ThreatColonyManager.whereabouts(CampaignFleetAPI fleet, SectorEntityToken planet)` :6391 - Where a fleet stands and what it is doing, for the overdue read:
+- `ThreatColonyManager.digInAtConquest(CampaignFleetAPI fleet)` :6519 - A strike's landing fleet over the world it just took (ThreatSwarmDefend, the front gone):
+- `ThreatColonyManager.enforceGarrisonLeash()` :6565 - Per-frame leash enforcement (called from IncursionManager.advance):
+- `ThreatColonyManager.enforceReinforcementLeash()` :6639 - The reinforcement leash's radius in hold ranges:
+- `ThreatColonyManager.countLiveGarrison(String marketId)` :6668
+- `ThreatColonyManager.countLiveGarrisonInSystem(String systemId)` :6676
 ### colony death
-- `ThreatColonyManager.pollColonies()` :6692 - Detects colonies that no longer exist (bombarded to decivilization, or otherwise removed) and clears them.
-- `ThreatColonyManager.cleanColonyMods(MarketAPI market)` :6761 - Strips everything this mod applied to a market, so the husk left behind (the planet's condition-only market) is indistinguishable from a never- colonized world - critically the econ group, or a later 
-- `ThreatColonyManager.findMarketAnywhere(String marketId, StarSystemAPI system)` :6806 - Finds a colony's market even after vanilla removed it from the economy (post-deciv the object survives, attached to its planet).
+- `ThreatColonyManager.pollColonies()` :6694 - Detects colonies that no longer exist (bombarded to decivilization, or otherwise removed) and clears them.
+- `ThreatColonyManager.cleanColonyMods(MarketAPI market)` :6763 - Strips everything this mod applied to a market, so the husk left behind (the planet's condition-only market) is indistinguishable from a never- colonized world - critically the econ group, or a later 
+- `ThreatColonyManager.findMarketAnywhere(String marketId, StarSystemAPI system)` :6808 - Finds a colony's market even after vanilla removed it from the economy (post-deciv the object survives, attached to its planet).
 ### full reset (debug)
-- `ThreatColonyManager.resetIncursion()` :6828 - Tears the entire incursion out of the save:
+- `ThreatColonyManager.resetIncursion()` :6830 - Tears the entire incursion out of the save:
 ### legacy save migration
-- `ThreatColonyManager.migrateLegacyData(Random random)` :6934 - One-time conversions for saves made under older data layouts.
-- `ThreatColonyManager.migrateToContinuousDecline()` :6950 - v4 -> v5:
-- `ThreatColonyManager.migrateToSiegeRework()` :6968 - v3 -> v4 (siege rework):
-- `ThreatColonyManager.migrateHivesToColonies(Random random)` :6983 - v1 -> v2:
-- `ThreatColonyManager.migrateToMultiColony()` :7030 - v2 -> v3:
-- `ThreatColonyManager.moveKey(String mapKey, String fromKey, String toKey)` :7071
+- `ThreatColonyManager.migrateLegacyData(Random random)` :6936 - One-time conversions for saves made under older data layouts.
+- `ThreatColonyManager.migrateToContinuousDecline()` :6952 - v4 -> v5:
+- `ThreatColonyManager.migrateToSiegeRework()` :6970 - v3 -> v4 (siege rework):
+- `ThreatColonyManager.migrateHivesToColonies(Random random)` :6985 - v1 -> v2:
+- `ThreatColonyManager.migrateToMultiColony()` :7032 - v2 -> v3:
+- `ThreatColonyManager.moveKey(String mapKey, String fromKey, String toKey)` :7073
 ### helpers
-- `ThreatColonyManager.getSystem(String systemId)` :7081
-- `ThreatColonyManager.makeDetectable(CampaignFleetAPI fleet)` :7096 - Removes the heavy Threat sensor-stealth penalty from one of our fleets.
-- `ThreatColonyManager.announce(ThreatNotice notice)` :7110 - Debug-only narration:
-- `ThreatColonyManager.purgeSystemDebug(String systemId)` :7122 - Debug tool:
+- `ThreatColonyManager.getSystem(String systemId)` :7083
+- `ThreatColonyManager.makeDetectable(CampaignFleetAPI fleet)` :7098 - Removes the heavy Threat sensor-stealth penalty from one of our fleets.
+- `ThreatColonyManager.announce(ThreatNotice notice)` :7112 - Debug-only narration:
+- `ThreatColonyManager.purgeSystemDebug(String systemId)` :7124 - Debug tool:
 
 ## ThreatColonyScreenDialog (119 lines)
 - `ThreatColonyScreenDialog.ThreatColonyScreenDialog(SectorEntityToken entity)` :37
@@ -1842,7 +1846,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatFactionStock.aided(String f, String c)` :559 - Notes that allies sailed the faction a convoy of the stock.
 - `ThreatFactionStock.describe(String f)` :564 - One line of the faction's plan for the log:
 
-## ThreatFactionView (3810 lines)
+## ThreatFactionView (3815 lines)
 ### selector row (both views)
 - `ThreatFactionView.selectorIds()` :142 - The factions the selector offers:
 - `ThreatFactionView.reserveSelectorRow(TooltipMakerAPI main)` :167 - Reserves the selector row's space in the flow, right after the strip.
@@ -1975,20 +1979,20 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatFactionView.satBombShort(IncursionManager.Attack a)` :3041 - The Attack prompt's warning (the user, 2026-12-11:
 - `ThreatFactionView.addAttackPrompt(TooltipMakerAPI prompt, IncursionManager.Attack a)` :3061
 - `ThreatFactionView.addSuppression(TooltipMakerAPI prompt, ThreatSuppression.Plan p)` :3114 - What suppressing the system takes against what the Attack carries (the user, 2026-12-13:
-- `ThreatFactionView.executeOrder(String id, ThreatIncursionIntel intel)` :3159 - Executes an order button.
-- `ThreatFactionView.addRecallAllButton(ThreatIncursionIntel intel, TooltipMakerAPI main, UIPanelAPI table, float up, FactionAPI faction, MarketAPI world, boolean mayOrder, String blocked)` :3473 - The Staging group's Recall, left of Transfer (2026-10-30 21:00):
-- `ThreatFactionView.attackedRows()` :3485 - The hive worlds the player's landings are attacking - the Domain table's Front rows (2026-10-30 evening).
-- `ThreatFactionView.purgedInReach(FactionAPI faction)` :3493
-- `ThreatFactionView.group(String key)` :3504 - The group of a "purgefleet:i:fleetId" / "tffleet:i:fleetId" key, or null.
-- `ThreatFactionView.groupFleet(String key)` :3521 - The fleet of a group key, while it still lives with its group.
-- `ThreatFactionView.groupTargetSystem(String key)` :3536 - The hive system a group key's fleet is sent against.
-- `ThreatFactionView.returnOriginSystem(ThreatReturns.Return r)` :3563 - The hive system a returning fleet came from, IF it still holds a live colony worth turning back for - else null.
-- `ThreatFactionView.detachToHunt(FactionAPI faction, String key)` :3572 - One fleet leaves its expedition or task force and hunts the hive's Defense Swarms (ThreatFleetOrders.adoptHunt).
-- `ThreatFactionView.recallAllCount(FactionAPI faction, MarketAPI world)` :3618 - What the Staging group's Recall would call home (2026-10-30 21:00):
-- `ThreatFactionView.recallAllText(FactionAPI faction, MarketAPI world)` :3652 - The Recall's tooltip and confirm:
-- `ThreatFactionView.recallAll(FactionAPI faction, MarketAPI world, java.util.Random random)` :3670 - The Recall carried out (recallAllCount says what);
-- `ThreatFactionView.recall(String factionId, String key)` :3731
-- `ThreatFactionView.keep(CampaignFleetAPI f, UIComponentAPI c)` :3808 - Unused-import guard for CampaignFleetAPI/UIComponentAPI in older compilers.
+- `ThreatFactionView.executeOrder(String id, ThreatIncursionIntel intel)` :3164 - Executes an order button.
+- `ThreatFactionView.addRecallAllButton(ThreatIncursionIntel intel, TooltipMakerAPI main, UIPanelAPI table, float up, FactionAPI faction, MarketAPI world, boolean mayOrder, String blocked)` :3478 - The Staging group's Recall, left of Transfer (2026-10-30 21:00):
+- `ThreatFactionView.attackedRows()` :3490 - The hive worlds the player's landings are attacking - the Domain table's Front rows (2026-10-30 evening).
+- `ThreatFactionView.purgedInReach(FactionAPI faction)` :3498
+- `ThreatFactionView.group(String key)` :3509 - The group of a "purgefleet:i:fleetId" / "tffleet:i:fleetId" key, or null.
+- `ThreatFactionView.groupFleet(String key)` :3526 - The fleet of a group key, while it still lives with its group.
+- `ThreatFactionView.groupTargetSystem(String key)` :3541 - The hive system a group key's fleet is sent against.
+- `ThreatFactionView.returnOriginSystem(ThreatReturns.Return r)` :3568 - The hive system a returning fleet came from, IF it still holds a live colony worth turning back for - else null.
+- `ThreatFactionView.detachToHunt(FactionAPI faction, String key)` :3577 - One fleet leaves its expedition or task force and hunts the hive's Defense Swarms (ThreatFleetOrders.adoptHunt).
+- `ThreatFactionView.recallAllCount(FactionAPI faction, MarketAPI world)` :3623 - What the Staging group's Recall would call home (2026-10-30 21:00):
+- `ThreatFactionView.recallAllText(FactionAPI faction, MarketAPI world)` :3657 - The Recall's tooltip and confirm:
+- `ThreatFactionView.recallAll(FactionAPI faction, MarketAPI world, java.util.Random random)` :3675 - The Recall carried out (recallAllCount says what);
+- `ThreatFactionView.recall(String factionId, String key)` :3736
+- `ThreatFactionView.keep(CampaignFleetAPI f, UIComponentAPI c)` :3813 - Unused-import guard for CampaignFleetAPI/UIComponentAPI in older compilers.
 
 ## ThreatFeeding (396 lines)
 - `ThreatFeeding.enabled()` :61 - Fleet memory:
@@ -2051,182 +2055,182 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 ### loading
 - `ThreatFleetComposer.load()` :600
 
-## ThreatFleetOrders (3500 lines)
+## ThreatFleetOrders (3504 lines)
 - `ThreatFleetOrders.fightOrbit(CampaignFleetAPI fleet, boolean fighting)` :130 - Stamped each poll by ThreatGroundFronts#tickSupport and ThreatSwarmDefend#tick.
 - `ThreatFleetOrders.fightingOrbit(CampaignFleetAPI fleet)` :139
 - `ThreatFleetOrders.onHunt(CampaignFleetAPI fleet)` :144 - Whether the fleet is flying a Hunt order now.
 - `ThreatFleetOrders.indefinite()` :231 - No term:
 - `ThreatFleetOrders.daysLeft()` :235
 - `ThreatFleetOrders.task()` :241
-- `ThreatFleetOrders.all()` :274
-- `ThreatFleetOrders.ordersFor(String factionId)` :283
-- `ThreatFleetOrders.poll()` :297 - Orders whose fleet is dead, or whose time ran out, are dropped (the fleet's own queue takes it home).
-- `ThreatFleetOrders.atStation(Order o)` :378 - Whether the fleet is within arrival range of its station.
+- `ThreatFleetOrders.all()` :278
+- `ThreatFleetOrders.ordersFor(String factionId)` :287
+- `ThreatFleetOrders.poll()` :301 - Orders whose fleet is dead, or whose time ran out, are dropped (the fleet's own queue takes it home).
+- `ThreatFleetOrders.atStation(Order o)` :382 - Whether the fleet is within arrival range of its station.
 ### staging: the player's guards over their own colonies
-- `ThreatFleetOrders.stagedAt(MarketAPI host)` :403 - The player's task forces staged at one of their colonies:
-- `ThreatFleetOrders.rehome(Order o)` :423 - Hulls belong where they land (the user, 2026-10-12:
-- `ThreatFleetOrders.fold(Order o, MarketAPI host)` :444 - A staged task force folds into a sortie from its host:
-- `ThreatFleetOrders.fold(Order o, MarketAPI host, boolean keep)` :454 - As above;
+- `ThreatFleetOrders.stagedAt(MarketAPI host)` :407 - The player's task forces staged at one of their colonies:
+- `ThreatFleetOrders.rehome(Order o)` :427 - Hulls belong where they land (the user, 2026-10-12:
+- `ThreatFleetOrders.fold(Order o, MarketAPI host)` :448 - A staged task force folds into a sortie from its host:
+- `ThreatFleetOrders.fold(Order o, MarketAPI host, boolean keep)` :458 - As above;
 ### who may order whom
-- `ThreatFleetOrders.canPlayerOrder(FactionAPI faction)` :470 - The player commands their own mobilised faction outright, and nobody else's.
-- `ThreatFleetOrders.orderBlockReason(FactionAPI faction)` :478 - Why the player cannot order this faction's fleets, or null if they can.
+- `ThreatFleetOrders.canPlayerOrder(FactionAPI faction)` :474 - The player commands their own mobilised faction outright, and nobody else's.
+- `ThreatFleetOrders.orderBlockReason(FactionAPI faction)` :482 - Why the player cannot order this faction's fleets, or null if they can.
 ### relief: a faction answers a Threat army on its own world
-- `ThreatFleetOrders.guardBoundFor(String marketId)` :497 - Whether a live guard task force of any faction is bound for or over the colony.
-- `ThreatFleetOrders.guardPointsFor(String marketId)` :507 - Fleet points of the live guard task forces of any faction bound for or over the colony.
-- `ThreatFleetOrders.playerPointsFor(MarketAPI market)` :518 - Fleet points of the player's own live guard and Defend fleets bound for or over the colony, plus the player's fleet when it is over the world.
-- `ThreatFleetOrders.playerAtTheWall(MarketAPI market)` :545 - THE PLAYER AT THE WALL (the user, 2026-10-23, Sindria:
-- `ThreatFleetOrders.reliefTooSmall(float fp, float owed)` :556 - THE LEAST RELIEF (2026-12-14, hw350b):
-- `ThreatFleetOrders.reliefGoal(MarketAPI market)` :566 - What lifting the Threat's hold over the colony takes:
-- `ThreatFleetOrders.reliefShort(MarketAPI market)` :577 - Points the colony's relief is still short:
-- `ThreatFleetOrders.reliefNeed(MarketAPI market)` :584 - Points a relief must outweigh over the colony:
-- `ThreatFleetOrders.reliefEnough(FactionAPI faction, MarketAPI market, MarketAPI base)` :600 - Whether a relief from the base would be enough:
-- `ThreatFleetOrders.reliefOwed(FactionAPI faction)` :613 - Whether one of the faction's own invaded worlds is still owed relief a base of the faction can provision, at any distance.
-- `ThreatFleetOrders.planRelief()` :636 - RELIEF (docs/ground-war.md "Relief"):
-- `ThreatFleetOrders.retaskReliefs()` :698 - RELIEF GOES WHERE THE SWARM IS (the user, 2026-10-23:
-- `ThreatFleetOrders.reliefQuiet(Order o)` :747 - HOME WHEN THE SYSTEM IS QUIET (the user, 2026-10-24:
-- `ThreatFleetOrders.noteReliefQuiet(Order o)` :772 - The log line and notice for a relief going home on a quiet system (#reliefQuiet).
-- `ThreatFleetOrders.reliefCanReach(CampaignFleetAPI fleet, float ly, MarketAPI there)` :785 - Whether the relief carries the fuel for a voyage of ly light-years above its passage home from the new world;
-- `ThreatFleetOrders.pickReliefBase(FactionAPI faction, MarketAPI target)` :801 - The base a relief sails from:
-- `ThreatFleetOrders.reliefWants(MarketAPI base, MarketAPI target)` :817 - Fuel and supplies one relief fleet asks of the base:
-- `ThreatFleetOrders.canProvisionRelief(MarketAPI base, MarketAPI target)` :827 - Whether the base's depot can provision one more relief fleet:
-- `ThreatFleetOrders.sendRelief(FactionAPI faction, MarketAPI target, MarketAPI base, float owed)` :843 - Builds relief at the base until its fleets reach owed points or the depot cannot provision another (2026-09-29:
-- `ThreatFleetOrders.sendRelief(FactionAPI faction, MarketAPI target, MarketAPI base, float owed, boolean coalitionEnough)` :848 - As above;
-- `ThreatFleetOrders.buildRelief(FactionAPI faction, MarketAPI target, MarketAPI base, float owed)` :898 - The sendRelief build:
-- `ThreatFleetOrders.foldUnderCap(List<CampaignFleetAPI> built)` :935 - Built fleets folded into as few as the fleet cap takes (ThreatIncConfig.fleetMaxFP):
-- `ThreatFleetOrders.reliefPoints(List<CampaignFleetAPI> fleets)` :957 - Fleet points of built relief fleets (#buildRelief).
-- `ThreatFleetOrders.standDownUnsailed(List<CampaignFleetAPI> fleets, MarketAPI base)` :967 - Built relief fleets that do not sail (one body or none):
-- `ThreatFleetOrders.noteReliefShort(FactionAPI faction, MarketAPI base, MarketAPI target, float shortFP)` :984 - WAR WANTS (the user, 2026-10-20):
-- `ThreatFleetOrders.sailRelief(FactionAPI faction, MarketAPI target, MarketAPI base, List<CampaignFleetAPI> sailing)` :1002 - Sails built relief fleets (#buildRelief) from the base to the invaded target:
-- `ThreatFleetOrders.absorb(CampaignFleetAPI to, CampaignFleetAPI from)` :1035 - Folds from into to:
+- `ThreatFleetOrders.guardBoundFor(String marketId)` :501 - Whether a live guard task force of any faction is bound for or over the colony.
+- `ThreatFleetOrders.guardPointsFor(String marketId)` :511 - Fleet points of the live guard task forces of any faction bound for or over the colony.
+- `ThreatFleetOrders.playerPointsFor(MarketAPI market)` :522 - Fleet points of the player's own live guard and Defend fleets bound for or over the colony, plus the player's fleet when it is over the world.
+- `ThreatFleetOrders.playerAtTheWall(MarketAPI market)` :549 - THE PLAYER AT THE WALL (the user, 2026-10-23, Sindria:
+- `ThreatFleetOrders.reliefTooSmall(float fp, float owed)` :560 - THE LEAST RELIEF (2026-12-14, hw350b):
+- `ThreatFleetOrders.reliefGoal(MarketAPI market)` :570 - What lifting the Threat's hold over the colony takes:
+- `ThreatFleetOrders.reliefShort(MarketAPI market)` :581 - Points the colony's relief is still short:
+- `ThreatFleetOrders.reliefNeed(MarketAPI market)` :588 - Points a relief must outweigh over the colony:
+- `ThreatFleetOrders.reliefEnough(FactionAPI faction, MarketAPI market, MarketAPI base)` :604 - Whether a relief from the base would be enough:
+- `ThreatFleetOrders.reliefOwed(FactionAPI faction)` :617 - Whether one of the faction's own invaded worlds is still owed relief a base of the faction can provision, at any distance.
+- `ThreatFleetOrders.planRelief()` :640 - RELIEF (docs/ground-war.md "Relief"):
+- `ThreatFleetOrders.retaskReliefs()` :702 - RELIEF GOES WHERE THE SWARM IS (the user, 2026-10-23:
+- `ThreatFleetOrders.reliefQuiet(Order o)` :751 - HOME WHEN THE SYSTEM IS QUIET (the user, 2026-10-24:
+- `ThreatFleetOrders.noteReliefQuiet(Order o)` :776 - The log line and notice for a relief going home on a quiet system (#reliefQuiet).
+- `ThreatFleetOrders.reliefCanReach(CampaignFleetAPI fleet, float ly, MarketAPI there)` :789 - Whether the relief carries the fuel for a voyage of ly light-years above its passage home from the new world;
+- `ThreatFleetOrders.pickReliefBase(FactionAPI faction, MarketAPI target)` :805 - The base a relief sails from:
+- `ThreatFleetOrders.reliefWants(MarketAPI base, MarketAPI target)` :821 - Fuel and supplies one relief fleet asks of the base:
+- `ThreatFleetOrders.canProvisionRelief(MarketAPI base, MarketAPI target)` :831 - Whether the base's depot can provision one more relief fleet:
+- `ThreatFleetOrders.sendRelief(FactionAPI faction, MarketAPI target, MarketAPI base, float owed)` :847 - Builds relief at the base until its fleets reach owed points or the depot cannot provision another (2026-09-29:
+- `ThreatFleetOrders.sendRelief(FactionAPI faction, MarketAPI target, MarketAPI base, float owed, boolean coalitionEnough)` :852 - As above;
+- `ThreatFleetOrders.buildRelief(FactionAPI faction, MarketAPI target, MarketAPI base, float owed)` :902 - The sendRelief build:
+- `ThreatFleetOrders.foldUnderCap(List<CampaignFleetAPI> built)` :939 - Built fleets folded into as few as the fleet cap takes (ThreatIncConfig.fleetMaxFP):
+- `ThreatFleetOrders.reliefPoints(List<CampaignFleetAPI> fleets)` :961 - Fleet points of built relief fleets (#buildRelief).
+- `ThreatFleetOrders.standDownUnsailed(List<CampaignFleetAPI> fleets, MarketAPI base)` :971 - Built relief fleets that do not sail (one body or none):
+- `ThreatFleetOrders.noteReliefShort(FactionAPI faction, MarketAPI base, MarketAPI target, float shortFP)` :988 - WAR WANTS (the user, 2026-10-20):
+- `ThreatFleetOrders.sailRelief(FactionAPI faction, MarketAPI target, MarketAPI base, List<CampaignFleetAPI> sailing)` :1006 - Sails built relief fleets (#buildRelief) from the base to the invaded target:
+- `ThreatFleetOrders.absorb(CampaignFleetAPI to, CampaignFleetAPI from)` :1039 - Folds from into to:
 ### building sorties
-- `ThreatFleetOrders.pickBase(FactionAPI faction, Vector2f hyperLoc)` :1071 - The faction's nearest military world within expedition range of a hyperspace location, or null.
-- `ThreatFleetOrders.buildTaskForce(MarketAPI base, FactionAPI faction, float fp, Vector2f destinationHyper)` :1094 - A task force at the base, provisioned from its reserve (fuel for the distance, supplies for the hulls).
-- `ThreatFleetOrders.buildTaskForce(MarketAPI base, FactionAPI faction, float fp, Vector2f destinationHyper, boolean provision)` :1100 - As above;
-- `ThreatFleetOrders.buildTaskForce(MarketAPI base, FactionAPI faction, float fp, Vector2f destinationHyper, boolean provision, boolean spareOnly)` :1110 - As above;
-- `ThreatFleetOrders.buildTaskForce(MarketAPI base, FactionAPI faction, float fp, Vector2f destinationHyper, boolean provision, boolean spareOnly, StarSystemAPI hunted)` :1121 - As above;
-- `ThreatFleetOrders.provisionTaskForce(MarketAPI base, FactionAPI faction, float fp, Vector2f destinationHyper, CampaignFleetAPI fleet, boolean spareOnly, StarSystemAPI hunted, java.util.Set<com.fs.starfarer.api.fleet.FleetMemberAPI> keep)` :1165 - Provisions a task force of fp combat points at the base for the trip to destinationHyper:
-- `ThreatFleetOrders.compare(com.fs.starfarer.api.fleet.FleetMemberAPI a, com.fs.starfarer.api.fleet.FleetMemberAPI b)` :1200
-- `ThreatFleetOrders.retask(Order pick, MarketAPI base, FactionAPI faction, float ask, Vector2f destinationHyper, float[] ownLeft, String label)` :1270 - A task force on station over the base sails as it is on a sortie from it (the user, 2026-10-11:
-- `ThreatFleetOrders.dryTaskForce(MarketAPI base, String factionId, float fp)` :1358 - A task force built as #buildTaskForce builds one, never placed in a system or provisioned:
-- `ThreatFleetOrders.sortieWants(MarketAPI base, float fp, Vector2f destinationHyper)` :1373 - {fuel, supplies} a task force of fp combat points from the base to destinationHyper is provisioned with:
-- `ThreatFleetOrders.sortieLY(MarketAPI base, Vector2f destinationHyper)` :1390 - Light-years from the base to a destination;
-- `ThreatFleetOrders.sortiePayableFP(MarketAPI base, Vector2f destinationHyper)` :1396 - Combat points the base's spendable stock (ThreatReserves.spendable) can provision a sortie to destinationHyper for.
-- `ThreatFleetOrders.sortieFirstPayableFP(MarketAPI base, Vector2f destinationHyper)` :1404 - Combat points the stock a sortie's first fleet draws (ThreatReserves.available:
-- `ThreatFleetOrders.payableFP(MarketAPI base, Vector2f destinationHyper, boolean spareOnly)` :1409 - Combat points the base's spendable (spareOnly) or available stock provisions a sortie for;
-- `ThreatFleetOrders.sortieReachFP(MarketAPI base, Vector2f destinationHyper)` :1429 - Warship points an NPC sortie from the base can bring against a need:
-- `ThreatFleetOrders.sortieFP(FactionAPI faction, MarketAPI base)` :1437 - Combat points a player sortie from this base sails with:
-- `ThreatFleetOrders.forceProvisions(MarketAPI base, float combatFP, Vector2f destinationHyper)` :1452 - {fuel, supplies} a player force of combatFP draws from its base for a sortie to destinationHyper:
-- `ThreatFleetOrders.forceProvisions(MarketAPI base, float combatFP, Vector2f destinationHyper, float[] carried)` :1468 - As #forceProvisions for a force the task forces on station at the base sail with (carried non-null:
-- `ThreatFleetOrders.stagedProvisionsGap(MarketAPI base, float points, Vector2f destinationHyper)` :1489 - {fuel, supplies} the task forces on station at the base that a force of points whole-fleet points sails with (ThreatAidCapacity.stagedToFold, past the base's own free hulls) want for the trip beyond w
-- `ThreatFleetOrders.provisionsShort(MarketAPI base, float combatFP, Vector2f destinationHyper)` :1516 - Why the base cannot provision a player force of combatFP to destinationHyper (#forceProvisions), one fact per line, or null when it can.
-- `ThreatFleetOrders.provisionsShort(MarketAPI base, float combatFP, Vector2f destinationHyper, float[] carried)` :1521 - As above for a force the staged task forces bring carried fuel and supplies to.
-- `ThreatFleetOrders.carriedText(float[] carried)` :1539 - "14,219 supplies" / "1,200 fuel and 14,219 supplies" - what the fleets at a base already carry, zeros left out (the user, 2026-10-11:
-- `ThreatFleetOrders.buildPlayerForce(MarketAPI base, FactionAPI faction, boolean self, int tier, Vector2f destinationHyper, String label)` :1554 - The fleets of the player's force at the board's Force tier (ThreatAid.forceFP:
-- `ThreatFleetOrders.buildPlayerForce(MarketAPI base, FactionAPI faction, boolean self, float total, boolean several, Vector2f destinationHyper, String label)` :1568 - As above for a force of total combat points - a Hunt's outcome (ThreatAid.huntAskFP), an NPC's defence-fleet ask, or the Fleet lever's pick (ThreatAid.forceFP) - built as the fleets ThreatAid.forceFle
-- `ThreatFleetOrders.buildWhole(MarketAPI base, FactionAPI faction, boolean self, float combat, Vector2f destinationHyper, String label, float[] ownLeft)` :1641 - One fleet of combat combat points built WHOLE at the base:
-- `ThreatFleetOrders.buildSortie(MarketAPI base, FactionAPI faction, float need, Vector2f destinationHyper, boolean whole, String what)` :1688 - The fleets of an NPC sortie sized to what it faces (2026-09-29):
-- `ThreatFleetOrders.buildSortie(MarketAPI base, FactionAPI faction, float need, Vector2f destinationHyper, boolean whole, String what, boolean aboveFloor)` :1698 - As above;
-- `ThreatFleetOrders.guardNeed(MarketAPI market)` :1774 - Fleet points an NPC guard over the colony must bring:
-- `ThreatFleetOrders.builtPoints(CampaignFleetAPI fleet, float combat)` :1794 - The points a task force actually sailed with, for the ledger:
-- `ThreatFleetOrders.ownColony(FactionAPI faction, MarketAPI target)` :1801 - Whether the colony is the faction's own (a player guard over it is staging).
-- `ThreatFleetOrders.ownBase(FactionAPI faction, ThreatBases.Base target)` :1806 - Whether the base - colony or outpost - is the faction's own.
-- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, MarketAPI target)` :1815 - Orbit superiority over a colony from the sender's best base.
-- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, ThreatBases.Base target)` :1820 - As above over either kind of base:
-- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, ThreatBases.Base target, int tier)` :1825 - As above at the board's Force tier (the player's force:
-- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, MarketAPI target, MarketAPI base, boolean aid)` :1841 - Orbit superiority over a colony from a given base:
-- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, ThreatBases.Base target, MarketAPI base, boolean aid)` :1847 - As above over either kind of base.
-- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, ThreatBases.Base target, MarketAPI base, boolean aid, int tier)` :1853 - As above at the board's Force tier.
-- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, ThreatBases.Base target, MarketAPI base, boolean aid, int tier, float termDays)` :1863 - As above for a term of termDays (an ally's Defend at the fronts' Days lever, 2026-10-31):
-- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, ThreatBases.Base target, MarketAPI base, boolean aid, float askFP, float termDays)` :1869 - As above for a player force of askFP combat points (an NPC tab's Send on a defence-fleet need at the Send lever, 2026-10-31 afternoon), built as fleets until it is met (buildPlayerForce).
-- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, ThreatBases.Base target, MarketAPI base, boolean aid, int tier, float askFP, float termDays)` :1875 - The guard:
-- `ThreatFleetOrders.dispatchGuardPoints(FactionAPI faction, MarketAPI market, MarketAPI base, float points)` :1933 - An NPC faction's guard of points fleet points from the base over the player's colony (a Request's Fleet lever, ThreatAidRequests.answerNow):
-- `ThreatFleetOrders.dispatchGuardPoints(FactionAPI faction, ThreatBases.Base target, MarketAPI base, float points)` :1938 - As above over either kind of base - a colony, an outpost, or the hive world of the player's front (a call for a defence fleet, 2026-10-31).
-- `ThreatFleetOrders.guardOrder(CampaignFleetAPI fleet, FactionAPI faction, ThreatBases.Base target, MarketAPI base, float days, boolean aid)` :1954 - Puts a built fleet on guard over the base's target:
-- `ThreatFleetOrders.interceptPoint(StarSystemAPI system)` :1974 - The jump-point of a hive system nearest its colonies, or any jump-point, or null.
-- `ThreatFleetOrders.dispatchHunt(FactionAPI faction, StarSystemAPI hive)` :2002 - THE PLAYER'S HUNT (2026-09-24, replacing Intercept):
-- `ThreatFleetOrders.dispatchHunt(FactionAPI faction, StarSystemAPI hive, int tier)` :2007 - As above at the board's Force tier.
-- `ThreatFleetOrders.dispatchHunt(FactionAPI faction, StarSystemAPI hive, MarketAPI base, boolean aid)` :2025 - As above from a given base;
-- `ThreatFleetOrders.dispatchHunt(FactionAPI faction, StarSystemAPI hive, MarketAPI base, boolean aid, int tier)` :2030 - As above at the board's Force tier (the player's force:
-- `ThreatFleetOrders.dispatchHunt(FactionAPI faction, MarketAPI base, MarketAPI hive, float fp)` :2084 - One fleet of a hunting force (ThreatSoftening):
-- `ThreatFleetOrders.dispatchHunt(FactionAPI faction, MarketAPI base, MarketAPI hive, float fp, String forceId, SectorEntityToken muster)` :2093 - As above;
-- `ThreatFleetOrders.huntOrder(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI base, MarketAPI hive, String forceId, SectorEntityToken muster)` :2107 - Puts a built fleet on a hunt of the hive's system (mustering first for a force);
-- `ThreatFleetOrders.engageHunt(CampaignFleetAPI fleet, MarketAPI base, MarketAPI hive, float days)` :2131 - A hunting fleet's orders once it goes in:
-- `ThreatFleetOrders.retargetHunt(Order o, MarketAPI hive)` :2143 - Moves a hunting fleet on to another colony of the same system, for what is left of its term.
-- `ThreatFleetOrders.chaseLoose(Order o, CampaignFleetAPI swarm)` :2163 - A player hunt with every orbit of the system clear goes after a loose swarm (ThreatSoftening.advanceSingle, 2026-10-11):
-- `ThreatFleetOrders.standDown(Order o, String why)` :2181 - Ends an order now:
+- `ThreatFleetOrders.pickBase(FactionAPI faction, Vector2f hyperLoc)` :1075 - The faction's nearest military world within expedition range of a hyperspace location, or null.
+- `ThreatFleetOrders.buildTaskForce(MarketAPI base, FactionAPI faction, float fp, Vector2f destinationHyper)` :1098 - A task force at the base, provisioned from its reserve (fuel for the distance, supplies for the hulls).
+- `ThreatFleetOrders.buildTaskForce(MarketAPI base, FactionAPI faction, float fp, Vector2f destinationHyper, boolean provision)` :1104 - As above;
+- `ThreatFleetOrders.buildTaskForce(MarketAPI base, FactionAPI faction, float fp, Vector2f destinationHyper, boolean provision, boolean spareOnly)` :1114 - As above;
+- `ThreatFleetOrders.buildTaskForce(MarketAPI base, FactionAPI faction, float fp, Vector2f destinationHyper, boolean provision, boolean spareOnly, StarSystemAPI hunted)` :1125 - As above;
+- `ThreatFleetOrders.provisionTaskForce(MarketAPI base, FactionAPI faction, float fp, Vector2f destinationHyper, CampaignFleetAPI fleet, boolean spareOnly, StarSystemAPI hunted, java.util.Set<com.fs.starfarer.api.fleet.FleetMemberAPI> keep)` :1169 - Provisions a task force of fp combat points at the base for the trip to destinationHyper:
+- `ThreatFleetOrders.compare(com.fs.starfarer.api.fleet.FleetMemberAPI a, com.fs.starfarer.api.fleet.FleetMemberAPI b)` :1204
+- `ThreatFleetOrders.retask(Order pick, MarketAPI base, FactionAPI faction, float ask, Vector2f destinationHyper, float[] ownLeft, String label)` :1274 - A task force on station over the base sails as it is on a sortie from it (the user, 2026-10-11:
+- `ThreatFleetOrders.dryTaskForce(MarketAPI base, String factionId, float fp)` :1362 - A task force built as #buildTaskForce builds one, never placed in a system or provisioned:
+- `ThreatFleetOrders.sortieWants(MarketAPI base, float fp, Vector2f destinationHyper)` :1377 - {fuel, supplies} a task force of fp combat points from the base to destinationHyper is provisioned with:
+- `ThreatFleetOrders.sortieLY(MarketAPI base, Vector2f destinationHyper)` :1394 - Light-years from the base to a destination;
+- `ThreatFleetOrders.sortiePayableFP(MarketAPI base, Vector2f destinationHyper)` :1400 - Combat points the base's spendable stock (ThreatReserves.spendable) can provision a sortie to destinationHyper for.
+- `ThreatFleetOrders.sortieFirstPayableFP(MarketAPI base, Vector2f destinationHyper)` :1408 - Combat points the stock a sortie's first fleet draws (ThreatReserves.available:
+- `ThreatFleetOrders.payableFP(MarketAPI base, Vector2f destinationHyper, boolean spareOnly)` :1413 - Combat points the base's spendable (spareOnly) or available stock provisions a sortie for;
+- `ThreatFleetOrders.sortieReachFP(MarketAPI base, Vector2f destinationHyper)` :1433 - Warship points an NPC sortie from the base can bring against a need:
+- `ThreatFleetOrders.sortieFP(FactionAPI faction, MarketAPI base)` :1441 - Combat points a player sortie from this base sails with:
+- `ThreatFleetOrders.forceProvisions(MarketAPI base, float combatFP, Vector2f destinationHyper)` :1456 - {fuel, supplies} a player force of combatFP draws from its base for a sortie to destinationHyper:
+- `ThreatFleetOrders.forceProvisions(MarketAPI base, float combatFP, Vector2f destinationHyper, float[] carried)` :1472 - As #forceProvisions for a force the task forces on station at the base sail with (carried non-null:
+- `ThreatFleetOrders.stagedProvisionsGap(MarketAPI base, float points, Vector2f destinationHyper)` :1493 - {fuel, supplies} the task forces on station at the base that a force of points whole-fleet points sails with (ThreatAidCapacity.stagedToFold, past the base's own free hulls) want for the trip beyond w
+- `ThreatFleetOrders.provisionsShort(MarketAPI base, float combatFP, Vector2f destinationHyper)` :1520 - Why the base cannot provision a player force of combatFP to destinationHyper (#forceProvisions), one fact per line, or null when it can.
+- `ThreatFleetOrders.provisionsShort(MarketAPI base, float combatFP, Vector2f destinationHyper, float[] carried)` :1525 - As above for a force the staged task forces bring carried fuel and supplies to.
+- `ThreatFleetOrders.carriedText(float[] carried)` :1543 - "14,219 supplies" / "1,200 fuel and 14,219 supplies" - what the fleets at a base already carry, zeros left out (the user, 2026-10-11:
+- `ThreatFleetOrders.buildPlayerForce(MarketAPI base, FactionAPI faction, boolean self, int tier, Vector2f destinationHyper, String label)` :1558 - The fleets of the player's force at the board's Force tier (ThreatAid.forceFP:
+- `ThreatFleetOrders.buildPlayerForce(MarketAPI base, FactionAPI faction, boolean self, float total, boolean several, Vector2f destinationHyper, String label)` :1572 - As above for a force of total combat points - a Hunt's outcome (ThreatAid.huntAskFP), an NPC's defence-fleet ask, or the Fleet lever's pick (ThreatAid.forceFP) - built as the fleets ThreatAid.forceFle
+- `ThreatFleetOrders.buildWhole(MarketAPI base, FactionAPI faction, boolean self, float combat, Vector2f destinationHyper, String label, float[] ownLeft)` :1645 - One fleet of combat combat points built WHOLE at the base:
+- `ThreatFleetOrders.buildSortie(MarketAPI base, FactionAPI faction, float need, Vector2f destinationHyper, boolean whole, String what)` :1692 - The fleets of an NPC sortie sized to what it faces (2026-09-29):
+- `ThreatFleetOrders.buildSortie(MarketAPI base, FactionAPI faction, float need, Vector2f destinationHyper, boolean whole, String what, boolean aboveFloor)` :1702 - As above;
+- `ThreatFleetOrders.guardNeed(MarketAPI market)` :1778 - Fleet points an NPC guard over the colony must bring:
+- `ThreatFleetOrders.builtPoints(CampaignFleetAPI fleet, float combat)` :1798 - The points a task force actually sailed with, for the ledger:
+- `ThreatFleetOrders.ownColony(FactionAPI faction, MarketAPI target)` :1805 - Whether the colony is the faction's own (a player guard over it is staging).
+- `ThreatFleetOrders.ownBase(FactionAPI faction, ThreatBases.Base target)` :1810 - Whether the base - colony or outpost - is the faction's own.
+- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, MarketAPI target)` :1819 - Orbit superiority over a colony from the sender's best base.
+- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, ThreatBases.Base target)` :1824 - As above over either kind of base:
+- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, ThreatBases.Base target, int tier)` :1829 - As above at the board's Force tier (the player's force:
+- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, MarketAPI target, MarketAPI base, boolean aid)` :1845 - Orbit superiority over a colony from a given base:
+- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, ThreatBases.Base target, MarketAPI base, boolean aid)` :1851 - As above over either kind of base.
+- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, ThreatBases.Base target, MarketAPI base, boolean aid, int tier)` :1857 - As above at the board's Force tier.
+- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, ThreatBases.Base target, MarketAPI base, boolean aid, int tier, float termDays)` :1867 - As above for a term of termDays (an ally's Defend at the fronts' Days lever, 2026-10-31):
+- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, ThreatBases.Base target, MarketAPI base, boolean aid, float askFP, float termDays)` :1873 - As above for a player force of askFP combat points (an NPC tab's Send on a defence-fleet need at the Send lever, 2026-10-31 afternoon), built as fleets until it is met (buildPlayerForce).
+- `ThreatFleetOrders.dispatchGuard(FactionAPI faction, ThreatBases.Base target, MarketAPI base, boolean aid, int tier, float askFP, float termDays)` :1879 - The guard:
+- `ThreatFleetOrders.dispatchGuardPoints(FactionAPI faction, MarketAPI market, MarketAPI base, float points)` :1937 - An NPC faction's guard of points fleet points from the base over the player's colony (a Request's Fleet lever, ThreatAidRequests.answerNow):
+- `ThreatFleetOrders.dispatchGuardPoints(FactionAPI faction, ThreatBases.Base target, MarketAPI base, float points)` :1942 - As above over either kind of base - a colony, an outpost, or the hive world of the player's front (a call for a defence fleet, 2026-10-31).
+- `ThreatFleetOrders.guardOrder(CampaignFleetAPI fleet, FactionAPI faction, ThreatBases.Base target, MarketAPI base, float days, boolean aid)` :1958 - Puts a built fleet on guard over the base's target:
+- `ThreatFleetOrders.interceptPoint(StarSystemAPI system)` :1978 - The jump-point of a hive system nearest its colonies, or any jump-point, or null.
+- `ThreatFleetOrders.dispatchHunt(FactionAPI faction, StarSystemAPI hive)` :2006 - THE PLAYER'S HUNT (2026-09-24, replacing Intercept):
+- `ThreatFleetOrders.dispatchHunt(FactionAPI faction, StarSystemAPI hive, int tier)` :2011 - As above at the board's Force tier.
+- `ThreatFleetOrders.dispatchHunt(FactionAPI faction, StarSystemAPI hive, MarketAPI base, boolean aid)` :2029 - As above from a given base;
+- `ThreatFleetOrders.dispatchHunt(FactionAPI faction, StarSystemAPI hive, MarketAPI base, boolean aid, int tier)` :2034 - As above at the board's Force tier (the player's force:
+- `ThreatFleetOrders.dispatchHunt(FactionAPI faction, MarketAPI base, MarketAPI hive, float fp)` :2088 - One fleet of a hunting force (ThreatSoftening):
+- `ThreatFleetOrders.dispatchHunt(FactionAPI faction, MarketAPI base, MarketAPI hive, float fp, String forceId, SectorEntityToken muster)` :2097 - As above;
+- `ThreatFleetOrders.huntOrder(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI base, MarketAPI hive, String forceId, SectorEntityToken muster)` :2111 - Puts a built fleet on a hunt of the hive's system (mustering first for a force);
+- `ThreatFleetOrders.engageHunt(CampaignFleetAPI fleet, MarketAPI base, MarketAPI hive, float days)` :2135 - A hunting fleet's orders once it goes in:
+- `ThreatFleetOrders.retargetHunt(Order o, MarketAPI hive)` :2147 - Moves a hunting fleet on to another colony of the same system, for what is left of its term.
+- `ThreatFleetOrders.chaseLoose(Order o, CampaignFleetAPI swarm)` :2167 - A player hunt with every orbit of the system clear goes after a loose swarm (ThreatSoftening.advanceSingle, 2026-10-11):
+- `ThreatFleetOrders.standDown(Order o, String why)` :2185 - Ends an order now:
 ### support: holding the orbit over a besieged world, and besieging it
-- `ThreatFleetOrders.dispatchSupport(FactionAPI faction, MarketAPI hive)` :2206 - SUPPORT - a combat sortie that holds the orbit over a world this faction has a ground front on, clears it of whatever contests it so supply and evacuation runs can land, and suppresses its defences fr
-- `ThreatFleetOrders.dispatchSupport(FactionAPI faction, MarketAPI hive, MarketAPI base)` :2211 - A Support sortie over the world from a given base.
-- `ThreatFleetOrders.dispatchDefend(FactionAPI faction, MarketAPI hive)` :2224 - DEFEND (2026-09-07) - Support that keeps its ships:
-- `ThreatFleetOrders.dispatchDefend(FactionAPI faction, MarketAPI hive, MarketAPI base)` :2229 - A Defend sortie over the world from a given base.
-- `ThreatFleetOrders.dispatchOrbit(FactionAPI faction, MarketAPI hive, String kind)` :2234 - A Support or Defend sortie:
-- `ThreatFleetOrders.dispatchOrbit(FactionAPI faction, MarketAPI hive, String kind, int tier)` :2239 - As above at the board's Force tier (the player's force:
-- `ThreatFleetOrders.dispatchOrbit(FactionAPI faction, MarketAPI hive, MarketAPI base, String kind)` :2261 - A Support or Defend sortie over the world from a given base.
-- `ThreatFleetOrders.dispatchOrbit(FactionAPI faction, MarketAPI hive, MarketAPI base, String kind, int tier)` :2266 - As above at the board's Force tier.
-- `ThreatFleetOrders.orbitOrder(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI hive, MarketAPI base, String kind, float days)` :2310 - Puts a built fleet on a Support or Defend sortie over the world for days, then home;
-- `ThreatFleetOrders.orbitName(String kind)` :2320 - "Support" or "Defend".
-- `ThreatFleetOrders.orbitVerb(String kind)` :2325 - "support the siege of" or "defend the orbit of".
-- `ThreatFleetOrders.orbitTask(String kind, String worldName)` :2330 - The orbit assignment's text.
-- `ThreatFleetOrders.orbitEnabled(String kind)` :2335
-- `ThreatFleetOrders.orbitDays(String kind)` :2340
-- `ThreatFleetOrders.orbitEffect(MarketAPI world, float fp, String kind, CampaignFleetAPI fleet)` :2345 - The button and confirm text for a sortie of the kind (#supportEffect / #defendEffect).
-- `ThreatFleetOrders.bombardLines(StringBuilder sb, MarketAPI world, float fp, CampaignFleetAPI fleet, String when)` :2355 - A day of the sortie's bombardment in the world's current numbers, one fact a line:
-- `ThreatFleetOrders.supportEffect(MarketAPI world, float fp, CampaignFleetAPI fleet)` :2377 - What a Support sortie of fp points does over the world, for the button and the confirm (the user, 2026-09-06:
-- `ThreatFleetOrders.defendEffect(MarketAPI world, float fp, CampaignFleetAPI fleet)` :2392 - What a Defend sortie of fp points does over the world, for the button and the confirm.
-- `ThreatFleetOrders.hasSupport(String factionId, String hiveMarketId)` :2403 - Whether this faction already has a live Support sortie ordered over the world.
-- `ThreatFleetOrders.hasDefend(String factionId, String hiveMarketId)` :2408 - Whether this faction already has a live Defend sortie ordered over the world.
-- `ThreatFleetOrders.hasOrder(String kind, String factionId, String targetId)` :2413 - Whether this faction has a live order of the kind on the target;
-- `ThreatFleetOrders.hasRaid(String factionId, String hiveMarketId)` :2424 - Whether this faction has a live raid on the world, sailing or on station.
+- `ThreatFleetOrders.dispatchSupport(FactionAPI faction, MarketAPI hive)` :2210 - SUPPORT - a combat sortie that holds the orbit over a world this faction has a ground front on, clears it of whatever contests it so supply and evacuation runs can land, and suppresses its defences fr
+- `ThreatFleetOrders.dispatchSupport(FactionAPI faction, MarketAPI hive, MarketAPI base)` :2215 - A Support sortie over the world from a given base.
+- `ThreatFleetOrders.dispatchDefend(FactionAPI faction, MarketAPI hive)` :2228 - DEFEND (2026-09-07) - Support that keeps its ships:
+- `ThreatFleetOrders.dispatchDefend(FactionAPI faction, MarketAPI hive, MarketAPI base)` :2233 - A Defend sortie over the world from a given base.
+- `ThreatFleetOrders.dispatchOrbit(FactionAPI faction, MarketAPI hive, String kind)` :2238 - A Support or Defend sortie:
+- `ThreatFleetOrders.dispatchOrbit(FactionAPI faction, MarketAPI hive, String kind, int tier)` :2243 - As above at the board's Force tier (the player's force:
+- `ThreatFleetOrders.dispatchOrbit(FactionAPI faction, MarketAPI hive, MarketAPI base, String kind)` :2265 - A Support or Defend sortie over the world from a given base.
+- `ThreatFleetOrders.dispatchOrbit(FactionAPI faction, MarketAPI hive, MarketAPI base, String kind, int tier)` :2270 - As above at the board's Force tier.
+- `ThreatFleetOrders.orbitOrder(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI hive, MarketAPI base, String kind, float days)` :2314 - Puts a built fleet on a Support or Defend sortie over the world for days, then home;
+- `ThreatFleetOrders.orbitName(String kind)` :2324 - "Support" or "Defend".
+- `ThreatFleetOrders.orbitVerb(String kind)` :2329 - "support the siege of" or "defend the orbit of".
+- `ThreatFleetOrders.orbitTask(String kind, String worldName)` :2334 - The orbit assignment's text.
+- `ThreatFleetOrders.orbitEnabled(String kind)` :2339
+- `ThreatFleetOrders.orbitDays(String kind)` :2344
+- `ThreatFleetOrders.orbitEffect(MarketAPI world, float fp, String kind, CampaignFleetAPI fleet)` :2349 - The button and confirm text for a sortie of the kind (#supportEffect / #defendEffect).
+- `ThreatFleetOrders.bombardLines(StringBuilder sb, MarketAPI world, float fp, CampaignFleetAPI fleet, String when)` :2359 - A day of the sortie's bombardment in the world's current numbers, one fact a line:
+- `ThreatFleetOrders.supportEffect(MarketAPI world, float fp, CampaignFleetAPI fleet)` :2381 - What a Support sortie of fp points does over the world, for the button and the confirm (the user, 2026-09-06:
+- `ThreatFleetOrders.defendEffect(MarketAPI world, float fp, CampaignFleetAPI fleet)` :2396 - What a Defend sortie of fp points does over the world, for the button and the confirm.
+- `ThreatFleetOrders.hasSupport(String factionId, String hiveMarketId)` :2407 - Whether this faction already has a live Support sortie ordered over the world.
+- `ThreatFleetOrders.hasDefend(String factionId, String hiveMarketId)` :2412 - Whether this faction already has a live Defend sortie ordered over the world.
+- `ThreatFleetOrders.hasOrder(String kind, String factionId, String targetId)` :2417 - Whether this faction has a live order of the kind on the target;
+- `ThreatFleetOrders.hasRaid(String factionId, String hiveMarketId)` :2428 - Whether this faction has a live raid on the world, sailing or on station.
 ### raids (ThreatAttackPlanner, 2026-10-01; docs/attack-planner.md section 4)
-- `ThreatFleetOrders.setRaidFallback(Order lead, String fallbackId)` :2444 - The planner's fallback for every fleet of the raid the lead order belongs to.
-- `ThreatFleetOrders.gatherDays(Order o)` :2456 - Days this fleet of a raid waits at the world for the rest of it:
-- `ThreatFleetOrders.raidFP(Order o)` :2471 - Fleet points of the raid's fleets at its world:
-- `ThreatFleetOrders.dispatchRaid(FactionAPI faction, MarketAPI hive, MarketAPI base, float need, float days, String fallbackId)` :2488 - A RAID on the hive world from the base:
-- `ThreatFleetOrders.raidArrived(Order o)` :2510 - A raid reached its world:
-- `ThreatFleetOrders.raidOver(Order o)` :2525 - Why the raid is over now, or null:
-- `ThreatFleetOrders.divertRaid(Order o, String why)` :2569 - A raid turned back within its first days at the world - it met swarms it was not sized for - strikes its fallback instead, if the faction's report of that world says it can (twice the swarms, and a da
-- `ThreatFleetOrders.raidedByAnother(Order mine, String hiveMarketId)` :2617 - Whether another raid of the order's faction - not one of its own fleets - is on the world.
-- `ThreatFleetOrders.raidInSystem(String factionId, String systemId)` :2627 - Whether a raid of the faction is on its way to, or over, a world of the system.
-- `ThreatFleetOrders.endRaid(Order o, String why)` :2640 - The raid goes home on the tracked leg (refund on arrival), its days at the world in the log.
-- `ThreatFleetOrders.friendlyOrbit(String factionId, String hiveMarketId)` :2658 - Whether a friendly combat fleet actually holds the world's orbit:
-- `ThreatFleetOrders.nearPlanet(CampaignFleetAPI fleet, SectorEntityToken planet)` :2680
-- `ThreatFleetOrders.withinLeash(CampaignFleetAPI fleet, SectorEntityToken planet)` :2687 - Within LEASH_MULT x ORBIT_HOLD_RANGE of the planet, in its system:
-- `ThreatFleetOrders.supportBlockReason(FactionAPI faction, MarketAPI hive)` :2694 - Why this faction cannot send Support over the world now, or null if it can.
-- `ThreatFleetOrders.supportBlockReason(FactionAPI faction, MarketAPI hive, int tier)` :2699 - As above at the board's Force tier.
-- `ThreatFleetOrders.defendBlockReason(FactionAPI faction, MarketAPI hive)` :2704 - Why this faction cannot send Defend over the world now, or null if it can.
-- `ThreatFleetOrders.defendBlockReason(FactionAPI faction, MarketAPI hive, int tier)` :2709 - As above at the board's Force tier.
-- `ThreatFleetOrders.orbitBlockReason(FactionAPI faction, MarketAPI hive, String kind)` :2714 - Why this faction cannot send a Support or Defend sortie over the world now, or null if it can.
-- `ThreatFleetOrders.orbitBlockReason(FactionAPI faction, MarketAPI hive, String kind, int tier)` :2719 - As above at the board's Force tier.
-- `ThreatFleetOrders.orbitRefusal(FactionAPI faction, MarketAPI hive, String kind)` :2724 - As above, one fact per line for the refusal notice.
-- `ThreatFleetOrders.orbitRefusal(FactionAPI faction, MarketAPI hive, String kind, int tier)` :2729 - As above at the board's Force tier:
-- `ThreatFleetOrders.record(CampaignFleetAPI fleet, FactionAPI faction, String kind, MarketAPI base, String targetId, String targetName, float days)` :2746
-- `ThreatFleetOrders.record(CampaignFleetAPI fleet, FactionAPI faction, String kind, MarketAPI base, String targetId, String targetName, float days, boolean raid)` :2752 - As above;
-- `ThreatFleetOrders.adoptHunt(CampaignFleetAPI fleet, FactionAPI faction, StarSystemAPI hive, MarketAPI base)` :2778 - Puts an EXISTING fleet on the hunt in the hive system for softenDays (the board's per-fleet Hunt on an expedition, task force or fleet going home - Intercept until 2026-09-24):
+- `ThreatFleetOrders.setRaidFallback(Order lead, String fallbackId)` :2448 - The planner's fallback for every fleet of the raid the lead order belongs to.
+- `ThreatFleetOrders.gatherDays(Order o)` :2460 - Days this fleet of a raid waits at the world for the rest of it:
+- `ThreatFleetOrders.raidFP(Order o)` :2475 - Fleet points of the raid's fleets at its world:
+- `ThreatFleetOrders.dispatchRaid(FactionAPI faction, MarketAPI hive, MarketAPI base, float need, float days, String fallbackId)` :2492 - A RAID on the hive world from the base:
+- `ThreatFleetOrders.raidArrived(Order o)` :2514 - A raid reached its world:
+- `ThreatFleetOrders.raidOver(Order o)` :2529 - Why the raid is over now, or null:
+- `ThreatFleetOrders.divertRaid(Order o, String why)` :2573 - A raid turned back within its first days at the world - it met swarms it was not sized for - strikes its fallback instead, if the faction's report of that world says it can (twice the swarms, and a da
+- `ThreatFleetOrders.raidedByAnother(Order mine, String hiveMarketId)` :2621 - Whether another raid of the order's faction - not one of its own fleets - is on the world.
+- `ThreatFleetOrders.raidInSystem(String factionId, String systemId)` :2631 - Whether a raid of the faction is on its way to, or over, a world of the system.
+- `ThreatFleetOrders.endRaid(Order o, String why)` :2644 - The raid goes home on the tracked leg (refund on arrival), its days at the world in the log.
+- `ThreatFleetOrders.friendlyOrbit(String factionId, String hiveMarketId)` :2662 - Whether a friendly combat fleet actually holds the world's orbit:
+- `ThreatFleetOrders.nearPlanet(CampaignFleetAPI fleet, SectorEntityToken planet)` :2684
+- `ThreatFleetOrders.withinLeash(CampaignFleetAPI fleet, SectorEntityToken planet)` :2691 - Within LEASH_MULT x ORBIT_HOLD_RANGE of the planet, in its system:
+- `ThreatFleetOrders.supportBlockReason(FactionAPI faction, MarketAPI hive)` :2698 - Why this faction cannot send Support over the world now, or null if it can.
+- `ThreatFleetOrders.supportBlockReason(FactionAPI faction, MarketAPI hive, int tier)` :2703 - As above at the board's Force tier.
+- `ThreatFleetOrders.defendBlockReason(FactionAPI faction, MarketAPI hive)` :2708 - Why this faction cannot send Defend over the world now, or null if it can.
+- `ThreatFleetOrders.defendBlockReason(FactionAPI faction, MarketAPI hive, int tier)` :2713 - As above at the board's Force tier.
+- `ThreatFleetOrders.orbitBlockReason(FactionAPI faction, MarketAPI hive, String kind)` :2718 - Why this faction cannot send a Support or Defend sortie over the world now, or null if it can.
+- `ThreatFleetOrders.orbitBlockReason(FactionAPI faction, MarketAPI hive, String kind, int tier)` :2723 - As above at the board's Force tier.
+- `ThreatFleetOrders.orbitRefusal(FactionAPI faction, MarketAPI hive, String kind)` :2728 - As above, one fact per line for the refusal notice.
+- `ThreatFleetOrders.orbitRefusal(FactionAPI faction, MarketAPI hive, String kind, int tier)` :2733 - As above at the board's Force tier:
+- `ThreatFleetOrders.record(CampaignFleetAPI fleet, FactionAPI faction, String kind, MarketAPI base, String targetId, String targetName, float days)` :2750
+- `ThreatFleetOrders.record(CampaignFleetAPI fleet, FactionAPI faction, String kind, MarketAPI base, String targetId, String targetName, float days, boolean raid)` :2756 - As above;
+- `ThreatFleetOrders.adoptHunt(CampaignFleetAPI fleet, FactionAPI faction, StarSystemAPI hive, MarketAPI base)` :2782 - Puts an EXISTING fleet on the hunt in the hive system for softenDays (the board's per-fleet Hunt on an expedition, task force or fleet going home - Intercept until 2026-09-24):
 ### repurposing: an order given to a fleet already out
-- `ThreatFleetOrders.where()` :2828 - "in the system" or "N ly away", for the prompt.
-- `ThreatFleetOrders.nearestReassignable(FactionAPI faction, MarketAPI hive)` :2842 - The player's fleet nearest a hive world among those the layer has out:
-- `ThreatFleetOrders.nearestReassignable(FactionAPI faction, MarketAPI hive, String kind)` :2851 - As above, for an order of kind over the world:
-- `ThreatFleetOrders.consider(List<Reassignable> found, java.util.Set<CampaignFleetAPI> seen, CampaignFleetAPI fleet, String duty, MarketAPI hive)` :2904
-- `ThreatFleetOrders.takeOver(CampaignFleetAPI fleet)` :2927 - Frees a fleet from whatever the layer had it doing - its expedition or task force (detached, the group's baseline adjusted), its standing order, its tracked leg home - so a new order can take it.
-- `ThreatFleetOrders.adoptSupport(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI hive, String duty)` :2967 - Puts an EXISTING fleet over a besieged world for supportDays (2026-09-06):
-- `ThreatFleetOrders.adoptDefend(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI hive, String duty)` :2973 - As #adoptSupport, for Defend.
-- `ThreatFleetOrders.adoptOrbit(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI hive, String duty, String kind)` :2979 - An existing fleet takes a Support or Defend order over the world.
-- `ThreatFleetOrders.adoptBlockade(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI world, MarketAPI base)` :3019 - A fleet its expedition leaves over a hive it could not raid (Order#blockade, ThreatPurgeFGI.formBlockade):
-- `ThreatFleetOrders.blockading(CampaignFleetAPI fleet, String worldId)` :3024 - Whether the fleet is on a blockade order over the world.
-- `ThreatFleetOrders.adoptBlockade(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI world, MarketAPI base, boolean notify)` :3032 - As above;
-- `ThreatFleetOrders.blockadeOver(Order o)` :3061 - Whether a blockade order is over:
-- `ThreatFleetOrders.adoptLandingDefend(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI world, MarketAPI base)` :3092 - An expedition fleet that has just landed or reinforced a front stays over the world on DEFEND until the front is gone (2026-09-07, the user:
-- `ThreatFleetOrders.enforceLeash()` :3142 - THE LEASH (2026-09-07, per frame from IncursionManager.advance, the garrison swarms' own rule mirrored):
-- `ThreatFleetOrders.noStealth(CampaignFleetAPI fleet)` :3170 - A FLEET UNDER ORDERS NEVER GOES DARK (found 2026-12-13, three runs:
-- `ThreatFleetOrders.leash(CampaignFleetAPI fleet, MarketAPI world, float orbitDays, String orbitText, SectorEntityToken home, String label)` :3184 - One fleet's leash to the orbit of a world:
-- `ThreatFleetOrders.siegeLeash(CampaignFleetAPI fleet, List<MarketAPI> contested, MarketAPI anchor, boolean mayHunt, String label)` :3284 - SIEGE LEASH (2026-09-07):
-- `ThreatFleetOrders.anchorWorld(CampaignFleetAPI fleet, List<MarketAPI> worlds)` :3377 - The one world of an expedition's several its leash is measured against:
-- `ThreatFleetOrders.describe(com.fs.starfarer.api.campaign.ai.FleetAssignmentDataAPI a)` :3402 - "ORBIT_AGGRESSIVE -> Gamma Hero II 'defending the orbit of Gamma Hero II'", or "no assignment".
-- `ThreatFleetOrders.stationReport(CampaignFleetAPI fleet, MarketAPI world, String label)` :3419 - Once a day, where a fleet that is NOT at its world is and what it is doing:
-- `ThreatFleetOrders.idleReport(CampaignFleetAPI fleet, MarketAPI world, String label, String why)` :3450 - Once a day, a Defend fleet at its world that is not bombarding, and why.
-- `ThreatFleetOrders.etaDays(Order o)` :3464 - Days until the order's fleet reaches its target, as ThreatReturns.etaDays reckons a leg home (ThreatWarBoard.EST_LY_PER_DAY, one day in the target's own system);
-- `ThreatFleetOrders.recall(Order o)` :3475 - Sends the fleet home (refund on arrival, see ThreatReturns) and forgets the order.
-- `ThreatFleetOrders.notice(FactionAPI faction, String title, String what, Object... args)` :3492 - A notice on an order, its first line "Your {what}" for the player or "{Faction} {what}" in the faction's colour otherwise, under the faction's crest.
+- `ThreatFleetOrders.where()` :2832 - "in the system" or "N ly away", for the prompt.
+- `ThreatFleetOrders.nearestReassignable(FactionAPI faction, MarketAPI hive)` :2846 - The player's fleet nearest a hive world among those the layer has out:
+- `ThreatFleetOrders.nearestReassignable(FactionAPI faction, MarketAPI hive, String kind)` :2855 - As above, for an order of kind over the world:
+- `ThreatFleetOrders.consider(List<Reassignable> found, java.util.Set<CampaignFleetAPI> seen, CampaignFleetAPI fleet, String duty, MarketAPI hive)` :2908
+- `ThreatFleetOrders.takeOver(CampaignFleetAPI fleet)` :2931 - Frees a fleet from whatever the layer had it doing - its expedition or task force (detached, the group's baseline adjusted), its standing order, its tracked leg home - so a new order can take it.
+- `ThreatFleetOrders.adoptSupport(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI hive, String duty)` :2971 - Puts an EXISTING fleet over a besieged world for supportDays (2026-09-06):
+- `ThreatFleetOrders.adoptDefend(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI hive, String duty)` :2977 - As #adoptSupport, for Defend.
+- `ThreatFleetOrders.adoptOrbit(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI hive, String duty, String kind)` :2983 - An existing fleet takes a Support or Defend order over the world.
+- `ThreatFleetOrders.adoptBlockade(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI world, MarketAPI base)` :3023 - A fleet its expedition leaves over a hive it could not raid (Order#blockade, ThreatPurgeFGI.formBlockade):
+- `ThreatFleetOrders.blockading(CampaignFleetAPI fleet, String worldId)` :3028 - Whether the fleet is on a blockade order over the world.
+- `ThreatFleetOrders.adoptBlockade(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI world, MarketAPI base, boolean notify)` :3036 - As above;
+- `ThreatFleetOrders.blockadeOver(Order o)` :3065 - Whether a blockade order is over:
+- `ThreatFleetOrders.adoptLandingDefend(CampaignFleetAPI fleet, FactionAPI faction, MarketAPI world, MarketAPI base)` :3096 - An expedition fleet that has just landed or reinforced a front stays over the world on DEFEND until the front is gone (2026-09-07, the user:
+- `ThreatFleetOrders.enforceLeash()` :3146 - THE LEASH (2026-09-07, per frame from IncursionManager.advance, the garrison swarms' own rule mirrored):
+- `ThreatFleetOrders.noStealth(CampaignFleetAPI fleet)` :3174 - A FLEET UNDER ORDERS NEVER GOES DARK (found 2026-12-13, three runs:
+- `ThreatFleetOrders.leash(CampaignFleetAPI fleet, MarketAPI world, float orbitDays, String orbitText, SectorEntityToken home, String label)` :3188 - One fleet's leash to the orbit of a world:
+- `ThreatFleetOrders.siegeLeash(CampaignFleetAPI fleet, List<MarketAPI> contested, MarketAPI anchor, boolean mayHunt, String label)` :3288 - SIEGE LEASH (2026-09-07):
+- `ThreatFleetOrders.anchorWorld(CampaignFleetAPI fleet, List<MarketAPI> worlds)` :3381 - The one world of an expedition's several its leash is measured against:
+- `ThreatFleetOrders.describe(com.fs.starfarer.api.campaign.ai.FleetAssignmentDataAPI a)` :3406 - "ORBIT_AGGRESSIVE -> Gamma Hero II 'defending the orbit of Gamma Hero II'", or "no assignment".
+- `ThreatFleetOrders.stationReport(CampaignFleetAPI fleet, MarketAPI world, String label)` :3423 - Once a day, where a fleet that is NOT at its world is and what it is doing:
+- `ThreatFleetOrders.idleReport(CampaignFleetAPI fleet, MarketAPI world, String label, String why)` :3454 - Once a day, a Defend fleet at its world that is not bombarding, and why.
+- `ThreatFleetOrders.etaDays(Order o)` :3468 - Days until the order's fleet reaches its target, as ThreatReturns.etaDays reckons a leg home (ThreatWarBoard.EST_LY_PER_DAY, one day in the target's own system);
+- `ThreatFleetOrders.recall(Order o)` :3479 - Sends the fleet home (refund on arrival, see ThreatReturns) and forgets the order.
+- `ThreatFleetOrders.notice(FactionAPI faction, String title, String what, Object... args)` :3496 - A notice on an order, its first line "Your {what}" for the player or "{Faction} {what}" in the faction's colour otherwise, under the faction's crest.
 
 ## ThreatFragmentOverlay (58 lines)
 - `ThreatFragmentOverlay.applyEffectsAfterShipCreation(ShipAPI ship, String id)` :33 - Puts the bare recolour on the ship and lays the overlay FragmentSwarmHullmod lays on untagged hulls.
@@ -2366,7 +2370,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatFrontlines.compare(CampaignFleetAPI a, CampaignFleetAPI b)` :2724
 - `ThreatFrontlines.callGuard(Outpost o, MarketAPI market, float have, boolean atDetection)` :2766 - Calls a guard against the seen strikes bound for the link, outside the upkeep budget:
 
-## ThreatFuel (853 lines)
+## ThreatFuel (902 lines)
 - `ThreatFuel.enabled()` :67
 - `ThreatFuel.stockKey(String commodityId)` :71
 - `ThreatFuel.spentKey(String commodityId)` :75
@@ -2412,29 +2416,33 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatFuel.comingPerMonth(String commodityId)` :519 - What the producers under construction will put in the stock a month once they stand:
 - `ThreatFuel.planned()` :532 - Whether a stock-paying economy runs the rules below:
 - `ThreatFuel.runsDry(String commodityId)` :544 - Whether the hive runs dry of the commodity before a new producer could stand:
-- `ThreatFuel.runsDryWithout(String commodityId, float lost)` :549 - runsDry with lost a month of production gone.
-- `ThreatFuel.wanted(String commodityId)` :557 - What the planner answers with a producer:
-- `ThreatFuel.surplus(String commodityId)` :570 - Whether the stock is in surplus:
-- `ThreatFuel.surplus(String commodityId, boolean lessFoundings)` :575 - surplus, read against the demand less the held foundings' own bookings when lessFoundings (canFound, K4).
-- `ThreatFuel.surplusProducer(MarketAPI market, String commodityId)` :591 - Whether the world's producer can go:
-- `ThreatFuel.wantsSpare(String commodityId)` :603 - Whether a spare producer of the commodity is worth its slot:
-- `ThreatFuel.mayConvert()` :610 - Whether the planner may retire a surplus producer now:
-- `ThreatFuel.converted()` :616 - Notes that the planner retired a producer (mayConvert).
-- `ThreatFuel.loadFounding(com.fs.starfarer.api.campaign.CampaignFleetAPI fleet)` :621 - Loads a Seeding Swarm with its founding:
-- `ThreatFuel.unloadFounding(com.fs.starfarer.api.campaign.CampaignFleetAPI fleet, boolean returned)` :637 - A wave's founding cargo:
-- `ThreatFuel.forget()` :661 - On load:
-- `ThreatFuel.held(String what)` :675 - Notes a send the stock could not pay, for the month's census line, and books its unmet bill as demand on the stock (noteDemand):
-- `ThreatFuel.heldShort(String what, float bill)` :713 - A send held for a fuel bill the stock falls short of, booking the shortfall alone (IncursionManager.pickStrikeTarget's waiting muster):
-- `ThreatFuel.heldBuild(String what, float supplies)` :728 - A build the planner needs and the supplies stock cannot pay - a chain link's first copy, a shortage's answer (ThreatColonyManager.tryBuildLink):
-- `ThreatFuel.bookHold(String what)` :733 - Whether the send's hold is booked now:
-- `ThreatFuel.unmet(float fuel, String what)` :749 - A bill the stock could not pay as it fell due - the swarm's bombardment ordnance (ThreatGroundFronts.payOrdnance, ThreatStrikeFGI.saturationPass):
-- `ThreatFuel.unmet(String commodityId, float amount, String what)` :754 - unmet, of either stock.
-- `ThreatFuel.add(String key, float v)` :761
-- `ThreatFuel.heldThisMonth()` :767 - Sends held on the stock since the last census (held).
-- `ThreatFuel.heldOnSuppliesThisMonth()` :773 - Of them, those the supplies stock held (held):
-- `ThreatFuel.monthSummary()` :780 - The census's stock clause, and the month's tallies reset.
-- `ThreatFuel.planLine(String commodityId)` :822 - The planner's reading of the stock, for the log:
-- `ThreatFuel.sourcesLine(String commodityId)` :836 - Where the month's stock of the commodity comes from, in units, for the log.
+- `ThreatFuel.warFlow(String commodityId)` :564 - THE WAR'S FUEL, PLANNED BEFORE THE WAR (the user, 2026-12-17, the wiped-out seed e:
+- `ThreatFuel.plannedDemand(String commodityId)` :581 - The demand a month the planner builds and retires producers by:
+- `ThreatFuel.plannedDemand(String commodityId, boolean lessFoundings)` :585
+- `ThreatFuel.shortForWar(String commodityId)` :590 - Whether the plants standing and building make less a month than the coming war draws (warFlow):
+- `ThreatFuel.runsDryWithout(String commodityId, float lost)` :596 - runsDry with lost a month of production gone.
+- `ThreatFuel.wanted(String commodityId)` :604 - What the planner answers with a producer:
+- `ThreatFuel.surplus(String commodityId)` :617 - Whether the stock is in surplus:
+- `ThreatFuel.surplus(String commodityId, boolean lessFoundings)` :622 - surplus, read against the demand less the held foundings' own bookings when lessFoundings (canFound, K4).
+- `ThreatFuel.surplusProducer(MarketAPI market, String commodityId)` :638 - Whether the world's producer can go:
+- `ThreatFuel.wantsSpare(String commodityId)` :650 - Whether a spare producer of the commodity is worth its slot:
+- `ThreatFuel.mayConvert()` :657 - Whether the planner may retire a surplus producer now:
+- `ThreatFuel.converted()` :663 - Notes that the planner retired a producer (mayConvert).
+- `ThreatFuel.loadFounding(com.fs.starfarer.api.campaign.CampaignFleetAPI fleet)` :668 - Loads a Seeding Swarm with its founding:
+- `ThreatFuel.unloadFounding(com.fs.starfarer.api.campaign.CampaignFleetAPI fleet, boolean returned)` :684 - A wave's founding cargo:
+- `ThreatFuel.forget()` :708 - On load:
+- `ThreatFuel.held(String what)` :723 - Notes a send the stock could not pay, for the month's census line, and books its unmet bill as demand on the stock (noteDemand):
+- `ThreatFuel.heldShort(String what, float bill)` :761 - A send held for a fuel bill the stock falls short of, booking the shortfall alone (IncursionManager.pickStrikeTarget's waiting muster):
+- `ThreatFuel.heldBuild(String what, float supplies)` :776 - A build the planner needs and the supplies stock cannot pay - a chain link's first copy, a shortage's answer (ThreatColonyManager.tryBuildLink):
+- `ThreatFuel.bookHold(String what)` :781 - Whether the send's hold is booked now:
+- `ThreatFuel.unmet(float fuel, String what)` :797 - A bill the stock could not pay as it fell due - the swarm's bombardment ordnance (ThreatGroundFronts.payOrdnance, ThreatStrikeFGI.saturationPass):
+- `ThreatFuel.unmet(String commodityId, float amount, String what)` :802 - unmet, of either stock.
+- `ThreatFuel.add(String key, float v)` :809
+- `ThreatFuel.heldThisMonth()` :815 - Sends held on the stock since the last census (held).
+- `ThreatFuel.heldOnSuppliesThisMonth()` :821 - Of them, those the supplies stock held (held):
+- `ThreatFuel.monthSummary()` :828 - The census's stock clause, and the month's tallies reset.
+- `ThreatFuel.planLine(String commodityId)` :870 - The planner's reading of the stock, for the log:
+- `ThreatFuel.sourcesLine(String commodityId)` :885 - Where the month's stock of the commodity comes from, in units, for the log.
 
 ## ThreatGarrisonMuster (80 lines)
 - `ThreatGarrisonMuster.advance()` :42 - Battles already mustered to;
@@ -2442,453 +2450,471 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 ## ThreatGoSlowReset (42 lines)
 - `ThreatGoSlowReset.clear(CampaignFleetAPI fleet)` :24 - Called by the belt guard on a frame the fleet is not asked to go slow:
 
-## ThreatGrandFleets (1108 lines)
+## ThreatGrandFleets (1109 lines)
 - `ThreatGrandFleets.GrandFleet()` :62 - System id -> timestamp a leg was called off over it (calledOff);
 - `ThreatGrandFleets.of(String factionId)` :75
 - `ThreatGrandFleets.daily(Random random)` :86 - Once a day (ThreatWarCouncil.advance):
-- `ThreatGrandFleets.out(GrandFleet g)` :97
-- `ThreatGrandFleets.live(GrandFleet g)` :111 - The faction's expeditions not yet ended (the user, 2026-12-14:
-- `ThreatGrandFleets.navy(String factionId)` :123 - The faction's military score, the board's Navy figure:
-- `ThreatGrandFleets.musterFP(String factionId)` :132 - What the faction's grand fleet musters to:
-- `ThreatGrandFleets.razeFuel(List<MarketAPI> targets)` :144 - The fuel that razes every hive of the targets to nothing as they stand on arrival (ThreatStrata.atArrival, ThreatGroundFronts.fuelPerStratum), x grandFleetOrdnanceMargin for what grows under the guns.
-- `ThreatGrandFleets.swarmsSeen(String observer, StarSystemAPI system)` :155 - The swarm fleet points the observer last saw over the system's worlds (IncursionManager.systemSwarms) x grandFleetOutweigh:
-- `ThreatGrandFleets.onCooldown(GrandFleet g, StarSystemAPI system)` :160 - Whether a leg called off over the system within grandFleetRetryDays:
-- `ThreatGrandFleets.calledOff(ThreatPurgeFGI purge, MarketAPI at)` :170 - A leg called off over a world (ThreatPurgeFGI.callOff, outweighed by the swarms it met):
-- `ThreatGrandFleets.sizesFor(float fp)` :178 - Difficulty points, grandFleetPointsPerFleet a fleet, summing to about fp / 25.
-- `ThreatGrandFleets.basesFor(String fid, StarSystemAPI s)` :205 - The faction's bases (its own, and allies' staging hosts) in reach of the system, nearest first.
-- `ThreatGrandFleets.ly(StarSystemAPI a, StarSystemAPI b)` :214
-- `ThreatGrandFleets.muster(FactionAPI faction, Random random)` :219
-- `ThreatGrandFleets.chainFrom(GrandFleet g, String observer, StarSystemAPI from, float size, Map<StarSystemAPI, List<MarketAPI>> hives, int n, List<StarSystemAPI> skip)` :322 - The next n known Threat systems a grand fleet of size would hop to from from:
-- `ThreatGrandFleets.heldChain(GrandFleet g, String observer, StarSystemAPI target, float size, Map<StarSystemAPI, List<MarketAPI>> hives, int n)` :350 - (Unused since 2026-10-27 - no kill bank;
-- `ThreatGrandFleets.chainNames(List<StarSystemAPI> chain)` :371 - ", then X, Y" for the log, or nothing.
-- `ThreatGrandFleets.candidate(FactionAPI faction, MarketAPI base, StarSystemAPI s, List<MarketAPI> targets, List<Integer> sizes, float fp, int points, float cruise)` :394
-- `ThreatGrandFleets.candidate(FactionAPI faction, MarketAPI base, StarSystemAPI s, List<MarketAPI> targets, List<Integer> sizes, float fp, int points, float cruise, boolean pooled)` :400 - As above;
-- `ThreatGrandFleets.choose(ThreatSuppression.Plan p, float waited, String[] why)` :433 - THE HIGHEST MISSION THE MUSTER MEETS (the user, 2026-12-13:
-- `ThreatGrandFleets.musterDoctrine(FactionAPI faction, Random random)` :480 - AN NPC NAVY'S OFFENCE BY THE DOCTRINE (the user, 2026-12-13:
-- `ThreatGrandFleets.musterSaving(GrandFleet g, FactionAPI faction, Candidate c, List<Integer> sizes, float fp, int points, float cruise, float size, float free, int active, String head, Random random)` :614 - SAVE, THEN SEND (the user, 2026-12-15:
-- `ThreatGrandFleets.vitalInvaded(String fid, MarketAPI base)` :698 - The faction's important world with a Threat army on it, or null:
-- `ThreatGrandFleets.closeness(Candidate c)` :715 - How near the pooled stock stands to a mission, 0-1:
-- `ThreatGrandFleets.rank(String type)` :727 - Siege over raid over bombing.
-- `ThreatGrandFleets.missionNeed(Candidate c, String type, float fp)` :732 - What the mission loads, ThreatReserves.COMMODITIES order:
-- `ThreatGrandFleets.holding(String factionId)` :743 - Whether the faction's navy holds its faction's other spending now (musterSaving, judged daily):
-- `ThreatGrandFleets.fuelLoad(Candidate c, String type, float fp)` :757 - WHAT THE MISSION NEEDS, NOT ALL THE BASE HOLDS (the user, 2026-12-15, "Yes 1 and 2"):
-- `ThreatGrandFleets.launchDoctrine(GrandFleet g, FactionAPI faction, Candidate c, String type, List<Integer> sizes, float fp, float cruise, Random random)` :766 - The expedition launches:
-- `ThreatGrandFleets.launch(GrandFleet g, FactionAPI faction, MarketAPI base, StarSystemAPI target, List<MarketAPI> targets, List<Integer> sizes, float fp, float passage, float ordnance, float suppliesWant, float cruise, Random random)` :825 - The first leg sails:
-- `ThreatGrandFleets.params(FactionAPI faction, MarketAPI base, StarSystemAPI system, List<MarketAPI> targets, List<Integer> sizes, float cruise, Random random)` :879 - The leg's expedition params:
-- `ThreatGrandFleets.legDone(ThreatPurgeFGI purge, boolean forced)` :910 - A leg is done with its system - its raid finished, or (forced) it can do nothing more there.
-- `ThreatGrandFleets.hopNeed(GrandFleet g, StarSystemAPI here, StarSystemAPI s, MarketAPI base, int points, float rate, List<MarketAPI> targets, float reserveDays)` :979 - What a hop from here to s needs aboard:
-- `ThreatGrandFleets.hop(ThreatPurgeFGI old, GrandFleet g, FactionAPI faction, MarketAPI base, StarSystemAPI here, StarSystemAPI next, List<MarketAPI> targets, float fp, float passage)` :989 - The next leg:
-- `ThreatGrandFleets.home(ThreatPurgeFGI purge, GrandFleet g, String why)` :1027 - The leg turns home at once (ThreatPurgeFGI.callOffShort's shape), saying why.
-- `ThreatGrandFleets.ended(ThreatPurgeFGI purge, float keep)` :1036 - The grand fleet is home or gone (ThreatPurgeFGI.notifyEnding, not a hop).
-- `ThreatGrandFleets.boardLine(String factionId)` :1067 - The faction tab's one line:
+- `ThreatGrandFleets.out(GrandFleet g)` :98
+- `ThreatGrandFleets.live(GrandFleet g)` :112 - The faction's expeditions not yet ended (the user, 2026-12-14:
+- `ThreatGrandFleets.navy(String factionId)` :124 - The faction's military score, the board's Navy figure:
+- `ThreatGrandFleets.musterFP(String factionId)` :133 - What the faction's grand fleet musters to:
+- `ThreatGrandFleets.razeFuel(List<MarketAPI> targets)` :145 - The fuel that razes every hive of the targets to nothing as they stand on arrival (ThreatStrata.atArrival, ThreatGroundFronts.fuelPerStratum), x grandFleetOrdnanceMargin for what grows under the guns.
+- `ThreatGrandFleets.swarmsSeen(String observer, StarSystemAPI system)` :156 - The swarm fleet points the observer last saw over the system's worlds (IncursionManager.systemSwarms) x grandFleetOutweigh:
+- `ThreatGrandFleets.onCooldown(GrandFleet g, StarSystemAPI system)` :161 - Whether a leg called off over the system within grandFleetRetryDays:
+- `ThreatGrandFleets.calledOff(ThreatPurgeFGI purge, MarketAPI at)` :171 - A leg called off over a world (ThreatPurgeFGI.callOff, outweighed by the swarms it met):
+- `ThreatGrandFleets.sizesFor(float fp)` :179 - Difficulty points, grandFleetPointsPerFleet a fleet, summing to about fp / 25.
+- `ThreatGrandFleets.basesFor(String fid, StarSystemAPI s)` :206 - The faction's bases (its own, and allies' staging hosts) in reach of the system, nearest first.
+- `ThreatGrandFleets.ly(StarSystemAPI a, StarSystemAPI b)` :215
+- `ThreatGrandFleets.muster(FactionAPI faction, Random random)` :220
+- `ThreatGrandFleets.chainFrom(GrandFleet g, String observer, StarSystemAPI from, float size, Map<StarSystemAPI, List<MarketAPI>> hives, int n, List<StarSystemAPI> skip)` :323 - The next n known Threat systems a grand fleet of size would hop to from from:
+- `ThreatGrandFleets.heldChain(GrandFleet g, String observer, StarSystemAPI target, float size, Map<StarSystemAPI, List<MarketAPI>> hives, int n)` :351 - (Unused since 2026-10-27 - no kill bank;
+- `ThreatGrandFleets.chainNames(List<StarSystemAPI> chain)` :372 - ", then X, Y" for the log, or nothing.
+- `ThreatGrandFleets.candidate(FactionAPI faction, MarketAPI base, StarSystemAPI s, List<MarketAPI> targets, List<Integer> sizes, float fp, int points, float cruise)` :395
+- `ThreatGrandFleets.candidate(FactionAPI faction, MarketAPI base, StarSystemAPI s, List<MarketAPI> targets, List<Integer> sizes, float fp, int points, float cruise, boolean pooled)` :401 - As above;
+- `ThreatGrandFleets.choose(ThreatSuppression.Plan p, float waited, String[] why)` :434 - THE HIGHEST MISSION THE MUSTER MEETS (the user, 2026-12-13:
+- `ThreatGrandFleets.musterDoctrine(FactionAPI faction, Random random)` :481 - AN NPC NAVY'S OFFENCE BY THE DOCTRINE (the user, 2026-12-13:
+- `ThreatGrandFleets.musterSaving(GrandFleet g, FactionAPI faction, Candidate c, List<Integer> sizes, float fp, int points, float cruise, float size, float free, int active, String head, Random random)` :615 - SAVE, THEN SEND (the user, 2026-12-15:
+- `ThreatGrandFleets.vitalInvaded(String fid, MarketAPI base)` :699 - The faction's important world with a Threat army on it, or null:
+- `ThreatGrandFleets.closeness(Candidate c)` :716 - How near the pooled stock stands to a mission, 0-1:
+- `ThreatGrandFleets.rank(String type)` :728 - Siege over raid over bombing.
+- `ThreatGrandFleets.missionNeed(Candidate c, String type, float fp)` :733 - What the mission loads, ThreatReserves.COMMODITIES order:
+- `ThreatGrandFleets.holding(String factionId)` :744 - Whether the faction's navy holds its faction's other spending now (musterSaving, judged daily):
+- `ThreatGrandFleets.fuelLoad(Candidate c, String type, float fp)` :758 - WHAT THE MISSION NEEDS, NOT ALL THE BASE HOLDS (the user, 2026-12-15, "Yes 1 and 2"):
+- `ThreatGrandFleets.launchDoctrine(GrandFleet g, FactionAPI faction, Candidate c, String type, List<Integer> sizes, float fp, float cruise, Random random)` :767 - The expedition launches:
+- `ThreatGrandFleets.launch(GrandFleet g, FactionAPI faction, MarketAPI base, StarSystemAPI target, List<MarketAPI> targets, List<Integer> sizes, float fp, float passage, float ordnance, float suppliesWant, float cruise, Random random)` :826 - The first leg sails:
+- `ThreatGrandFleets.params(FactionAPI faction, MarketAPI base, StarSystemAPI system, List<MarketAPI> targets, List<Integer> sizes, float cruise, Random random)` :880 - The leg's expedition params:
+- `ThreatGrandFleets.legDone(ThreatPurgeFGI purge, boolean forced)` :911 - A leg is done with its system - its raid finished, or (forced) it can do nothing more there.
+- `ThreatGrandFleets.hopNeed(GrandFleet g, StarSystemAPI here, StarSystemAPI s, MarketAPI base, int points, float rate, List<MarketAPI> targets, float reserveDays)` :980 - What a hop from here to s needs aboard:
+- `ThreatGrandFleets.hop(ThreatPurgeFGI old, GrandFleet g, FactionAPI faction, MarketAPI base, StarSystemAPI here, StarSystemAPI next, List<MarketAPI> targets, float fp, float passage)` :990 - The next leg:
+- `ThreatGrandFleets.home(ThreatPurgeFGI purge, GrandFleet g, String why)` :1028 - The leg turns home at once (ThreatPurgeFGI.callOffShort's shape), saying why.
+- `ThreatGrandFleets.ended(ThreatPurgeFGI purge, float keep)` :1037 - The grand fleet is home or gone (ThreatPurgeFGI.notifyEnding, not a hop).
+- `ThreatGrandFleets.boardLine(String factionId)` :1068 - The faction tab's one line:
 
 ## ThreatGroundDefenses (76 lines)
 - `ThreatGroundDefenses.apply()` :32
 - `ThreatGroundDefenses.isAvailableToBuild()` :68
 - `ThreatGroundDefenses.showWhenUnavailable()` :73
 
-## ThreatGroundFronts (5897 lines)
-- `ThreatGroundFronts.isPlayerOwned()` :211 - CONSUMPTION (the user, 2026-10-28, docs/occupation.md 7):
-- `ThreatGroundFronts.getFront(String marketId)` :226
-- `ThreatGroundFronts.hasFront(MarketAPI market)` :231
-- `ThreatGroundFronts.strataHeld(String marketId)` :236 - Strata the front on this market holds;
+## ThreatGroundFronts (6114 lines)
+- `ThreatGroundFronts.isPlayerOwned()` :215 - Days before a landing gone to ground may come up again (groundDwellDays).
+- `ThreatGroundFronts.getFront(String marketId)` :230
+- `ThreatGroundFronts.hasFront(MarketAPI market)` :235
+- `ThreatGroundFronts.strataHeld(String marketId)` :240 - Strata the front on this market holds;
 ### whose ground is this: the engine runs on hive worlds AND human ones
-- `ThreatGroundFronts.resolveMarket(String marketId)` :254 - The market a front is standing on, whoever owns it.
-- `ThreatGroundFronts.isHiveTarget(MarketAPI market)` :266 - Whether the ground being fought over is a hive's (the original case).
-- `ThreatGroundFronts.isThreatOwned(GroundFront front)` :271 - Whether the swarm itself landed this front (docs/ground-war.md).
-- `ThreatGroundFronts.ownerOf(GroundFront front)` :276 - The front's owner as a faction id - never null (fronts from older saves stored the player as null).
-- `ThreatGroundFronts.ownerFaction(GroundFront front)` :281 - The front's owner as a faction, for a notice's crest and name (the player's for a player front).
-- `ThreatGroundFronts.worldName(GroundFront front)` :286 - The front's world by name for the log - its market may already have left the economy.
-- `ThreatGroundFronts.of(MarketAPI market)` :304 - THE THEATRE:
-- `ThreatGroundFronts.defenderStrength(MarketAPI market)` :309 - What the world fights a landing with - the one figure every requirement, push pace and counter-attack is measured against.
-- `ThreatGroundFronts.counterAttackStrength(MarketAPI market)` :317 - What the world can actually put INTO a counter-attack, which is not the same as what it defends with (2026-09-08).
-- `ThreatGroundFronts.keyStructures(MarketAPI market)` :319 - What a HOLDING front suppresses.
-- `ThreatGroundFronts.defenseStructures(MarketAPI market)` :321 - What a GRINDING front harasses:
-- `ThreatGroundFronts.seizedStructures(MarketAPI market)` :323 - What a front holding districts has seized besides the key structures (pinned, not worn).
-- `ThreatGroundFronts.layer()` :325 - What one layer of the world is called:
-- `ThreatGroundFronts.fortifications(MarketAPI market)` :328 - The structures orbit suppresses and the batteries among them answer with (docs/ground-war.md "Sieges from orbit").
-- `ThreatGroundFronts.wearDays()` :330 - Disruption days at which a fortification has worn to nothing.
-- `ThreatGroundFronts.suppressDaysPerDay()` :332 - Disruption days an unopposed fleet adds per day at ratio 1.
-- `ThreatGroundFronts.batteryShare(MarketAPI market)` :334 - The batteries' share of the defence figure:
-- `ThreatGroundFronts.intactBatteryShare(MarketAPI market)` :336 - The same share with every gun intact:
-- `ThreatGroundFronts.condition(MarketAPI market, Industry ind)` :338 - 1 intact ..
-- `ThreatGroundFronts.orbitHeldAgainst(String ownerFactionId, MarketAPI market)` :340 - Whether the space over the world is held against a front of this owner.
-- `ThreatGroundFronts.carriesSiegeState()` :342 - Whether the strata loss needs a carrier of its own on the market (the siege malus and the tooltip).
-- `ThreatGroundFronts.victory(GroundFront front, MarketAPI market)` :344 - The last stratum has fallen.
-- `ThreatGroundFronts.defenderStrength(MarketAPI market)` :355 - A hive world under siege.
-- `ThreatGroundFronts.counterAttackStrength(MarketAPI market)` :363
-- `ThreatGroundFronts.keyStructures(MarketAPI market)` :368
-- `ThreatGroundFronts.defenseStructures(MarketAPI market)` :372
-- `ThreatGroundFronts.seizedStructures(MarketAPI market)` :375
-- `ThreatGroundFronts.layer()` :378
-- `ThreatGroundFronts.fortifications(MarketAPI market)` :381
-- `ThreatGroundFronts.wearDays()` :384
-- `ThreatGroundFronts.suppressDaysPerDay()` :387
-- `ThreatGroundFronts.batteryShare(MarketAPI market)` :390
-- `ThreatGroundFronts.intactBatteryShare(MarketAPI market)` :399
-- `ThreatGroundFronts.condition(MarketAPI market, Industry ind)` :407
-- `ThreatGroundFronts.orbitHeldAgainst(String ownerFactionId, MarketAPI market)` :410
-- `ThreatGroundFronts.carriesSiegeState()` :416
-- `ThreatGroundFronts.victory(GroundFront front, MarketAPI market)` :419
-- `ThreatGroundFronts.defenderStrength(MarketAPI market)` :435 - A human colony under the swarm's assault.
-- `ThreatGroundFronts.counterAttackStrength(MarketAPI market)` :442
-- `ThreatGroundFronts.keyStructures(MarketAPI market)` :449
-- `ThreatGroundFronts.defenseStructures(MarketAPI market)` :452
-- `ThreatGroundFronts.seizedStructures(MarketAPI market)` :460
-- `ThreatGroundFronts.layer()` :463
-- `ThreatGroundFronts.fortifications(MarketAPI market)` :466
-- `ThreatGroundFronts.wearDays()` :469
-- `ThreatGroundFronts.suppressDaysPerDay()` :472
-- `ThreatGroundFronts.batteryShare(MarketAPI market)` :475
-- `ThreatGroundFronts.intactBatteryShare(MarketAPI market)` :478
-- `ThreatGroundFronts.condition(MarketAPI market, Industry ind)` :481
-- `ThreatGroundFronts.orbitHeldAgainst(String ownerFactionId, MarketAPI market)` :484
-- `ThreatGroundFronts.carriesSiegeState()` :509
-- `ThreatGroundFronts.victory(GroundFront front, MarketAPI market)` :512
-- `ThreatGroundFronts.syncSiegeState(MarketAPI market)` :526 - Everything that must be true of a market while a front stands on it, and must be undone when the front goes:
+- `ThreatGroundFronts.resolveMarket(String marketId)` :258 - The market a front is standing on, whoever owns it.
+- `ThreatGroundFronts.isHiveTarget(MarketAPI market)` :270 - Whether the ground being fought over is a hive's (the original case).
+- `ThreatGroundFronts.isThreatOwned(GroundFront front)` :275 - Whether the swarm itself landed this front (docs/ground-war.md).
+- `ThreatGroundFronts.ownerOf(GroundFront front)` :280 - The front's owner as a faction id - never null (fronts from older saves stored the player as null).
+- `ThreatGroundFronts.ownerFaction(GroundFront front)` :285 - The front's owner as a faction, for a notice's crest and name (the player's for a player front).
+- `ThreatGroundFronts.worldName(GroundFront front)` :290 - The front's world by name for the log - its market may already have left the economy.
+- `ThreatGroundFronts.of(MarketAPI market)` :308 - THE THEATRE:
+- `ThreatGroundFronts.defenderStrength(MarketAPI market)` :313 - What the world fights a landing with - the one figure every requirement, push pace and counter-attack is measured against.
+- `ThreatGroundFronts.counterAttackStrength(MarketAPI market)` :321 - What the world can actually put INTO a counter-attack, which is not the same as what it defends with (2026-09-08).
+- `ThreatGroundFronts.keyStructures(MarketAPI market)` :323 - What a HOLDING front suppresses.
+- `ThreatGroundFronts.defenseStructures(MarketAPI market)` :325 - What a GRINDING front harasses:
+- `ThreatGroundFronts.seizedStructures(MarketAPI market)` :327 - What a front holding districts has seized besides the key structures (pinned, not worn).
+- `ThreatGroundFronts.layer()` :329 - What one layer of the world is called:
+- `ThreatGroundFronts.fortifications(MarketAPI market)` :332 - The structures orbit suppresses and the batteries among them answer with (docs/ground-war.md "Sieges from orbit").
+- `ThreatGroundFronts.wearDays()` :334 - Disruption days at which a fortification has worn to nothing.
+- `ThreatGroundFronts.suppressDaysPerDay()` :336 - Disruption days an unopposed fleet adds per day at ratio 1.
+- `ThreatGroundFronts.batteryShare(MarketAPI market)` :338 - The batteries' share of the defence figure:
+- `ThreatGroundFronts.intactBatteryShare(MarketAPI market)` :340 - The same share with every gun intact:
+- `ThreatGroundFronts.condition(MarketAPI market, Industry ind)` :342 - 1 intact ..
+- `ThreatGroundFronts.orbitHeldAgainst(String ownerFactionId, MarketAPI market)` :344 - Whether the space over the world is held against a front of this owner.
+- `ThreatGroundFronts.carriesSiegeState()` :346 - Whether the strata loss needs a carrier of its own on the market (the siege malus and the tooltip).
+- `ThreatGroundFronts.victory(GroundFront front, MarketAPI market)` :348 - The last stratum has fallen.
+- `ThreatGroundFronts.defenderStrength(MarketAPI market)` :359 - A hive world under siege.
+- `ThreatGroundFronts.counterAttackStrength(MarketAPI market)` :367
+- `ThreatGroundFronts.keyStructures(MarketAPI market)` :372
+- `ThreatGroundFronts.defenseStructures(MarketAPI market)` :376
+- `ThreatGroundFronts.seizedStructures(MarketAPI market)` :379
+- `ThreatGroundFronts.layer()` :382
+- `ThreatGroundFronts.fortifications(MarketAPI market)` :385
+- `ThreatGroundFronts.wearDays()` :388
+- `ThreatGroundFronts.suppressDaysPerDay()` :391
+- `ThreatGroundFronts.batteryShare(MarketAPI market)` :394
+- `ThreatGroundFronts.intactBatteryShare(MarketAPI market)` :403
+- `ThreatGroundFronts.condition(MarketAPI market, Industry ind)` :411
+- `ThreatGroundFronts.orbitHeldAgainst(String ownerFactionId, MarketAPI market)` :414
+- `ThreatGroundFronts.carriesSiegeState()` :420
+- `ThreatGroundFronts.victory(GroundFront front, MarketAPI market)` :423
+- `ThreatGroundFronts.defenderStrength(MarketAPI market)` :439 - A human colony under the swarm's assault.
+- `ThreatGroundFronts.counterAttackStrength(MarketAPI market)` :446
+- `ThreatGroundFronts.keyStructures(MarketAPI market)` :453
+- `ThreatGroundFronts.defenseStructures(MarketAPI market)` :456
+- `ThreatGroundFronts.seizedStructures(MarketAPI market)` :464
+- `ThreatGroundFronts.layer()` :467
+- `ThreatGroundFronts.fortifications(MarketAPI market)` :470
+- `ThreatGroundFronts.wearDays()` :473
+- `ThreatGroundFronts.suppressDaysPerDay()` :476
+- `ThreatGroundFronts.batteryShare(MarketAPI market)` :479
+- `ThreatGroundFronts.intactBatteryShare(MarketAPI market)` :482
+- `ThreatGroundFronts.condition(MarketAPI market, Industry ind)` :485
+- `ThreatGroundFronts.orbitHeldAgainst(String ownerFactionId, MarketAPI market)` :488
+- `ThreatGroundFronts.carriesSiegeState()` :513
+- `ThreatGroundFronts.victory(GroundFront front, MarketAPI market)` :516
+- `ThreatGroundFronts.syncSiegeState(MarketAPI market)` :530 - Everything that must be true of a market while a front stands on it, and must be undone when the front goes:
 ### deployment lifecycle (player via ThreatincMarketCMD, NPC via ThreatPurgeFGI)
-- `ThreatGroundFronts.deploy(MarketAPI market, String factionId, int marines, float armaments)` :562
-- `ThreatGroundFronts.deploy(MarketAPI market, String factionId, int marines, float armaments, float landingLevel)` :577 - As above with the landing's veterancy stated explicitly.
-- `ThreatGroundFronts.resupply(GroundFront front, int marines, float armaments)` :611
-- `ThreatGroundFronts.resupply(GroundFront front, int marines, float armaments, float arrivingLevel)` :622 - As above with the reinforcement's veterancy stated explicitly - the player's path must use this form, for the reason given on #deploy.
-- `ThreatGroundFronts.autoPush(GroundFront front, MarketAPI market)` :662 - Troops that land push (user, 2026-09-07):
-- `ThreatGroundFronts.pushDaysRemaining(GroundFront front, MarketAPI market)` :683 - Days the current assault still needs at the front's own pace, or -1 when it cannot push at all.
-- `ThreatGroundFronts.daysToLastStratum(GroundFront front, MarketAPI market)` :701 - Days until this front takes the world's last stratum on its own, at its current pace with the checkpoint between strata, or -1 when it cannot:
-- `ThreatGroundFronts.landedStrength(GroundFront front)` :714 - Peak strength, falling back to the current figure for fronts from older saves.
-- `ThreatGroundFronts.withdraw(String marketId)` :720 - Removes the front;
-- `ThreatGroundFronts.destroy(String marketId)` :728 - Total loss - a front shelled to nothing by its own side's danger close.
-- `ThreatGroundFronts.remove(String marketId)` :738 - Takes the front off a world that goes on standing, releasing first whatever a landing had claimed (ThreatOccupation#releaseAll);
-- `ThreatGroundFronts.reapply(String marketId)` :745 - Strata effects live in industry apply();
-- `ThreatGroundFronts.orderPush(GroundFront front)` :753 - Orders the assault on the next stratum (also answers a checkpoint).
-- `ThreatGroundFronts.orderEntrench(GroundFront front)` :763 - Breaks off the assault (or answers a checkpoint) and digs in.
+- `ThreatGroundFronts.deploy(MarketAPI market, String factionId, int marines, float armaments)` :566
+- `ThreatGroundFronts.deploy(MarketAPI market, String factionId, int marines, float armaments, float landingLevel)` :581 - As above with the landing's veterancy stated explicitly.
+- `ThreatGroundFronts.resupply(GroundFront front, int marines, float armaments)` :615
+- `ThreatGroundFronts.resupply(GroundFront front, int marines, float armaments, float arrivingLevel)` :626 - As above with the reinforcement's veterancy stated explicitly - the player's path must use this form, for the reason given on #deploy.
+- `ThreatGroundFronts.autoPush(GroundFront front, MarketAPI market)` :666 - Troops that land push (user, 2026-09-07):
+- `ThreatGroundFronts.pushDaysRemaining(GroundFront front, MarketAPI market)` :687 - Days the current assault still needs at the front's own pace, or -1 when it cannot push at all.
+- `ThreatGroundFronts.daysToLastStratum(GroundFront front, MarketAPI market)` :705 - Days until this front takes the world's last stratum on its own, at its current pace with the checkpoint between strata, or -1 when it cannot:
+- `ThreatGroundFronts.landedStrength(GroundFront front)` :718 - Peak strength, falling back to the current figure for fronts from older saves.
+- `ThreatGroundFronts.withdraw(String marketId)` :724 - Removes the front;
+- `ThreatGroundFronts.destroy(String marketId)` :732 - Total loss - a front shelled to nothing by its own side's danger close.
+- `ThreatGroundFronts.remove(String marketId)` :742 - Takes the front off a world that goes on standing, releasing first whatever a landing had claimed (ThreatOccupation#releaseAll);
+- `ThreatGroundFronts.reapply(String marketId)` :749 - Strata effects live in industry apply();
+- `ThreatGroundFronts.orderPush(GroundFront front)` :757 - Orders the assault on the next stratum (also answers a checkpoint).
+- `ThreatGroundFronts.orderEntrench(GroundFront front)` :767 - Breaks off the assault (or answers a checkpoint) and digs in.
 ### landings - the one doctrine both expeditions run (docs/ground-war.md).
-- `ThreatGroundFronts.needsSoftening(MarketAPI market, float fp)` :776 - Whether orbit still has work to do here for a fleet of fp:
-- `ThreatGroundFronts.landingBlocked(String ownerFactionId, MarketAPI market, boolean liveFleets)` :788 - Why nothing can land on this world for this owner right now, or null:
-- `ThreatGroundFronts.landOrReinforce(MarketAPI market, String ownerFactionId, int troops, float armaments)` :813 - Puts troops on the ground for an owner:
+- `ThreatGroundFronts.needsSoftening(MarketAPI market, float fp)` :780 - Whether orbit still has work to do here for a fleet of fp:
+- `ThreatGroundFronts.landingBlocked(String ownerFactionId, MarketAPI market, boolean liveFleets)` :792 - Why nothing can land on this world for this owner right now, or null:
+- `ThreatGroundFronts.landOrReinforce(MarketAPI market, String ownerFactionId, int troops, float armaments)` :817 - Puts troops on the ground for an owner:
 ### derived figures (shared by the tick, the dialog and the board)
-- `ThreatGroundFronts.needsArms(GroundFront front)` :871 - WHETHER ARMAMENTS ARE THIS FRONT'S PROBLEM AT ALL (2026-09-08, the user:
-- `ThreatGroundFronts.isDry(GroundFront front)` :882 - Whether the front is fighting without heavy armaments - the one test the dry penalties, the final-push clock and the readouts all go through, so a front that does not need them is never "dry" anywhere
-- `ThreatGroundFronts.effectiveStrength(GroundFront front)` :892 - Marines x the entrenchment ramp x the supply factor.
-- `ThreatGroundFronts.dailyUpkeep(float marines)` :911 - Heavy armaments a body of this many marines burns per day.
-- `ThreatGroundFronts.dailyUpkeep(GroundFront front)` :917 - Heavy armaments the front burns per day at its current strength.
-- `ThreatGroundFronts.landingSupply(float marines, float days)` :926 - The armaments a landing of this many marines carries to keep itself in the field for the given days - the one figure every landing draws by, so a front's loadout and its burn are the same rule read tw
-- `ThreatGroundFronts.supplyDaysLeft(GroundFront front)` :931 - Days the armaments stock lasts at the current burn rate (999+ = ample).
-- `ThreatGroundFronts.defenderStrength(MarketAPI market)` :946 - What the world fights a landing WITH - the one figure every requirement, push pace and counter-attack in the engine is measured against.
-- `ThreatGroundFronts.colonyGarrison(MarketAPI market)` :965 - The colony's garrison proper:
-- `ThreatGroundFronts.mannedGarrison(float garrison, float armed)` :981 - MANNED DEFENCES (the user, 2026-10-28:
-- `ThreatGroundFronts.mannedGarrison(MarketAPI market)` :988 - The colony's garrison as its armed marines man it now (#mannedGarrison(float, float)).
-- `ThreatGroundFronts.manningCrew(float garrison, float armed)` :1001 - CREW FIRST (the user, 2026-10-29:
-- `ThreatGroundFronts.spareMarines(float garrison, float armed)` :1008 - The armed marines left to fight once the defences are crewed (#manningCrew(float, float)).
-- `ThreatGroundFronts.manningCrew(MarketAPI market)` :1013 - #manningCrew(float, float) for the colony's garrison and armed marines now.
-- `ThreatGroundFronts.manningNeed(MarketAPI market)` :1019 - Marines that man the colony's whole garrison - the standing stock an NPC colony keeps (ThreatReserves.floor);
-- `ThreatGroundFronts.colonyMarineDefense(MarketAPI market, float weight)` :1034 - What the colony's stockpiled marines add to its defence:
-- `ThreatGroundFronts.defendersDry(MarketAPI market)` :1051 - Whether a colony's armed marines are fighting an army on its surface with no heavy armaments in its stockpile (knob defenderArmsEnabled;
-- `ThreatGroundFronts.defenderDailyUpkeep(MarketAPI market, GroundFront front)` :1067 - Heavy armaments a colony's defenders burn per day against a front:
-- `ThreatGroundFronts.defenderArmsDaysLeft(MarketAPI market, GroundFront front)` :1077 - Days the colony's heavy armaments last its defenders at the current burn (999+ = ample, or none burnt).
-- `ThreatGroundFronts.burnDefenderArms(MarketAPI market, GroundFront front, float elapsedDays)` :1084 - One tick of the defenders' burn, out of the colony's stockpile (a player colony's resource stockpile).
-- `ThreatGroundFronts.counterAttackStrength(MarketAPI market)` :1110 - What the world can put into a counter-attack.
+- `ThreatGroundFronts.needsArms(GroundFront front)` :875 - WHETHER ARMAMENTS ARE THIS FRONT'S PROBLEM AT ALL (2026-09-08, the user:
+- `ThreatGroundFronts.isDry(GroundFront front)` :886 - Whether the front is fighting without heavy armaments - the one test the dry penalties, the final-push clock and the readouts all go through, so a front that does not need them is never "dry" anywhere
+- `ThreatGroundFronts.effectiveStrength(GroundFront front)` :896 - Marines x the entrenchment ramp x the supply factor.
+- `ThreatGroundFronts.dailyUpkeep(float marines)` :915 - Heavy armaments a body of this many marines burns per day.
+- `ThreatGroundFronts.dailyUpkeep(GroundFront front)` :921 - Heavy armaments the front burns per day at its current strength.
+- `ThreatGroundFronts.landingSupply(float marines, float days)` :930 - The armaments a landing of this many marines carries to keep itself in the field for the given days - the one figure every landing draws by, so a front's loadout and its burn are the same rule read tw
+- `ThreatGroundFronts.supplyDaysLeft(GroundFront front)` :935 - Days the armaments stock lasts at the current burn rate (999+ = ample).
+- `ThreatGroundFronts.defenderStrength(MarketAPI market)` :950 - What the world fights a landing WITH - the one figure every requirement, push pace and counter-attack in the engine is measured against.
+- `ThreatGroundFronts.colonyGarrison(MarketAPI market)` :969 - The colony's garrison proper:
+- `ThreatGroundFronts.mannedGarrison(float garrison, float armed)` :985 - MANNED DEFENCES (the user, 2026-10-28:
+- `ThreatGroundFronts.mannedGarrison(MarketAPI market)` :992 - The colony's garrison as its armed marines man it now (#mannedGarrison(float, float)).
+- `ThreatGroundFronts.manningCrew(float garrison, float armed)` :1005 - CREW FIRST (the user, 2026-10-29:
+- `ThreatGroundFronts.spareMarines(float garrison, float armed)` :1012 - The armed marines left to fight once the defences are crewed (#manningCrew(float, float)).
+- `ThreatGroundFronts.manningCrew(MarketAPI market)` :1017 - #manningCrew(float, float) for the colony's garrison and armed marines now.
+- `ThreatGroundFronts.manningNeed(MarketAPI market)` :1023 - Marines that man the colony's whole garrison - the standing stock an NPC colony keeps (ThreatReserves.floor);
+- `ThreatGroundFronts.colonyMarineDefense(MarketAPI market, float weight)` :1038 - What the colony's stockpiled marines add to its defence:
+- `ThreatGroundFronts.defendersDry(MarketAPI market)` :1055 - Whether a colony's armed marines are fighting an army on its surface with no heavy armaments in its stockpile (knob defenderArmsEnabled;
+- `ThreatGroundFronts.defenderDailyUpkeep(MarketAPI market, GroundFront front)` :1071 - Heavy armaments a colony's defenders burn per day against a front:
+- `ThreatGroundFronts.defenderArmsDaysLeft(MarketAPI market, GroundFront front)` :1081 - Days the colony's heavy armaments last its defenders at the current burn (999+ = ample, or none burnt).
+- `ThreatGroundFronts.burnDefenderArms(MarketAPI market, GroundFront front, float elapsedDays)` :1088 - One tick of the defenders' burn, out of the colony's stockpile (a player colony's resource stockpile).
+- `ThreatGroundFronts.counterAttackStrength(MarketAPI market)` :1114 - What the world can put into a counter-attack.
 ### THE LINE (the user, 2026-10-23, docs/front-line-proposal.md 7: "do away
-- `ThreatGroundFronts.defendersPush(GroundFront front, MarketAPI market)` :1128 - Whether the world's defenders push the line:
-- `ThreatGroundFronts.defenderPressure(GroundFront front, MarketAPI market)` :1142 - What the world pushes the line with:
-- `ThreatGroundFronts.standing(float rate)` :1150 - A line rate as a doctrine weighs it:
-- `ThreatGroundFronts.defenderDigInRate(GroundFront front, MarketAPI market)` :1159 - The line as a colony's marines dug in would see it against the swarm's best reply (#doctrineDefendersPush):
-- `ThreatGroundFronts.coverIfDugIn(GroundFront front)` :1167 - The front's cover as it would stand dug in, whatever its stance now - coverMult without the stance test.
-- `ThreatGroundFronts.lineRate(GroundFront front, MarketAPI market)` :1173 - The rate the line moves at as both sides stand now:
-- `ThreatGroundFronts.lineRate(GroundFront front, MarketAPI market, boolean landingPushes, boolean worldPushes)` :1193 - The rate the line moves at, -1..1, positive toward the landing:
-- `ThreatGroundFronts.lineRateOf(float a, float coverA, float d, float coverD, float pressure, boolean landingPushes, boolean worldPushes)` :1229 - The line's arithmetic on bare figures (#lineRate(GroundFront, MarketAPI, boolean, boolean)):
-- `ThreatGroundFronts.coverStep(float days, boolean pushing, float enemyPressure, float elapsedDays)` :1252 - PRESSURE BREAKS COVER (the user, Arkoman 2026-10-28:
-- `ThreatGroundFronts.coverPressure(float enemyPush, float ownForce)` :1260 - The rate an enemy push strips cover at:
-- `ThreatGroundFronts.pushPaysOff(float rate, float progress, float troops, float lossPerDay)` :1273 - THE BLEED-OUT TEST (the user, 2026-10-28;
-- `ThreatGroundFronts.defenderPushRate(GroundFront front, MarketAPI market)` :1282 - The line as the world's marines would push it (an order's quote):
-- `ThreatGroundFronts.defenderPushQuote(GroundFront front, MarketAPI market)` :1288 - One line for the defenders' Push button and prompt:
-- `ThreatGroundFronts.lineState(GroundFront front, MarketAPI market, boolean fromLanding)` :1313 - The State word from one side (fromLanding:
-- `ThreatGroundFronts.lineState(float rate, boolean bothPush, boolean fromLanding)` :1320 - The State word for a rate read from one side (fromLanding:
-- `ThreatGroundFronts.stateWord(GroundFront front, MarketAPI market, boolean fromLanding)` :1337 - THE STATE WORD (the user, 2026-10-28 evening:
-- `ThreatGroundFronts.stateWordOf(float r, boolean pushes, float cover)` :1356 - The word for a side whose line moves at r its way (positive = it gains), pushing or not, at cover of frontEntrenchDays.
-- `ThreatGroundFronts.lineSuppressionState(float rate)` :1385 - The suppression key the tick writes to front.state from the rate:
-- `ThreatGroundFronts.doctrinePushes(GroundFront front, MarketAPI market)` :1405 - NPC and swarm doctrine (the user, 2026-10-24:
-- `ThreatGroundFronts.lineMoves(float rate)` :1431 - Whether a line rate moves the line at all:
-- `ThreatGroundFronts.daysToLineChange(GroundFront front, MarketAPI market)` :1436 - Days until the next district changes hands at the current rate, or -1 while the line stands still.
-- `ThreatGroundFronts.lineChangeDays(GroundFront front, float r)` :1441 - As #daysToLineChange at a given rate (an order's quote).
-- `ThreatGroundFronts.victoryDays(GroundFront front, MarketAPI market, boolean fromLanding)` :1455 - Days until the side given wins the world at the line's current rate - the landing takes the last layer, or the world pushes the landing off (every layer it holds back, then the beachhead) - or -1 whil
-- `ThreatGroundFronts.lineRateWith(GroundFront front, MarketAPI market, boolean forLanding, float count, boolean landingPushes, boolean worldPushes)` :1472 - The line's rate (positive toward the landing) with one side's count changed:
-- `ThreatGroundFronts.troopsFor(GroundFront front, MarketAPI market, boolean forLanding, float target, boolean landingPushes, boolean worldPushes)` :1511 - The fewest troops (the landing) or armed marines / hive troops (the world) that side needs for the line to reach target its way - the landing a rate at least target, the world one at most target - at 
-- `ThreatGroundFronts.reaches(GroundFront front, MarketAPI market, boolean forLanding, float count, float target, boolean landingPushes, boolean worldPushes)` :1527
-- `ThreatGroundFronts.coverWord(float entrenchDays)` :1539 - The one word for how dug in a side is, by its entrenchment days over frontEntrenchDays:
-- `ThreatGroundFronts.holdRequirement(MarketAPI market)` :1551 - Effective strength a landing needs to gain ground here, pushing against the world as it stands:
-- `ThreatGroundFronts.grindRequirement(MarketAPI market)` :1556 - Effective strength a landing needs to keep what it holds fully dug in against the world's push:
-- `ThreatGroundFronts.pushDaysEstimate(GroundFront front, MarketAPI market)` :1568 - Push pace:
-- `ThreatGroundFronts.ratioPow(float ratio)` :1583 - Every strength RATIO the ground war uses goes through groundStrengthExponent first (docs/design-theory.md 8.4):
-- `ThreatGroundFronts.paceRatio(float defender, float eff)` :1591 - Defense-over-strength, exponent applied, clamped 0.5x-3x:
-- `ThreatGroundFronts.pushCasualtyEstimate(GroundFront front, MarketAPI market)` :1599 - Estimated marines a push on the next stratum costs at current strength.
-- `ThreatGroundFronts.hiveCounterAttackPace(MarketAPI market)` :1614 - What paces a hive world's counter-attacks, 0..1, before the tempo:
-- `ThreatGroundFronts.hasMilitaryCommand(MarketAPI market)` :1625 - A staff that can plan a counter-attack:
-- `ThreatGroundFronts.defenseStrength(GroundFront front)` :1635 - What the front defends with:
+- `ThreatGroundFronts.defendersPush(GroundFront front, MarketAPI market)` :1132 - Whether the world's defenders push the line:
+- `ThreatGroundFronts.defenderPressure(GroundFront front, MarketAPI market)` :1146 - What the world pushes the line with:
+- `ThreatGroundFronts.standing(float rate)` :1154 - A line rate as a doctrine weighs it:
+- `ThreatGroundFronts.defenderDigInRate(GroundFront front, MarketAPI market)` :1163 - The line as a colony's marines dug in would see it against the swarm's best reply (#doctrineDefendersPush):
+- `ThreatGroundFronts.coverIfDugIn(GroundFront front)` :1171 - The front's cover as it would stand dug in, whatever its stance now - coverMult without the stance test.
+- `ThreatGroundFronts.lineRate(GroundFront front, MarketAPI market)` :1177 - The rate the line moves at as both sides stand now:
+- `ThreatGroundFronts.lineRate(GroundFront front, MarketAPI market, boolean landingPushes, boolean worldPushes)` :1197 - The rate the line moves at, -1..1, positive toward the landing:
+- `ThreatGroundFronts.lineRate(GroundFront front, MarketAPI market, boolean landingPushes, boolean worldPushes, boolean grounded)` :1202 - As above with the landing gone to ground or standing, whichever it is now:
+- `ThreatGroundFronts.lineRateOf(float a, float coverA, float d, float coverD, float pressure, boolean landingPushes, boolean worldPushes)` :1239 - The line's arithmetic on bare figures (#lineRate(GroundFront, MarketAPI, boolean, boolean)):
+- `ThreatGroundFronts.coverStep(float days, boolean pushing, float enemyPressure, float elapsedDays)` :1262 - PRESSURE BREAKS COVER (the user, Arkoman 2026-10-28:
+- `ThreatGroundFronts.coverPressure(float enemyPush, float ownForce)` :1270 - The rate an enemy push strips cover at:
+- `ThreatGroundFronts.pushPaysOff(float rate, float progress, float troops, float lossPerDay)` :1283 - THE BLEED-OUT TEST (the user, 2026-10-28;
+- `ThreatGroundFronts.defenderPushRate(GroundFront front, MarketAPI market)` :1292 - The line as the world's marines would push it (an order's quote):
+- `ThreatGroundFronts.defenderPushQuote(GroundFront front, MarketAPI market)` :1298 - One line for the defenders' Push button and prompt:
+- `ThreatGroundFronts.lineState(GroundFront front, MarketAPI market, boolean fromLanding)` :1323 - The State word from one side (fromLanding:
+- `ThreatGroundFronts.lineState(float rate, boolean bothPush, boolean fromLanding)` :1330 - The State word for a rate read from one side (fromLanding:
+- `ThreatGroundFronts.stateWord(GroundFront front, MarketAPI market, boolean fromLanding)` :1347 - THE STATE WORD (the user, 2026-10-28 evening:
+- `ThreatGroundFronts.stateWordOf(float r, boolean pushes, float cover)` :1367 - The word for a side whose line moves at r its way (positive = it gains), pushing or not, at cover of frontEntrenchDays.
+- `ThreatGroundFronts.lineSuppressionState(float rate)` :1398 - The suppression key the tick writes to front.state from the rate:
+- `ThreatGroundFronts.doctrinePushes(GroundFront front, MarketAPI market)` :1418 - NPC and swarm doctrine (the user, 2026-10-24:
+- `ThreatGroundFronts.lineMoves(float rate)` :1444 - Whether a line rate moves the line at all:
+- `ThreatGroundFronts.daysToLineChange(GroundFront front, MarketAPI market)` :1449 - Days until the next district changes hands at the current rate, or -1 while the line stands still.
+- `ThreatGroundFronts.lineChangeDays(GroundFront front, float r)` :1454 - As #daysToLineChange at a given rate (an order's quote).
+- `ThreatGroundFronts.victoryDays(GroundFront front, MarketAPI market, boolean fromLanding)` :1468 - Days until the side given wins the world at the line's current rate - the landing takes the last layer, or the world pushes the landing off (every layer it holds back, then the beachhead) - or -1 whil
+- `ThreatGroundFronts.lineRateWith(GroundFront front, MarketAPI market, boolean forLanding, float count, boolean landingPushes, boolean worldPushes)` :1485 - The line's rate (positive toward the landing) with one side's count changed:
+- `ThreatGroundFronts.troopsFor(GroundFront front, MarketAPI market, boolean forLanding, float target, boolean landingPushes, boolean worldPushes)` :1524 - The fewest troops (the landing) or armed marines / hive troops (the world) that side needs for the line to reach target its way - the landing a rate at least target, the world one at most target - at 
+- `ThreatGroundFronts.reaches(GroundFront front, MarketAPI market, boolean forLanding, float count, float target, boolean landingPushes, boolean worldPushes)` :1540
+- `ThreatGroundFronts.coverWord(float entrenchDays)` :1552 - The one word for how dug in a side is, by its entrenchment days over frontEntrenchDays:
+- `ThreatGroundFronts.holdRequirement(MarketAPI market)` :1564 - Effective strength a landing needs to gain ground here, pushing against the world as it stands:
+- `ThreatGroundFronts.grindRequirement(MarketAPI market)` :1569 - Effective strength a landing needs to keep what it holds fully dug in against the world's push:
+- `ThreatGroundFronts.pushDaysEstimate(GroundFront front, MarketAPI market)` :1581 - Push pace:
+- `ThreatGroundFronts.ratioPow(float ratio)` :1596 - Every strength RATIO the ground war uses goes through groundStrengthExponent first (docs/design-theory.md 8.4):
+- `ThreatGroundFronts.paceRatio(float defender, float eff)` :1604 - Defense-over-strength, exponent applied, clamped 0.5x-3x:
+- `ThreatGroundFronts.pushCasualtyEstimate(GroundFront front, MarketAPI market)` :1612 - Estimated marines a push on the next stratum costs at current strength.
+- `ThreatGroundFronts.hiveCounterAttackPace(MarketAPI market)` :1627 - What paces a hive world's counter-attacks, 0..1, before the tempo:
+- `ThreatGroundFronts.hasMilitaryCommand(MarketAPI market)` :1638 - A staff that can plan a counter-attack:
+- `ThreatGroundFronts.defenseStrength(GroundFront front)` :1648 - What the front defends with:
+- `ThreatGroundFronts.forceOf(GroundFront front)` :1653 - What the front fights with now, cover in - the Force column's figure:
 ### readouts for the board (docs/ground-war.md "Reading a front"): every
-- `ThreatGroundFronts.stanceLabel(GroundFront front)` :1647 - "push" / "regrouping" / "hold" - the stance as the board names it (Dig in -> Hold, the user 2026-10-28:
-- `ThreatGroundFronts.daysSinceLanding(GroundFront front)` :1655 - Days since the landing, by the tick's own clock (the front's age, like its entrenchment).
-- `ThreatGroundFronts.entrenchFraction(GroundFront front)` :1664 - How dug in the front is:
-- `ThreatGroundFronts.overExtension(GroundFront front)` :1675 - How over-extended the front is:
-- `ThreatGroundFronts.overExtendMult(float overExtension)` :1682 - What over-extension costs:
-- `ThreatGroundFronts.entrenchMult(GroundFront front)` :1692 - The entrenchment multiplier on strength right now:
-- `ThreatGroundFronts.coverMult(GroundFront front)` :1700 - The cover multiplier on the landing:
+- `ThreatGroundFronts.stanceLabel(GroundFront front)` :1665 - "push" / "regrouping" / "hold" - the stance as the board names it (Dig in -> Hold, the user 2026-10-28:
+- `ThreatGroundFronts.daysSinceLanding(GroundFront front)` :1673 - Days since the landing, by the tick's own clock (the front's age, like its entrenchment).
+- `ThreatGroundFronts.entrenchFraction(GroundFront front)` :1682 - How dug in the front is:
+- `ThreatGroundFronts.overExtension(GroundFront front)` :1693 - How over-extended the front is:
+- `ThreatGroundFronts.overExtendMult(float overExtension)` :1700 - What over-extension costs:
+- `ThreatGroundFronts.entrenchMult(GroundFront front)` :1710 - The entrenchment multiplier on strength right now:
+- `ThreatGroundFronts.coverMult(GroundFront front)` :1718 - The cover multiplier on the landing:
 ### the defenders' stance (2026-10-17, docs/ground-war-defenders.md "The
-- `ThreatGroundFronts.defenderStance(GroundFront front)` :1718 - The defenders' stance:
-- `ThreatGroundFronts.defendersHoldFire(GroundFront front, MarketAPI market)` :1723 - Whether the colony's defenders are dug in and holding fire:
-- `ThreatGroundFronts.defenderEntrenchFraction(GroundFront front)` :1729 - How dug in the defenders are:
-- `ThreatGroundFronts.defenderOverExtension(GroundFront front)` :1736 - How over-extended the defenders are:
-- `ThreatGroundFronts.defenderOverExtendMult(GroundFront front)` :1743 - The colony's whole ground figure x this while its marines are over-extended (#overExtendMult);
-- `ThreatGroundFronts.clampEntrench(float days)` :1748 - Entrenchment days bounded to -frontEntrenchDays..+frontEntrenchDays.
-- `ThreatGroundFronts.defenderCoverMult(GroundFront front)` :1754 - The cover multiplier on the colony's defence figure:
-- `ThreatGroundFronts.defenderCoverIfDugIn(GroundFront front)` :1760 - The defenders' cover as it would stand dug in, whatever their stance now - defenderCoverMult without the stance test (the cover dug so far is kept while they push).
-- `ThreatGroundFronts.doctrineDefendersPush(GroundFront front, MarketAPI market)` :1775 - NPC defenders' doctrine under THE LINE (the user, Sindria 2026-10-24:
-- `ThreatGroundFronts.defenderStanceLabel(GroundFront front)` :1800 - "push" / "hold" - the marines' stance against a Threat landing, as the board names it (push = they move the line, hold = they defend from cover).
-- `ThreatGroundFronts.marineStanceLabel(GroundFront front, MarketAPI market)` :1809 - The stance of the marines on this world, whichever side landed (the board's Marines / Swarm framing, 2026-10-17):
-- `ThreatGroundFronts.swarmStanceLabel(GroundFront front, MarketAPI market)` :1815 - The swarm's stance on this world:
-- `ThreatGroundFronts.marineLossPer30Days(GroundFront front, MarketAPI market)` :1821 - Marines lost per 30 days on this world:
-- `ThreatGroundFronts.swarmLossPer30Days(GroundFront front, MarketAPI market)` :1827 - Swarm troops lost per 30 days on this world:
-- `ThreatGroundFronts.orderDefenderPush(GroundFront front)` :1833 - The defenders go over to pushing the line.
-- `ThreatGroundFronts.orderDefenderEntrench(GroundFront front)` :1839 - The defenders hold fire and dig in;
-- `ThreatGroundFronts.defenderPushBlockReason(GroundFront front, MarketAPI market)` :1845 - Why the defenders cannot be ordered to push, or null.
-- `ThreatGroundFronts.defenderEntrenchBlockReason(GroundFront front, MarketAPI market)` :1853 - Why the defenders cannot be ordered to hold, or null.
-- `ThreatGroundFronts.tickDefenderStance(GroundFront front, MarketAPI market, float elapsedDays)` :1869 - NPC colonies' defender stance AI, one tick (#doctrineDefendersPush, 2026-10-24):
-- `ThreatGroundFronts.attritionPerDay(float troops, float enemyForce, float ownForce, float ownCover, float veteran)` :1912 - THE ATTRITION RULE (the user, 2026-10-24, replacing the per-30-day rates by stance, the dry / assault / outmatched multipliers, the defenders' pressure cap and the engaged cap):
-- `ThreatGroundFronts.groundDown(GroundFront front)` :1925 - Whether a front has been ground down:
-- `ThreatGroundFronts.landingLossPerDay(GroundFront front, MarketAPI market, boolean pushing)` :1931 - The landing's ground losses a day at the given stance (#attritionPerDay);
-- `ThreatGroundFronts.worldLossPerDay(MarketAPI market, GroundFront front, float troops)` :1943 - The world's losses a day on troops of its own (a colony's armed marines, a hive's landed troops) against the front as it stands (#attritionPerDay);
-- `ThreatGroundFronts.attritionPer30Days(GroundFront front, MarketAPI market, boolean pushing)` :1957 - Marines the front loses per 30 days at the given stance - the tick's own rate (#landingLossPerDay x 30), so the table's Losses column and the Push / Dig in prompts quote what will actually happen - pl
-- `ThreatGroundFronts.perDay(float per30)` :1968 - A per-30-days rate as the player watches it tick:
-- `ThreatGroundFronts.attritionPer30Days(GroundFront front, MarketAPI market)` :1976 - The same at the front's current stance.
-- `ThreatGroundFronts.defensesTrend(GroundFront front, MarketAPI market)` :2001 - Which way the defenders' figure is heading, from the front's side.
-- `ThreatGroundFronts.defensesLabel(GroundFront front, MarketAPI market)` :2013 - One word for the board:
-- `ThreatGroundFronts.recoveringStructures(MarketAPI market)` :2021 - "Heavy Batteries back in 41 d" for every disrupted structure the theatre cares about.
-- `ThreatGroundFronts.anyDisrupted(List<Industry> list)` :2037
-- `ThreatGroundFronts.pushBlockReason(GroundFront front, MarketAPI market)` :2045 - Why the board's Push order would do nothing now, or null if the front can be ordered to push.
-- `ThreatGroundFronts.pushRefusal(GroundFront front, MarketAPI market)` :2050 - As above, one fact per line for the refusal notice.
-- `ThreatGroundFronts.entrenchBlockReason(GroundFront front)` :2060 - Why the board's Hold order would do nothing now, or null.
-- `ThreatGroundFronts.entrenchRefusal(GroundFront front)` :2065 - As above, one fact per line for the refusal notice.
-- `ThreatGroundFronts.orbitContested(String marketId)` :2076 - Live Defense Swarms at the colony = the orbit is contested.
-- `ThreatGroundFronts.orbitContested(String observer, MarketAPI market)` :2085 - As above from what the observer last saw over the world (ThreatIntel, the fog of war, 2026-10-01):
-- `ThreatGroundFronts.orbitContestedFor(GroundFront front, MarketAPI market)` :2100 - Is the space over this world held against the front's owner? Symmetric with #orbitContested, which asks the question only one way round.
-- `ThreatGroundFronts.orbitContestedFor(String ownerFactionId, MarketAPI market)` :2105
-- `ThreatGroundFronts.orbitHeld(String ownerFactionId, MarketAPI market, float hostileFP)` :2120 - WHO HOLDS AN ORBIT (2026-09-07):
-- `ThreatGroundFronts.friendlyPointsNear(String factionId, MarketAPI market)` :2127 - Points of the faction's own warships within ORBIT_HOLD_RANGE of the world - the player's own fleet counts for the player's faction.
-- `ThreatGroundFronts.hostilePointsNear(String factionId, MarketAPI market)` :2132 - Points of armed fleets hostile to the faction within ORBIT_HOLD_RANGE of the world:
-- `ThreatGroundFronts.hostileFleetsNear(String factionId, MarketAPI market)` :2141 - The fleets #hostilePointsNear weighs, as a list:
-- `ThreatGroundFronts.pointsNear(MarketAPI market, String factionId, boolean friendly)` :2152
-- `ThreatGroundFronts.countsNear(CampaignFleetAPI fleet, MarketAPI market, String factionId, boolean friendly)` :2165 - Whether a fleet counts at the world for #pointsNear and #hostileFleetsNear:
-- `ThreatGroundFronts.fleeing(CampaignFleetAPI fleet)` :2179 - Whether the fleet is running from another:
-- `ThreatGroundFronts.nearWorld(CampaignFleetAPI fleet, MarketAPI market)` :2187 - Whether the fleet stands over the world:
-- `ThreatGroundFronts.spaceHolder(MarketAPI market)` :2203 - WHO HOLDS THE SPACE over a world - the board's Space column.
+- `ThreatGroundFronts.defenderStance(GroundFront front)` :1736 - The defenders' stance:
+- `ThreatGroundFronts.defendersHoldFire(GroundFront front, MarketAPI market)` :1741 - Whether the colony's defenders are dug in and holding fire:
+- `ThreatGroundFronts.defenderEntrenchFraction(GroundFront front)` :1747 - How dug in the defenders are:
+- `ThreatGroundFronts.defenderOverExtension(GroundFront front)` :1754 - How over-extended the defenders are:
+- `ThreatGroundFronts.defenderOverExtendMult(GroundFront front)` :1761 - The colony's whole ground figure x this while its marines are over-extended (#overExtendMult);
+- `ThreatGroundFronts.clampEntrench(float days)` :1766 - Entrenchment days bounded to -frontEntrenchDays..+frontEntrenchDays.
+- `ThreatGroundFronts.defenderCoverMult(GroundFront front)` :1772 - The cover multiplier on the colony's defence figure:
+- `ThreatGroundFronts.defenderCoverIfDugIn(GroundFront front)` :1778 - The defenders' cover as it would stand dug in, whatever their stance now - defenderCoverMult without the stance test (the cover dug so far is kept while they push).
+- `ThreatGroundFronts.doctrineDefendersPush(GroundFront front, MarketAPI market)` :1793 - NPC defenders' doctrine under THE LINE (the user, Sindria 2026-10-24:
+- `ThreatGroundFronts.defenderStanceLabel(GroundFront front)` :1818 - "push" / "hold" - the marines' stance against a Threat landing, as the board names it (push = they move the line, hold = they defend from cover).
+- `ThreatGroundFronts.marineStanceLabel(GroundFront front, MarketAPI market)` :1827 - The stance of the marines on this world, whichever side landed (the board's Marines / Swarm framing, 2026-10-17):
+- `ThreatGroundFronts.swarmStanceLabel(GroundFront front, MarketAPI market)` :1833 - The swarm's stance on this world:
+- `ThreatGroundFronts.marineLossPer30Days(GroundFront front, MarketAPI market)` :1839 - Marines lost per 30 days on this world:
+- `ThreatGroundFronts.swarmLossPer30Days(GroundFront front, MarketAPI market)` :1845 - Swarm troops lost per 30 days on this world:
+- `ThreatGroundFronts.orderDefenderPush(GroundFront front)` :1851 - The defenders go over to pushing the line.
+- `ThreatGroundFronts.orderDefenderEntrench(GroundFront front)` :1857 - The defenders hold fire and dig in;
+- `ThreatGroundFronts.defenderPushBlockReason(GroundFront front, MarketAPI market)` :1863 - Why the defenders cannot be ordered to push, or null.
+- `ThreatGroundFronts.defenderEntrenchBlockReason(GroundFront front, MarketAPI market)` :1871 - Why the defenders cannot be ordered to hold, or null.
+- `ThreatGroundFronts.tickDefenderStance(GroundFront front, MarketAPI market, float elapsedDays)` :1887 - NPC colonies' defender stance AI, one tick (#doctrineDefendersPush, 2026-10-24):
+- `ThreatGroundFronts.attritionPerDay(float troops, float enemyForce, float ownForce, float ownCover, float veteran)` :1930 - THE ATTRITION RULE (the user, 2026-10-24, replacing the per-30-day rates by stance, the dry / assault / outmatched multipliers, the defenders' pressure cap and the engaged cap):
+- `ThreatGroundFronts.groundDown(GroundFront front)` :1943 - Whether a front has been ground down:
+- `ThreatGroundFronts.landingLossPerDay(GroundFront front, MarketAPI market, boolean pushing)` :1949 - The landing's ground losses a day at the given stance (#attritionPerDay), cut by groundLossMult while it has gone to ground;
+- `ThreatGroundFronts.standingLossPerDay(GroundFront front, MarketAPI market)` :1954 - The landing's ground losses a day as it would take them standing, gone to ground or not.
+- `ThreatGroundFronts.worldLossPerDay(MarketAPI market, GroundFront front, float troops)` :1966 - The world's losses a day on troops of its own (a colony's armed marines, a hive's landed troops) against the front as it stands (#attritionPerDay);
+- `ThreatGroundFronts.attritionPer30Days(GroundFront front, MarketAPI market, boolean pushing)` :1980 - Marines the front loses per 30 days at the given stance - the tick's own rate (#landingLossPerDay x 30), so the table's Losses column and the Push / Dig in prompts quote what will actually happen - pl
+- `ThreatGroundFronts.perDay(float per30)` :1991 - A per-30-days rate as the player watches it tick:
+- `ThreatGroundFronts.attritionPer30Days(GroundFront front, MarketAPI market)` :1999 - The same at the front's current stance.
+- `ThreatGroundFronts.defensesTrend(GroundFront front, MarketAPI market)` :2024 - Which way the defenders' figure is heading, from the front's side.
+- `ThreatGroundFronts.defensesLabel(GroundFront front, MarketAPI market)` :2036 - One word for the board:
+- `ThreatGroundFronts.recoveringStructures(MarketAPI market)` :2044 - "Heavy Batteries back in 41 d" for every disrupted structure the theatre cares about.
+- `ThreatGroundFronts.anyDisrupted(List<Industry> list)` :2060
+- `ThreatGroundFronts.pushBlockReason(GroundFront front, MarketAPI market)` :2068 - Why the board's Push order would do nothing now, or null if the front can be ordered to push.
+- `ThreatGroundFronts.pushRefusal(GroundFront front, MarketAPI market)` :2073 - As above, one fact per line for the refusal notice.
+- `ThreatGroundFronts.entrenchBlockReason(GroundFront front)` :2083 - Why the board's Hold order would do nothing now, or null.
+- `ThreatGroundFronts.entrenchRefusal(GroundFront front)` :2088 - As above, one fact per line for the refusal notice.
+- `ThreatGroundFronts.orbitContested(String marketId)` :2099 - Live Defense Swarms at the colony = the orbit is contested.
+- `ThreatGroundFronts.orbitContested(String observer, MarketAPI market)` :2108 - As above from what the observer last saw over the world (ThreatIntel, the fog of war, 2026-10-01):
+- `ThreatGroundFronts.orbitContestedFor(GroundFront front, MarketAPI market)` :2123 - Is the space over this world held against the front's owner? Symmetric with #orbitContested, which asks the question only one way round.
+- `ThreatGroundFronts.orbitContestedFor(String ownerFactionId, MarketAPI market)` :2128
+- `ThreatGroundFronts.orbitHeld(String ownerFactionId, MarketAPI market, float hostileFP)` :2143 - WHO HOLDS AN ORBIT (2026-09-07):
+- `ThreatGroundFronts.friendlyPointsNear(String factionId, MarketAPI market)` :2150 - Points of the faction's own warships within ORBIT_HOLD_RANGE of the world - the player's own fleet counts for the player's faction.
+- `ThreatGroundFronts.hostilePointsNear(String factionId, MarketAPI market)` :2155 - Points of armed fleets hostile to the faction within ORBIT_HOLD_RANGE of the world:
+- `ThreatGroundFronts.hostileFleetsNear(String factionId, MarketAPI market)` :2164 - The fleets #hostilePointsNear weighs, as a list:
+- `ThreatGroundFronts.pointsNear(MarketAPI market, String factionId, boolean friendly)` :2175
+- `ThreatGroundFronts.countsNear(CampaignFleetAPI fleet, MarketAPI market, String factionId, boolean friendly)` :2188 - Whether a fleet counts at the world for #pointsNear and #hostileFleetsNear:
+- `ThreatGroundFronts.fleeing(CampaignFleetAPI fleet)` :2202 - Whether the fleet is running from another:
+- `ThreatGroundFronts.nearWorld(CampaignFleetAPI fleet, MarketAPI market)` :2210 - Whether the fleet stands over the world:
+- `ThreatGroundFronts.spaceHolder(MarketAPI market)` :2226 - WHO HOLDS THE SPACE over a world - the board's Space column.
 ### the tick
-- `ThreatGroundFronts.poll(float elapsedDays)` :2235 - Driven from IncursionManager's colony poll (~half a day).
-- `ThreatGroundFronts.sweepSieges()` :2273 - Every human colony with a suppressed defence structure carries the siege state (ThreatSiegeMalus), front or no front, and is reapplied each poll so a structure's condition tracks its clock rather than
-- `ThreatGroundFronts.tickFront(GroundFront front, MarketAPI market, float elapsedDays)` :2283
-- `ThreatGroundFronts.lastStratumProtected(GroundFront front, MarketAPI market)` :2494 - A Threat front one stratum short of a story-critical world it may not destroy:
-- `ThreatGroundFronts.announceLayer(GroundFront front, MarketAPI market, boolean taken)` :2548 - A layer has changed hands (the user, 2026-10-24:
-- `ThreatGroundFronts.loseStratum(GroundFront front, MarketAPI market)` :2586 - The world's push has moved the line a district back (THE LINE, 2026-10-23):
-- `ThreatGroundFronts.groundVictory(GroundFront front, MarketAPI market)` :2640 - The final stratum is taken and the Fabrication Core destroyed:
-- `ThreatGroundFronts.hiveGroundVictory(GroundFront front, MarketAPI market)` :2645 - A hive's last stratum has fallen:
-- `ThreatGroundFronts.colonyGroundVictory(GroundFront front, MarketAPI market)` :2704 - The swarm has taken the last stratum of an inhabited world:
-- `ThreatGroundFronts.colonyRazed(MarketAPI market, String razerFactionId)` :2750 - Saturation razed a human colony's last level:
-- `ThreatGroundFronts.tickHiveBreakUp(GroundFront front, MarketAPI market)` :2777 - v3 (the user, 2026-10-27):
+- `ThreatGroundFronts.poll(float elapsedDays)` :2258 - Driven from IncursionManager's colony poll (~half a day).
+- `ThreatGroundFronts.sweepSieges()` :2296 - Every human colony with a suppressed defence structure carries the siege state (ThreatSiegeMalus), front or no front, and is reapplied each poll so a structure's condition tracks its clock rather than
+- `ThreatGroundFronts.tickFront(GroundFront front, MarketAPI market, float elapsedDays)` :2306
+- `ThreatGroundFronts.lastStratumProtected(GroundFront front, MarketAPI market)` :2521 - A Threat front one stratum short of a story-critical world it may not destroy:
+- `ThreatGroundFronts.announceLayer(GroundFront front, MarketAPI market, boolean taken)` :2575 - A layer has changed hands (the user, 2026-10-24:
+- `ThreatGroundFronts.loseStratum(GroundFront front, MarketAPI market)` :2613 - The world's push has moved the line a district back (THE LINE, 2026-10-23):
+- `ThreatGroundFronts.groundVictory(GroundFront front, MarketAPI market)` :2667 - The final stratum is taken and the Fabrication Core destroyed:
+- `ThreatGroundFronts.hiveGroundVictory(GroundFront front, MarketAPI market)` :2672 - A hive's last stratum has fallen:
+- `ThreatGroundFronts.colonyGroundVictory(GroundFront front, MarketAPI market)` :2731 - The swarm has taken the last stratum of an inhabited world:
+- `ThreatGroundFronts.colonyRazed(MarketAPI market, String razerFactionId)` :2777 - Saturation razed a human colony's last level:
+- `ThreatGroundFronts.tickHiveBreakUp(GroundFront front, MarketAPI market)` :2804 - v3 (the user, 2026-10-27):
 ### relief over an invaded world (2026-10-03, the user): breaking hulls up
-- `ThreatGroundFronts.tickRelief()` :2801 - Keeps each relief with no term on its orbit (a battle can empty its queue).
-- `ThreatGroundFronts.reliefDone(CampaignFleetAPI fleet, String marketId)` :2819 - Whether a relief with no term goes home (ThreatFleetOrders.poll):
-- `ThreatGroundFronts.threatOverWorld(MarketAPI market)` :2831 - Whether any Threat fleet is over the world:
-- `ThreatGroundFronts.threatInSystem(MarketAPI market)` :2836 - Whether any live Threat fleet is anywhere in the world's system:
-- `ThreatGroundFronts.threatPointsInSystem(MarketAPI market)` :2841 - Fleet points of every live Threat fleet anywhere in the world's system:
-- `ThreatGroundFronts.defendersLosing(GroundFront front, MarketAPI market)` :2859 - Whether the defenders are not winning against a Threat army:
-- `ThreatGroundFronts.reliefFuelHome(CampaignFleetAPI fleet, MarketAPI market)` :2870 - The fuel a relief keeps of what it carries:
-- `ThreatGroundFronts.reliefBombarding(GroundFront front, MarketAPI market, float days)` :2886 - The relief forces that bombard this Threat army now:
-- `ThreatGroundFronts.reliefFires(ThreatFleetOrders.Order o)` :2905 - Whether this relief is bombarding the Threat landing on its world now (#reliefBombarding):
-- `ThreatGroundFronts.reliefBombardPer30Days(GroundFront front, MarketAPI market)` :2917 - Troops the relief over the world bombards off this Threat army per 30 days - the tick's own arithmetic (#tickReliefBombard);
-- `ThreatGroundFronts.reliefBombardPer30Days(GroundFront front, float fp)` :2924 - Troops per 30 days fp of relief bombards off the army:
-- `ThreatGroundFronts.landingRazePerDay(GroundFront front, float fp)` :2935 - A TROOP IS A STRATUM (the user, 2026-12-09:
-- `ThreatGroundFronts.tickReliefBombard(GroundFront front, MarketAPI market, float elapsedDays)` :2941 - A poll of the relief over a Threat army (#reliefBombarding):
-- `ThreatGroundFronts.landingBombardedOut(GroundFront front, MarketAPI market, String by)` :2970 - A Threat army bombarded below frontMinMarines is destroyed:
+- `ThreatGroundFronts.tickRelief()` :2828 - Keeps each relief with no term on its orbit (a battle can empty its queue).
+- `ThreatGroundFronts.reliefDone(CampaignFleetAPI fleet, String marketId)` :2846 - Whether a relief with no term goes home (ThreatFleetOrders.poll):
+- `ThreatGroundFronts.threatOverWorld(MarketAPI market)` :2858 - Whether any Threat fleet is over the world:
+- `ThreatGroundFronts.threatInSystem(MarketAPI market)` :2863 - Whether any live Threat fleet is anywhere in the world's system:
+- `ThreatGroundFronts.threatPointsInSystem(MarketAPI market)` :2868 - Fleet points of every live Threat fleet anywhere in the world's system:
+- `ThreatGroundFronts.defendersLosing(GroundFront front, MarketAPI market)` :2886 - Whether the defenders are not winning against a Threat army:
+- `ThreatGroundFronts.reliefFuelHome(CampaignFleetAPI fleet, MarketAPI market)` :2897 - The fuel a relief keeps of what it carries:
+- `ThreatGroundFronts.threatHoldsSpace(MarketAPI market)` :2908 - Whether the Threat holds the space over the world (the board's Space column, #spaceHolder):
+- `ThreatGroundFronts.hostPaysFire(CampaignFleetAPI fleet, String factionId, MarketAPI market)` :2913 - Whether the world's own stock pays for a fleet's fire on the landing there past its supply line:
+- `ThreatGroundFronts.landingFuelAvailable(CampaignFleetAPI fleet, String factionId, MarketAPI market)` :2918 - Fuel a fleet could put into its fire on the landing:
+- `ThreatGroundFronts.payLandingFuel(CampaignFleetAPI fleet, String factionId, MarketAPI market, float fuel)` :2924 - Pays that fire, in the order #landingFuelAvailable counts it.
+- `ThreatGroundFronts.reliefBombarding(GroundFront front, MarketAPI market, float days)` :2941 - The fleets that bombard this Threat army now:
+- `ThreatGroundFronts.reliefBombarding(GroundFront front, MarketAPI market, float days, float lossMult)` :2946 - As above with the landing's losses cut by lossMult:
+- `ThreatGroundFronts.reliefFires(ThreatFleetOrders.Order o)` :2966 - Whether this order's fleet is bombarding the Threat landing on its world now (#reliefBombarding).
+- `ThreatGroundFronts.reliefBombardPer30Days(GroundFront front, MarketAPI market)` :2978 - Troops the fleets over the world bombard off this Threat army per 30 days - the tick's own arithmetic (#tickReliefBombard);
+- `ThreatGroundFronts.reliefBombardPer30Days(GroundFront front, float fp)` :2985 - Troops per 30 days fp of relief bombards off the army:
+- `ThreatGroundFronts.landingRazePerDay(GroundFront front, float fp)` :2996 - A TROOP IS A STRATUM (the user, 2026-12-09:
+- `ThreatGroundFronts.landingRazePerDay(GroundFront front, float fp, float lossMult)` :3001 - As above with the landing's losses cut by lossMult;
+### GONE TO GROUND (the user, Pelesius 2026-12-16, 4,000 troops bombed away in two days:
+- `ThreatGroundFronts.lossMultOf(GroundFront front)` :3019 - The share of its losses a front takes:
+- `ThreatGroundFronts.daysToThrownOff(GroundFront front, float rate)` :3024 - Days until the world's push throws the landing off at rate:
+- `ThreatGroundFronts.fireOverFP(MarketAPI market)` :3036 - Fleet points a landing here must reckon will fire on it:
+- `ThreatGroundFronts.betterToGround(GroundFront front, MarketAPI market, float extraLoss)` :3058 - Whether a Threat landing on a human world is better gone to ground, extraLoss troops a day of fire expected on top of the fleets' over it (the player's, #underPlayerFire).
+- `ThreatGroundFronts.groundReport(GroundFront front, MarketAPI market)` :3083 - Debug log only:
+- `ThreatGroundFronts.goToGround(GroundFront front, MarketAPI market, String why)` :3113 - The landing goes to ground:
+- `ThreatGroundFronts.tickGround(GroundFront front, MarketAPI market, float elapsedDays)` :3129 - GONE TO GROUND, one tick, before the tick's losses fall.
+- `ThreatGroundFronts.underPlayerFire(MarketAPI market, float fp)` :3151 - Whether the landing would meet a day of the player's fire by fp from the ground:
+- `ThreatGroundFronts.tickReliefBombard(GroundFront front, MarketAPI market, float elapsedDays)` :3157 - A poll of the fleets over a Threat army (#reliefBombarding):
+- `ThreatGroundFronts.landingBombardedOut(GroundFront front, MarketAPI market, String by)` :3186 - A Threat army bombarded below frontMinMarines is destroyed:
 ### the player bombards a landing (the user, 2026-12-08: "Can the player tac bomb
-- `ThreatGroundFronts.landingBombardable(MarketAPI market)` :2989 - Whether the player's fleet has a Threat army to bombard here:
-- `ThreatGroundFronts.landingBombardTroops(MarketAPI market, float fp)` :2995 - Troops a day of bombardment by fp takes off the Threat army here:
-- `ThreatGroundFronts.bombardLanding(MarketAPI market, float fp, float troops)` :3008 - The player's fleet flies a day of bombardment at the Threat army on a human world (#landingBombardTroops):
-- `ThreatGroundFronts.swarmHoldsOrbit(MarketAPI market)` :3024 - Swarm space superiority over a hive world:
-- `ThreatGroundFronts.swarmOrbitStrength(MarketAPI market)` :3033 - Total Threat fleet strength (fleet points) within the swarm orbit radius of a hive world - garrison Defense Swarms in orbit and any Threat combat fleet alike (they are the same kind of fleet, faction 
-- `ThreatGroundFronts.swarmPresent(MarketAPI market)` :3054 - Enough Threat strength in orbit to mount a saturation bombardment:
-- `ThreatGroundFronts.swarmOrbitContested(MarketAPI market)` :3071 - Armed fleets hostile to the Threat within the swarm orbit radius of the hive world weigh at least orbitContestFraction of the swarm's there - the swarm's orbital dominance is being contested.
-- `ThreatGroundFronts.coverOver(MarketAPI market)` :3100 - The FP an autoresolved flotilla left holding the orbit over its army on this hive world (coverFP):
-- `ThreatGroundFronts.coverHolds(MarketAPI market, String factionId)` :3107 - Whether this faction's front on the world holds its orbit with an autoresolved flotilla's cover (coverFP) that still outweighs the swarm there.
-- `ThreatGroundFronts.defenderLossPer30Days(MarketAPI market, GroundFront front)` :3123 - Marines the colony loses per 30 days to a siege standing on its surface:
-- `ThreatGroundFronts.bleedDefenders(MarketAPI market, GroundFront front, float elapsedDays)` :3133 - Applies one tick of that;
-- `ThreatGroundFronts.keyStructures(MarketAPI market)` :3142 - What a holding front suppresses - the theatre's list.
-- `ThreatGroundFronts.colonyKeyStructures(MarketAPI market)` :3156 - What a holding front suppresses on a human colony, derived the way the rest of the mod derives it:
-- `ThreatGroundFronts.pin(Industry ind, float days)` :3176 - Pins a seized industry's disruption clock at days at least:
-- `ThreatGroundFronts.seizedIndustries(MarketAPI market)` :3189 - What a front holding districts of a human colony has seized besides the key structures:
-- `ThreatGroundFronts.compare(Industry a, Industry b)` :3206
+- `ThreatGroundFronts.landingBombardable(MarketAPI market)` :3205 - Whether the player's fleet has a Threat army to bombard here:
+- `ThreatGroundFronts.landingBombardTroops(MarketAPI market, float fp)` :3211 - Troops a day of bombardment by fp takes off the Threat army here:
+- `ThreatGroundFronts.bombardLanding(MarketAPI market, float fp, float troops)` :3224 - The player's fleet flies a day of bombardment at the Threat army on a human world (#landingBombardTroops):
+- `ThreatGroundFronts.swarmHoldsOrbit(MarketAPI market)` :3241 - Swarm space superiority over a hive world:
+- `ThreatGroundFronts.swarmOrbitStrength(MarketAPI market)` :3250 - Total Threat fleet strength (fleet points) within the swarm orbit radius of a hive world - garrison Defense Swarms in orbit and any Threat combat fleet alike (they are the same kind of fleet, faction 
+- `ThreatGroundFronts.swarmPresent(MarketAPI market)` :3271 - Enough Threat strength in orbit to mount a saturation bombardment:
+- `ThreatGroundFronts.swarmOrbitContested(MarketAPI market)` :3288 - Armed fleets hostile to the Threat within the swarm orbit radius of the hive world weigh at least orbitContestFraction of the swarm's there - the swarm's orbital dominance is being contested.
+- `ThreatGroundFronts.coverOver(MarketAPI market)` :3317 - The FP an autoresolved flotilla left holding the orbit over its army on this hive world (coverFP):
+- `ThreatGroundFronts.coverHolds(MarketAPI market, String factionId)` :3324 - Whether this faction's front on the world holds its orbit with an autoresolved flotilla's cover (coverFP) that still outweighs the swarm there.
+- `ThreatGroundFronts.defenderLossPer30Days(MarketAPI market, GroundFront front)` :3340 - Marines the colony loses per 30 days to a siege standing on its surface:
+- `ThreatGroundFronts.bleedDefenders(MarketAPI market, GroundFront front, float elapsedDays)` :3350 - Applies one tick of that;
+- `ThreatGroundFronts.keyStructures(MarketAPI market)` :3359 - What a holding front suppresses - the theatre's list.
+- `ThreatGroundFronts.colonyKeyStructures(MarketAPI market)` :3373 - What a holding front suppresses on a human colony, derived the way the rest of the mod derives it:
+- `ThreatGroundFronts.pin(Industry ind, float days)` :3393 - Pins a seized industry's disruption clock at days at least:
+- `ThreatGroundFronts.seizedIndustries(MarketAPI market)` :3406 - What a front holding districts of a human colony has seized besides the key structures:
+- `ThreatGroundFronts.compare(Industry a, Industry b)` :3423
 ### the orbital siege of a human colony (docs/ground-war.md "Sieges against
-- `ThreatGroundFronts.besieged(MarketAPI market)` :3230 - Whether the world has been besieged from orbit recently enough for the fortification rule to apply.
-- `ThreatGroundFronts.siegeWornDays(MarketAPI market)` :3245 - Disruption days at which this world's fortifications have worn to nothing - as far as a siege can push them.
-- `ThreatGroundFronts.siegeDisruptDays(Industry ind)` :3260 - The disruption days the siege should read - 0 unless the structure is ACTUALLY disrupted.
-- `ThreatGroundFronts.siegeClock(MarketAPI market)` :3265 - The siege clock as the board reads it:
-- `ThreatGroundFronts.siegeClockLine(MarketAPI market)` :3275 - One line of what is true now:
-- `ThreatGroundFronts.fortificationCondition(MarketAPI market)` :3282 - What still stands of the world's fortifications:
-- `ThreatGroundFronts.hiveFortificationBonus(Industry ind)` :3293 - A hive fortification's defence bonus at full condition:
-- `ThreatGroundFronts.fortificationBonus(MarketAPI market, Industry ind)` :3298 - A fortification's defence bonus at full condition on either theatre, after its input deficits.
+- `ThreatGroundFronts.besieged(MarketAPI market)` :3447 - Whether the world has been besieged from orbit recently enough for the fortification rule to apply.
+- `ThreatGroundFronts.siegeWornDays(MarketAPI market)` :3462 - Disruption days at which this world's fortifications have worn to nothing - as far as a siege can push them.
+- `ThreatGroundFronts.siegeDisruptDays(Industry ind)` :3477 - The disruption days the siege should read - 0 unless the structure is ACTUALLY disrupted.
+- `ThreatGroundFronts.siegeClock(MarketAPI market)` :3482 - The siege clock as the board reads it:
+- `ThreatGroundFronts.siegeClockLine(MarketAPI market)` :3492 - One line of what is true now:
+- `ThreatGroundFronts.fortificationCondition(MarketAPI market)` :3499 - What still stands of the world's fortifications:
+- `ThreatGroundFronts.hiveFortificationBonus(Industry ind)` :3510 - A hive fortification's defence bonus at full condition:
+- `ThreatGroundFronts.fortificationBonus(MarketAPI market, Industry ind)` :3515 - A fortification's defence bonus at full condition on either theatre, after its input deficits.
 ### THE BOMBARDMENT DAY (docs/suppression-balance.md "v2", 2026-09-28).
-- `ThreatGroundFronts.bombardLocked()` :3321 - Whether the player's fleet bombarded too recently to organize another.
-- `ThreatGroundFronts.lockBombard()` :3326 - Starts the player's lock after a bombardment:
-- `ThreatGroundFronts.bombardable(MarketAPI market)` :3332 - Whether orbit has anything to bombard here:
-- `ThreatGroundFronts.gunDefence(MarketAPI market, float defence)` :3338 - The defence the guns add:
-- `ThreatGroundFronts.returnFireConstant(MarketAPI market)` :3344 - The guns' constant on this world:
-- `ThreatGroundFronts.bombardWorth(MarketAPI market)` :3350 - A faction commander's worth on this world:
-- `ThreatGroundFronts.returnFirePerDay(MarketAPI market, float defence)` :3355 - Fleet points the guns take per day from whatever bombards the world - set by the guns, not the fleet (the theatre's constant, returnFireConstant).
+- `ThreatGroundFronts.bombardLocked()` :3538 - Whether the player's fleet bombarded too recently to organize another.
+- `ThreatGroundFronts.lockBombard()` :3543 - Starts the player's lock after a bombardment:
+- `ThreatGroundFronts.bombardable(MarketAPI market)` :3549 - Whether orbit has anything to bombard here:
+- `ThreatGroundFronts.gunDefence(MarketAPI market, float defence)` :3555 - The defence the guns add:
+- `ThreatGroundFronts.returnFireConstant(MarketAPI market)` :3561 - The guns' constant on this world:
+- `ThreatGroundFronts.bombardWorth(MarketAPI market)` :3567 - A faction commander's worth on this world:
+- `ThreatGroundFronts.returnFirePerDay(MarketAPI market, float defence)` :3572 - Fleet points the guns take per day from whatever bombards the world - set by the guns, not the fleet (the theatre's constant, returnFireConstant).
 ### THE DROP UNDER THE GUNS (2026-10-18, the user: "marines lost to heavy
-- `ThreatGroundFronts.dropLossConstant(MarketAPI market)` :3374 - The drop's constant on this world:
-- `ThreatGroundFronts.dropLoss(MarketAPI market, float troops)` :3380 - Marines the guns take from a landing of troops on this world now, its batteries as worn as they are.
-- `ThreatGroundFronts.afterDrop(MarketAPI market, float troops)` :3387 - The troops that reach the ground out of a landing of troops here now.
-- `ThreatGroundFronts.landingFor(MarketAPI market, float need)` :3392 - The landing that puts need troops on the ground through this world's drop toll now.
-- `ThreatGroundFronts.landingFor(MarketAPI market, float need, float gunDefence)` :3398 - As above at a gun defence already in hand - a planner's, worn as its bombardment will wear it.
-- `ThreatGroundFronts.dropped(MarketAPI market, int troops, String factionId)` :3411 - The drop itself:
-- `ThreatGroundFronts.bombardFuelPerDay(float fp)` :3428 - Fuel a day of tactical bombardment burns for a fleet of fp.
-- `ThreatGroundFronts.bombardDaysFor(float fuel, float fp)` :3433 - Days of tactical bombardment this much fuel buys a fleet of fp;
+- `ThreatGroundFronts.dropLossConstant(MarketAPI market)` :3591 - The drop's constant on this world:
+- `ThreatGroundFronts.dropLoss(MarketAPI market, float troops)` :3597 - Marines the guns take from a landing of troops on this world now, its batteries as worn as they are.
+- `ThreatGroundFronts.afterDrop(MarketAPI market, float troops)` :3604 - The troops that reach the ground out of a landing of troops here now.
+- `ThreatGroundFronts.landingFor(MarketAPI market, float need)` :3609 - The landing that puts need troops on the ground through this world's drop toll now.
+- `ThreatGroundFronts.landingFor(MarketAPI market, float need, float gunDefence)` :3615 - As above at a gun defence already in hand - a planner's, worn as its bombardment will wear it.
+- `ThreatGroundFronts.dropped(MarketAPI market, int troops, String factionId)` :3628 - The drop itself:
+- `ThreatGroundFronts.bombardFuelPerDay(float fp)` :3645 - Fuel a day of tactical bombardment burns for a fleet of fp.
+- `ThreatGroundFronts.bombardDaysFor(float fuel, float fp)` :3650 - Days of tactical bombardment this much fuel buys a fleet of fp;
 ### THE STRATA EXCHANGE (phase D, docs/strata-are-the-threat.md 6): a hive has no structure to
-- `ThreatGroundFronts.strataTarget(MarketAPI market)` :3447 - Whether the world is bombarded as strata:
-- `ThreatGroundFronts.hiveRazePerDay(float fp)` :3452 - Strata a day of bombardment by fp razes off a hive.
-- `ThreatGroundFronts.fuelPerStratum()` :3457 - Fuel a stratum razed burns.
-- `ThreatGroundFronts.bombardFuelPerDay(MarketAPI market, float fp)` :3462 - Fuel a day of bombardment burns here:
-- `ThreatGroundFronts.bombardDaysFor(MarketAPI market, float fuel, float fp)` :3468 - Days of bombardment this much fuel buys a fleet of fp here (#bombardFuelPerDay(MarketAPI, float));
-- `ThreatGroundFronts.finalBlow(MarketAPI market, float reach)` :3483 - THE FINAL BLOW (the user, 2026-12-07:
-- `ThreatGroundFronts.playerRaze(MarketAPI market, float reach)` :3490 - Strata a bombardment of the player's razes here:
-- `ThreatGroundFronts.notePlayerRaze(MarketAPI market)` :3497 - After a bombardment of the player's that left the hive standing:
-- `ThreatGroundFronts.hiveRaze(MarketAPI market, float fp, float days, float fuel, String razerFactionId)` :3512 - days of bombardment by fp over a hive with up to fuel to burn (Float.MAX_VALUE:
-- `ThreatGroundFronts.hivePlan(MarketAPI market, float fp, float budget, float troops, boolean beachhead)` :3543 - #bombardPlan's run over a hive:
-- `ThreatGroundFronts.suppressionRate(MarketAPI market, float fp, float defence)` :3568 - Disruption days a day of bombardment adds to a structure still whole:
-- `ThreatGroundFronts.conditionAfterDay(MarketAPI market, Industry ind, float rate, float through)` :3575 - A structure's condition after one more day at this rate (the clock gains rate x condition x cover).
-- `ThreatGroundFronts.dailyGain(MarketAPI market, float fp)` :3585 - The most a day of bombardment by fp still adds anywhere on the world:
-- `ThreatGroundFronts.orbitSpent(MarketAPI market, float fp)` :3604 - Whether orbit has done what it usefully can here for a fleet of fp:
-- `ThreatGroundFronts.orbitSpent(MarketAPI market, float fp, float troops, boolean beachhead)` :3614 - As above for a fleet carrying troops to land:
-- `ThreatGroundFronts.orbitSpent(MarketAPI market, float fp, float troops, boolean beachhead, float worth)` :3619 - As above, a day needing worth defence off the world per fleet point lost (#swarmWorth).
-- `ThreatGroundFronts.hullWorth(float mult)` :3635 - What a hull is worth in defence to a side that can break it up into troops over its own front (#fabricateTroops):
-- `ThreatGroundFronts.swarmWorth()` :3647 - The swarm's stop (2026-09-28):
-- `ThreatGroundFronts.swarmWorth(MarketAPI market)` :3663 - As above over the world about to be landed on (2026-10-18, the user:
-- `ThreatGroundFronts.orbitDone(MarketAPI market, float fp, float fuel)` :3671 - Orbit has nothing more to give a fleet of fp carrying this much fuel:
-- `ThreatGroundFronts.orbitDone(MarketAPI market, float fp, float fuel, float troops, boolean beachhead)` :3676 - As above for a fleet carrying troops to land (#orbitSpent(MarketAPI, float, float, boolean)).
-- `ThreatGroundFronts.troopsToLand(MarketAPI market, float d, float d0, boolean beachhead)` :3687 - Troops a landing needs to be ready against the defence figure d:
-- `ThreatGroundFronts.stabilityMult(float stability)` :3701 - Vanilla's stability factor on the ground defence:
-- `ThreatGroundFronts.bombardPlan(MarketAPI market, float fp)` :3715 - What a fleet of fp would make of the world by bombarding for as long as its commander would, no longer than siegeOrbitDays:
-- `ThreatGroundFronts.bombardPlan(MarketAPI market, float fp, float budget)` :3732 - As #bombardPlan(MarketAPI, float), for at most budget days.
-- `ThreatGroundFronts.bombardPlan(MarketAPI market, float fp, float budget, float troops, boolean beachhead)` :3743 - As above for a fleet carrying troops to land (0:
-- `ThreatGroundFronts.bombardPlan(MarketAPI market, float fp, float budget, float troops, boolean beachhead, float worth)` :3749 - As above, a day needing worth defence off per fleet point lost.
-- `ThreatGroundFronts.bombardPlan(MarketAPI market, float fp, float budget, float troops, boolean beachhead, float worth, float floorFraction)` :3762 - As above, stopping before the fleet falls below floorFraction of what it started with - a raid's line is a third lost (raidLossFraction, ThreatAttackPlanner), an expedition's vanilla's abort line.
-- `ThreatGroundFronts.razePlan(MarketAPI market, float fp, float fuel)` :3841 - What a fleet of fp carrying fuel would make of the world by saturating it until it is razed as far as saturation goes, the fuel is poured, the guns would take the fleet below vanilla's abort line, or 
-- `ThreatGroundFronts.razePlan(MarketAPI market, float fp, float fuel, float floorFP)` :3846 - As above, stopping before the fleet falls below floorFP:
-- `ThreatGroundFronts.razePlan(MarketAPI market, float fp, float fuel, float floorFP, float downGoal)` :3857 - As above over a hive, finished once the least-worn structure saturation falls on is down downGoal days (0:
-- `ThreatGroundFronts.leastDown(MarketAPI market)` :3936 - Days the least-worn structure saturation falls on is down for now (#razePlan's figure, wear x (1 - condition));
-- `ThreatGroundFronts.saturationDone(MarketAPI market, float fp, float downGoal)` :3949 - Whether saturation by fp is done over a hive at a days-down goal (0:
-- `ThreatGroundFronts.squadronPlan(MarketAPI market, float fp, float fuel, float floorFP, String factionId)` :3982 - BOMBING SQUADRON (2026-10-01, user's call):
-- `ThreatGroundFronts.squadronPlan(MarketAPI market, float fp, float fuel, float floorFP, String factionId, float downGoal)` :3987 - As above at a days-down goal (#razePlan's downGoal;
-- `ThreatGroundFronts.withSquadron(float[] plan, float squadron)` :4023
-- `ThreatGroundFronts.squadronLadder(MarketAPI market, float upTo, float downGoal)` :4040 - The squadrons a commander weighs over this hive (#squadronPlan):
-- `ThreatGroundFronts.squadronRung(MarketAPI market, float fp, float downGoal)` :4063
-- `ThreatGroundFronts.leastSquadron(MarketAPI market, float downGoal)` :4075 - The fewest fleet points that saturate this hive to the commander's stop on their own (razePlan:
-- `ThreatGroundFronts.reachesStop(MarketAPI market, float fp, float downGoal)` :4098 - Whether fp alone reaches the stop, or the days-down goal (0:
-- `ThreatGroundFronts.saturationSpent(MarketAPI market, float fp)` :4108 - Whether saturation by fp has done what it usefully can over a hive (no bar, ThreatRazing.razes):
-- `ThreatGroundFronts.gunShare(float[] cond, float[] bonus, boolean[] gun)` :4160 - The guns' share of the figure at these conditions, D x (1 - 1 / their multiplier) as the theatre's batteryShare reads it.
-- `ThreatGroundFronts.isBattery(MarketAPI market, Industry ind)` :4169 - Whether a fortification is one of the guns - Ground Defenses or Heavy Batteries, either theatre's - whose share sets the return fire.
-- `ThreatGroundFronts.gunsWouldBreak(MarketAPI market, float groupFP, float spawnedFP, float abortFraction)` :4184 - Whether a day of the guns' answer here would take a group now at groupFP below abortFraction of the spawnedFP it set out with - the day an expedition would turn for home.
-- `ThreatGroundFronts.raiseUnrest(MarketAPI market, int target, String reason)` :4198 - Raises the world's unrest to target, never stacking on what is there already:
-- `ThreatGroundFronts.markBesieged(MarketAPI market)` :4216 - A world the siege rule describes counts as besieged for as long as its clock can run.
-- `ThreatGroundFronts.siegeSlice(float fp, MarketAPI market, float days)` :4239 - days of tactical bombardment by fp fleet points unopposed over a world (docs/suppression-balance.md v2):
-- `ThreatGroundFronts.siegeSlice(float fp, MarketAPI market, float days, boolean elapsed, boolean reapply)` :4243
-- `ThreatGroundFronts.siegeSlice(float fp, MarketAPI market, float days, boolean elapsed, boolean reapply, float defenceOverride, String reason)` :4253 - As above, with the defence figure supplied (negative:
-- `ThreatGroundFronts.siegeSlice(float fp, float orbitFP, MarketAPI market, float days, boolean elapsed, boolean reapply, float defenceOverride, String reason)` :4265 - As above for one of the fleets bombarding the world together, orbitFP the points of them all (#orbitPoints):
-- `ThreatGroundFronts.siegeSlice(float fp, float orbitFP, MarketAPI market, float days, boolean elapsed, boolean reapply, float defenceOverride, String reason, String razerFactionId)` :4271 - As above naming the faction whose bombardment it is (razerFactionId:
-- `ThreatGroundFronts.saturationTargets(MarketAPI market)` :4285 - What saturation falls on:
-- `ThreatGroundFronts.saturationSlice(float fp, MarketAPI market, float days, float fuel, boolean elapsed, boolean reapply, float defenceOverride, String razerFactionId, String reason)` :4309 - days of saturation bombardment by fp with up to fuel to pour (docs/suppression-balance.md v2 section 4):
-- `ThreatGroundFronts.saturationSlice(float fp, float orbitFP, MarketAPI market, float days, float fuel, boolean elapsed, boolean reapply, float defenceOverride, String razerFactionId, String reason)` :4316 - As above for one of the fleets saturating the world together (#siegeSlice(float, float, MarketAPI, float, boolean, boolean, float, String)):
-- `ThreatGroundFronts.bombardDay(float fp, MarketAPI market, boolean saturation)` :4355 - The day a fleet of fp would fly here now, tactical or saturation (#siegeSlice, #saturationSlice).
-- `ThreatGroundFronts.siegeSliceDays(CampaignFleetAPI fleet)` :4389 - Days since this fleet's last slice, clamped;
-- `ThreatGroundFronts.hiveTroopNeed(GroundFront front, MarketAPI market)` :4404 - The troops that would let the hive's counter-attack beat the enemy front, with fabricateHoldMargin of daylight;
-- `ThreatGroundFronts.breakUpForHive(GroundFront front, MarketAPI market, CampaignFleetAPI fleet)` :4422 - SHIPS INTO SOLDIERS OVER A HIVE (the user, 2026-10-13, after hw165-hw171, where five of 21 games fell to the bombardment draining the fuel stock to 0:
+- `ThreatGroundFronts.strataTarget(MarketAPI market)` :3664 - Whether the world is bombarded as strata:
+- `ThreatGroundFronts.hiveRazePerDay(float fp)` :3669 - Strata a day of bombardment by fp razes off a hive.
+- `ThreatGroundFronts.fuelPerStratum()` :3674 - Fuel a stratum razed burns.
+- `ThreatGroundFronts.bombardFuelPerDay(MarketAPI market, float fp)` :3679 - Fuel a day of bombardment burns here:
+- `ThreatGroundFronts.bombardDaysFor(MarketAPI market, float fuel, float fp)` :3685 - Days of bombardment this much fuel buys a fleet of fp here (#bombardFuelPerDay(MarketAPI, float));
+- `ThreatGroundFronts.finalBlow(MarketAPI market, float reach)` :3700 - THE FINAL BLOW (the user, 2026-12-07:
+- `ThreatGroundFronts.playerRaze(MarketAPI market, float reach)` :3707 - Strata a bombardment of the player's razes here:
+- `ThreatGroundFronts.notePlayerRaze(MarketAPI market)` :3714 - After a bombardment of the player's that left the hive standing:
+- `ThreatGroundFronts.hiveRaze(MarketAPI market, float fp, float days, float fuel, String razerFactionId)` :3729 - days of bombardment by fp over a hive with up to fuel to burn (Float.MAX_VALUE:
+- `ThreatGroundFronts.hivePlan(MarketAPI market, float fp, float budget, float troops, boolean beachhead)` :3760 - #bombardPlan's run over a hive:
+- `ThreatGroundFronts.suppressionRate(MarketAPI market, float fp, float defence)` :3785 - Disruption days a day of bombardment adds to a structure still whole:
+- `ThreatGroundFronts.conditionAfterDay(MarketAPI market, Industry ind, float rate, float through)` :3792 - A structure's condition after one more day at this rate (the clock gains rate x condition x cover).
+- `ThreatGroundFronts.dailyGain(MarketAPI market, float fp)` :3802 - The most a day of bombardment by fp still adds anywhere on the world:
+- `ThreatGroundFronts.orbitSpent(MarketAPI market, float fp)` :3821 - Whether orbit has done what it usefully can here for a fleet of fp:
+- `ThreatGroundFronts.orbitSpent(MarketAPI market, float fp, float troops, boolean beachhead)` :3831 - As above for a fleet carrying troops to land:
+- `ThreatGroundFronts.orbitSpent(MarketAPI market, float fp, float troops, boolean beachhead, float worth)` :3836 - As above, a day needing worth defence off the world per fleet point lost (#swarmWorth).
+- `ThreatGroundFronts.hullWorth(float mult)` :3852 - What a hull is worth in defence to a side that can break it up into troops over its own front (#fabricateTroops):
+- `ThreatGroundFronts.swarmWorth()` :3864 - The swarm's stop (2026-09-28):
+- `ThreatGroundFronts.swarmWorth(MarketAPI market)` :3880 - As above over the world about to be landed on (2026-10-18, the user:
+- `ThreatGroundFronts.orbitDone(MarketAPI market, float fp, float fuel)` :3888 - Orbit has nothing more to give a fleet of fp carrying this much fuel:
+- `ThreatGroundFronts.orbitDone(MarketAPI market, float fp, float fuel, float troops, boolean beachhead)` :3893 - As above for a fleet carrying troops to land (#orbitSpent(MarketAPI, float, float, boolean)).
+- `ThreatGroundFronts.troopsToLand(MarketAPI market, float d, float d0, boolean beachhead)` :3904 - Troops a landing needs to be ready against the defence figure d:
+- `ThreatGroundFronts.stabilityMult(float stability)` :3918 - Vanilla's stability factor on the ground defence:
+- `ThreatGroundFronts.bombardPlan(MarketAPI market, float fp)` :3932 - What a fleet of fp would make of the world by bombarding for as long as its commander would, no longer than siegeOrbitDays:
+- `ThreatGroundFronts.bombardPlan(MarketAPI market, float fp, float budget)` :3949 - As #bombardPlan(MarketAPI, float), for at most budget days.
+- `ThreatGroundFronts.bombardPlan(MarketAPI market, float fp, float budget, float troops, boolean beachhead)` :3960 - As above for a fleet carrying troops to land (0:
+- `ThreatGroundFronts.bombardPlan(MarketAPI market, float fp, float budget, float troops, boolean beachhead, float worth)` :3966 - As above, a day needing worth defence off per fleet point lost.
+- `ThreatGroundFronts.bombardPlan(MarketAPI market, float fp, float budget, float troops, boolean beachhead, float worth, float floorFraction)` :3979 - As above, stopping before the fleet falls below floorFraction of what it started with - a raid's line is a third lost (raidLossFraction, ThreatAttackPlanner), an expedition's vanilla's abort line.
+- `ThreatGroundFronts.razePlan(MarketAPI market, float fp, float fuel)` :4058 - What a fleet of fp carrying fuel would make of the world by saturating it until it is razed as far as saturation goes, the fuel is poured, the guns would take the fleet below vanilla's abort line, or 
+- `ThreatGroundFronts.razePlan(MarketAPI market, float fp, float fuel, float floorFP)` :4063 - As above, stopping before the fleet falls below floorFP:
+- `ThreatGroundFronts.razePlan(MarketAPI market, float fp, float fuel, float floorFP, float downGoal)` :4074 - As above over a hive, finished once the least-worn structure saturation falls on is down downGoal days (0:
+- `ThreatGroundFronts.leastDown(MarketAPI market)` :4153 - Days the least-worn structure saturation falls on is down for now (#razePlan's figure, wear x (1 - condition));
+- `ThreatGroundFronts.saturationDone(MarketAPI market, float fp, float downGoal)` :4166 - Whether saturation by fp is done over a hive at a days-down goal (0:
+- `ThreatGroundFronts.squadronPlan(MarketAPI market, float fp, float fuel, float floorFP, String factionId)` :4199 - BOMBING SQUADRON (2026-10-01, user's call):
+- `ThreatGroundFronts.squadronPlan(MarketAPI market, float fp, float fuel, float floorFP, String factionId, float downGoal)` :4204 - As above at a days-down goal (#razePlan's downGoal;
+- `ThreatGroundFronts.withSquadron(float[] plan, float squadron)` :4240
+- `ThreatGroundFronts.squadronLadder(MarketAPI market, float upTo, float downGoal)` :4257 - The squadrons a commander weighs over this hive (#squadronPlan):
+- `ThreatGroundFronts.squadronRung(MarketAPI market, float fp, float downGoal)` :4280
+- `ThreatGroundFronts.leastSquadron(MarketAPI market, float downGoal)` :4292 - The fewest fleet points that saturate this hive to the commander's stop on their own (razePlan:
+- `ThreatGroundFronts.reachesStop(MarketAPI market, float fp, float downGoal)` :4315 - Whether fp alone reaches the stop, or the days-down goal (0:
+- `ThreatGroundFronts.saturationSpent(MarketAPI market, float fp)` :4325 - Whether saturation by fp has done what it usefully can over a hive (no bar, ThreatRazing.razes):
+- `ThreatGroundFronts.gunShare(float[] cond, float[] bonus, boolean[] gun)` :4377 - The guns' share of the figure at these conditions, D x (1 - 1 / their multiplier) as the theatre's batteryShare reads it.
+- `ThreatGroundFronts.isBattery(MarketAPI market, Industry ind)` :4386 - Whether a fortification is one of the guns - Ground Defenses or Heavy Batteries, either theatre's - whose share sets the return fire.
+- `ThreatGroundFronts.gunsWouldBreak(MarketAPI market, float groupFP, float spawnedFP, float abortFraction)` :4401 - Whether a day of the guns' answer here would take a group now at groupFP below abortFraction of the spawnedFP it set out with - the day an expedition would turn for home.
+- `ThreatGroundFronts.raiseUnrest(MarketAPI market, int target, String reason)` :4415 - Raises the world's unrest to target, never stacking on what is there already:
+- `ThreatGroundFronts.markBesieged(MarketAPI market)` :4433 - A world the siege rule describes counts as besieged for as long as its clock can run.
+- `ThreatGroundFronts.siegeSlice(float fp, MarketAPI market, float days)` :4456 - days of tactical bombardment by fp fleet points unopposed over a world (docs/suppression-balance.md v2):
+- `ThreatGroundFronts.siegeSlice(float fp, MarketAPI market, float days, boolean elapsed, boolean reapply)` :4460
+- `ThreatGroundFronts.siegeSlice(float fp, MarketAPI market, float days, boolean elapsed, boolean reapply, float defenceOverride, String reason)` :4470 - As above, with the defence figure supplied (negative:
+- `ThreatGroundFronts.siegeSlice(float fp, float orbitFP, MarketAPI market, float days, boolean elapsed, boolean reapply, float defenceOverride, String reason)` :4482 - As above for one of the fleets bombarding the world together, orbitFP the points of them all (#orbitPoints):
+- `ThreatGroundFronts.siegeSlice(float fp, float orbitFP, MarketAPI market, float days, boolean elapsed, boolean reapply, float defenceOverride, String reason, String razerFactionId)` :4488 - As above naming the faction whose bombardment it is (razerFactionId:
+- `ThreatGroundFronts.saturationTargets(MarketAPI market)` :4502 - What saturation falls on:
+- `ThreatGroundFronts.saturationSlice(float fp, MarketAPI market, float days, float fuel, boolean elapsed, boolean reapply, float defenceOverride, String razerFactionId, String reason)` :4526 - days of saturation bombardment by fp with up to fuel to pour (docs/suppression-balance.md v2 section 4):
+- `ThreatGroundFronts.saturationSlice(float fp, float orbitFP, MarketAPI market, float days, float fuel, boolean elapsed, boolean reapply, float defenceOverride, String razerFactionId, String reason)` :4533 - As above for one of the fleets saturating the world together (#siegeSlice(float, float, MarketAPI, float, boolean, boolean, float, String)):
+- `ThreatGroundFronts.bombardDay(float fp, MarketAPI market, boolean saturation)` :4572 - The day a fleet of fp would fly here now, tactical or saturation (#siegeSlice, #saturationSlice).
+- `ThreatGroundFronts.siegeSliceDays(CampaignFleetAPI fleet)` :4606 - Days since this fleet's last slice, clamped;
+- `ThreatGroundFronts.hiveTroopNeed(GroundFront front, MarketAPI market)` :4621 - The troops that would let the hive's counter-attack beat the enemy front, with fabricateHoldMargin of daylight;
+- `ThreatGroundFronts.breakUpForHive(GroundFront front, MarketAPI market, CampaignFleetAPI fleet)` :4639 - SHIPS INTO SOLDIERS OVER A HIVE (the user, 2026-10-13, after hw165-hw171, where five of 21 games fell to the bombardment draining the fuel stock to 0:
 ### CONSUMING A HUMAN WORLD (phase E, docs/strata-are-the-threat.md 13): the swarm's landed
-- `ThreatGroundFronts.noteFabricated(MarketAPI market, float troops)` :4481 - A drop of the swarm's fleets on the world - hulls broken up into troops (fabricateTroops) or strata (breakUpForHive) - logged for the board's Fabricating column.
-- `ThreatGroundFronts.fleetFabricatedPerDay(MarketAPI market)` :4492 - Troops a day the swarm's fleets over the world have broken hulls up into, averaged over the last FABRICATED_WINDOW_DAYS;
-- `ThreatGroundFronts.fabricatingPerDay(MarketAPI market, GroundFront front)` :4511 - The board's Fabricating column:
-- `ThreatGroundFronts.infestShare(MarketAPI market, GroundFront front)` :4516 - The seized share of a human world under the swarm's front:
-- `ThreatGroundFronts.infestGrowthPerDay(MarketAPI market, GroundFront front)` :4526 - Strata a day the swarm's front grows on what it eats of the world:
-- `ThreatGroundFronts.bleedHiveStrata(MarketAPI market, GroundFront front, float elapsedDays)` :4543 - THE STRATA ARE THE TROOPS (the user, 2026-10-24:
-- `ThreatGroundFronts.swarmFleetsNear(MarketAPI market)` :4555 - The Threat fleets within the swarm orbit radius of a hive world - the fleets swarmOrbitStrength weighs.
-- `ThreatGroundFronts.payOrdnance(CampaignFleetAPI fleet, String factionId, float fuel)` :4577 - What a fleet's bombardment costs in fuel, paid.
-- `ThreatGroundFronts.payOrdnance(CampaignFleetAPI fleet, String factionId, float fuel, float keep)` :4582 - As #payOrdnance(CampaignFleetAPI, String, float), never touching the last keep of what the fleet carries (a relief's passage home, #reliefFuelHome).
-- `ThreatGroundFronts.ordnanceAvailable(CampaignFleetAPI fleet, String factionId)` :4604 - The fuel a fleet could put into its bombardment now, without paying it (#payOrdnance);
-- `ThreatGroundFronts.ordnanceAvailable(CampaignFleetAPI fleet, String factionId, float keep)` :4609 - As #ordnanceAvailable(CampaignFleetAPI, String), less the last keep of what the fleet carries (#payOrdnance(CampaignFleetAPI, String, float, float)).
-- `ThreatGroundFronts.ordnanceSources(CampaignFleetAPI fleet, String factionId)` :4631 - The markets a fleet's bombardment draws on past its own provisions - its supply line.
-- `ThreatGroundFronts.abstractSiege(MarketAPI market, float start, float troops, float abortFraction)` :4658 - An expedition that never spawned (vanilla autoresolve) runs its whole siege of a world in one go:
-- `ThreatGroundFronts.abstractSiege(MarketAPI market, float start, float troops, float abortFraction, String factionId)` :4664 - As above for the faction whose siege it is (#readyToLand(MarketAPI, float, String, boolean)).
-- `ThreatGroundFronts.abstractSiege(MarketAPI market, float start, float troops, float abortFraction, String factionId, float fuel)` :4675 - As above, paying each day's ordnance out of fuel:
-- `ThreatGroundFronts.abstractSiegeStep(MarketAPI market, float fp, float troops, float abortFP, String factionId, float fuel, float step, boolean elapsed)` :4722 - One step of an off-screen siege by fp abstract fleet points:
-- `ThreatGroundFronts.applyFleetLosses(CampaignFleetAPI fleet, float fp)` :4752 - Takes fp fleet points off a live fleet as ships lost to the batteries, smallest first, banking the remainder in the fleet's memory until it buys a hull.
-- `ThreatGroundFronts.applyFleetLosses(CampaignFleetAPI fleet, float fp, List<FleetMemberAPI> lost)` :4756
-- `ThreatGroundFronts.applyFleetLosses(CampaignFleetAPI fleet, float fp, List<FleetMemberAPI> lost, String bankKey)` :4766 - As above, against a named bank.
-- `ThreatGroundFronts.removeShips(CampaignFleetAPI fleet, float fp, List<FleetMemberAPI> lost, String bankKey)` :4778 - #applyFleetLosses without the alive test, for a fleet built and not yet placed:
-- `ThreatGroundFronts.smallestFirst(CampaignFleetAPI fleet)` :4799 - The fleet's ships in the order the guns take them:
-- `ThreatGroundFronts.compare(FleetMemberAPI a, FleetMemberAPI b)` :4802
-- `ThreatGroundFronts.previewFleetLosses(CampaignFleetAPI fleet, float fp)` :4818
-- `ThreatGroundFronts.shipName(FleetMemberAPI member)` :4840 - A ship as the dialogs name it:
-- `ThreatGroundFronts.lossLines(CampaignFleetAPI fleet, float fp)` :4849 - The day's return fire as the prompts quote it, one fact a line:
+- `ThreatGroundFronts.noteFabricated(MarketAPI market, float troops)` :4698 - A drop of the swarm's fleets on the world - hulls broken up into troops (fabricateTroops) or strata (breakUpForHive) - logged for the board's Fabricating column.
+- `ThreatGroundFronts.fleetFabricatedPerDay(MarketAPI market)` :4709 - Troops a day the swarm's fleets over the world have broken hulls up into, averaged over the last FABRICATED_WINDOW_DAYS;
+- `ThreatGroundFronts.fabricatingPerDay(MarketAPI market, GroundFront front)` :4728 - The board's Fabricating column:
+- `ThreatGroundFronts.infestShare(MarketAPI market, GroundFront front)` :4733 - The seized share of a human world under the swarm's front:
+- `ThreatGroundFronts.infestGrowthPerDay(MarketAPI market, GroundFront front)` :4743 - Strata a day the swarm's front grows on what it eats of the world:
+- `ThreatGroundFronts.bleedHiveStrata(MarketAPI market, GroundFront front, float elapsedDays)` :4760 - THE STRATA ARE THE TROOPS (the user, 2026-10-24:
+- `ThreatGroundFronts.swarmFleetsNear(MarketAPI market)` :4772 - The Threat fleets within the swarm orbit radius of a hive world - the fleets swarmOrbitStrength weighs.
+- `ThreatGroundFronts.payOrdnance(CampaignFleetAPI fleet, String factionId, float fuel)` :4794 - What a fleet's bombardment costs in fuel, paid.
+- `ThreatGroundFronts.payOrdnance(CampaignFleetAPI fleet, String factionId, float fuel, float keep)` :4799 - As #payOrdnance(CampaignFleetAPI, String, float), never touching the last keep of what the fleet carries (a relief's passage home, #reliefFuelHome).
+- `ThreatGroundFronts.ordnanceAvailable(CampaignFleetAPI fleet, String factionId)` :4821 - The fuel a fleet could put into its bombardment now, without paying it (#payOrdnance);
+- `ThreatGroundFronts.ordnanceAvailable(CampaignFleetAPI fleet, String factionId, float keep)` :4826 - As #ordnanceAvailable(CampaignFleetAPI, String), less the last keep of what the fleet carries (#payOrdnance(CampaignFleetAPI, String, float, float)).
+- `ThreatGroundFronts.ordnanceSources(CampaignFleetAPI fleet, String factionId)` :4848 - The markets a fleet's bombardment draws on past its own provisions - its supply line.
+- `ThreatGroundFronts.abstractSiege(MarketAPI market, float start, float troops, float abortFraction)` :4875 - An expedition that never spawned (vanilla autoresolve) runs its whole siege of a world in one go:
+- `ThreatGroundFronts.abstractSiege(MarketAPI market, float start, float troops, float abortFraction, String factionId)` :4881 - As above for the faction whose siege it is (#readyToLand(MarketAPI, float, String, boolean)).
+- `ThreatGroundFronts.abstractSiege(MarketAPI market, float start, float troops, float abortFraction, String factionId, float fuel)` :4892 - As above, paying each day's ordnance out of fuel:
+- `ThreatGroundFronts.abstractSiegeStep(MarketAPI market, float fp, float troops, float abortFP, String factionId, float fuel, float step, boolean elapsed)` :4939 - One step of an off-screen siege by fp abstract fleet points:
+- `ThreatGroundFronts.applyFleetLosses(CampaignFleetAPI fleet, float fp)` :4969 - Takes fp fleet points off a live fleet as ships lost to the batteries, smallest first, banking the remainder in the fleet's memory until it buys a hull.
+- `ThreatGroundFronts.applyFleetLosses(CampaignFleetAPI fleet, float fp, List<FleetMemberAPI> lost)` :4973
+- `ThreatGroundFronts.applyFleetLosses(CampaignFleetAPI fleet, float fp, List<FleetMemberAPI> lost, String bankKey)` :4983 - As above, against a named bank.
+- `ThreatGroundFronts.removeShips(CampaignFleetAPI fleet, float fp, List<FleetMemberAPI> lost, String bankKey)` :4995 - #applyFleetLosses without the alive test, for a fleet built and not yet placed:
+- `ThreatGroundFronts.smallestFirst(CampaignFleetAPI fleet)` :5016 - The fleet's ships in the order the guns take them:
+- `ThreatGroundFronts.compare(FleetMemberAPI a, FleetMemberAPI b)` :5019
+- `ThreatGroundFronts.previewFleetLosses(CampaignFleetAPI fleet, float fp)` :5035
+- `ThreatGroundFronts.shipName(FleetMemberAPI member)` :5057 - A ship as the dialogs name it:
+- `ThreatGroundFronts.lossLines(CampaignFleetAPI fleet, float fp)` :5066 - The day's return fire as the prompts quote it, one fact a line:
 ### FABRICATING TROOPS FROM THE FLEET (2026-09-08, the user): a Defend
-- `ThreatGroundFronts.fabricateCost(float fp, MarketAPI market, float days)` :4896 - WHAT THE DROP COSTS, on top of the hulls that become troops:
-- `ThreatGroundFronts.defendFabricates(String factionId, MarketAPI market, CampaignFleetAPI fleet)` :4910 - Whether a DEFEND fleet of the faction fabricates troops now - the exact complement of #defendBombards:
-- `ThreatGroundFronts.defendWorth(String factionId, MarketAPI market)` :4928 - What a DEFEND fleet's day must take off per fleet point lost.
-- `ThreatGroundFronts.orbitDoneFor(MarketAPI market, CampaignFleetAPI fleet, String factionId)` :4937 - Orbit has nothing more to give this fleet here:
-- `ThreatGroundFronts.fabricateNeed(GroundFront front, MarketAPI market)` :4964 - The troops that would put this front back over the hold line, with fabricateHoldMargin of daylight so it does not sit on the boundary and oscillate.
-- `ThreatGroundFronts.fabricateArms(GroundFront front, int troops)` :4978 - The armaments a drop lands with:
-- `ThreatGroundFronts.fabricateTroops(CampaignFleetAPI fleet, MarketAPI market, String factionId, float days, String label)` :5005 - One poll of a Defend station feeding its front.
-- `ThreatGroundFronts.fabricationVisual(MarketAPI market, String factionId, int troops)` :5064 - The drop, seen from the map (2026-09-08, the bonus ask):
-- `ThreatGroundFronts.defendCommitted(CampaignFleetAPI fleet, String factionId, String marketId)` :5081 - Whether a Defend fleet over this world is committed to the ground and must NOT stand down on strength (the user, 2026-09-08:
-- `ThreatGroundFronts.navyHoldsOver(CampaignFleetAPI fleet, String factionId, MarketAPI market)` :5103 - A navy's Defend fleet over its own standing front stays however worn (2026-09-28, the user:
-- `ThreatGroundFronts.holdGap(GroundFront front, MarketAPI market)` :5118 - The troops that would put this front back over the hold line with fabricateHoldMargin of daylight, measured at the footing the front fights at:
-- `ThreatGroundFronts.counterGap(GroundFront front, MarketAPI market)` :5135 - The troops that would let a swarm front repel the world's counter-attack out of cover, with fabricateHoldMargin of daylight - the line the Defend fleets feed it to past the hold line (2026-10-09, hw93
-- `ThreatGroundFronts.readyToLand(MarketAPI market, float troops, boolean orbitDone)` :5152 - Whether an expedition should land on the world now rather than keep bombarding it:
-- `ThreatGroundFronts.readyToLand(MarketAPI market, float troops, String factionId, boolean orbitDone)` :5170 - As #readyToLand(MarketAPI, float, boolean) for a siege expedition's FIRST landing:
-- `ThreatGroundFronts.beachheadTroops(MarketAPI market)` :5186 - The smallest landing #beachheadSurvives:
-- `ThreatGroundFronts.beachheadSurvives(MarketAPI market, float troops)` :5194
-- `ThreatGroundFronts.overrunNeed(MarketAPI market)` :5213 - THE LANDING IS SIZED TO OVERRUN (the user, 2026-10-25:
-- `ThreatGroundFronts.overrunTroops(MarketAPI market)` :5223 - The landing that puts #overrunNeed ashore through the guns' toll (#landingFor).
-- `ThreatGroundFronts.landingOverruns(MarketAPI market, float troops)` :5230 - Whether a landing of troops here now overruns the world:
-- `ThreatGroundFronts.landingPhase(MarketAPI market, float troops, String besieging, boolean orbitDone)` :5243 - The expedition's status line over a world it has not landed on, saying WHY it is landing when it is (the user, 2026-09-06:
-- `ThreatGroundFronts.landingPhase(MarketAPI market, float troops, String besieging, String factionId, boolean orbitDone)` :5248 - As above, for the faction whose landing it is (#readyToLand(MarketAPI, float, String, boolean)).
-- `ThreatGroundFronts.frontCanHold(GroundFront front, MarketAPI market)` :5257 - Whether the front can hold as it stands:
-- `ThreatGroundFronts.fightsForOrbit(String factionId, MarketAPI market)` :5286 - WHETHER A FLEET ON STATION FIGHTS FOR THE ORBIT IT IS SITTING IN (2026-09-08).
-- `ThreatGroundFronts.stationFlies(String factionId, MarketAPI market)` :5307 - An enemy station over the world, back from its repairs.
-- `ThreatGroundFronts.defendRazes(String factionId, MarketAPI market, CampaignFleetAPI fleet)` :5329 - FINISH BY SATURATION (2026-09-28):
-- `ThreatGroundFronts.defendRazeSlice(CampaignFleetAPI fleet, MarketAPI market, String factionId, float days, String label)` :5348 - A day of #defendRazes:
-- `ThreatGroundFronts.defendBombards(String factionId, MarketAPI market, CampaignFleetAPI fleet)` :5368
-- `ThreatGroundFronts.guardOverHive(ThreatFleetOrders.Order o)` :5416 - The player's Deploy over a hive its landing attacks (the Domain table's attacked-world row, 2026-10-30 evening):
-- `ThreatGroundFronts.tickSupport(float elapsedDays)` :5421
-- `ThreatGroundFronts.idleReason(String factionId, MarketAPI market)` :5460 - Why a Defend fleet at its world is not bombarding now (see #defendBombards).
-- `ThreatGroundFronts.supportSlice(CampaignFleetAPI fleet, MarketAPI market, String factionId, float days, String label)` :5479 - One supporting fleet's slice for the poll:
-- `ThreatGroundFronts.orbitPoints(String factionId, MarketAPI market, float fp)` :5533 - The points a faction bombards the world with, this fleet's among them:
-- `ThreatGroundFronts.wantsExpedition(MarketAPI market)` :5555 - A Threat front signalling for the next expedition (IncursionManager weights the world up as a strike target by strikeReinforceWeight).
-- `ThreatGroundFronts.stationOverFront(GroundFront front, MarketAPI market)` :5578 - A hostile station flying over a world the swarm's army stands on - back from its repairs, or never beaten - is what the next expedition answers first (the user, 2026-10-28 evening, Haven's battlestati
-- `ThreatGroundFronts.losingGround(GroundFront front, MarketAPI market)` :5590 - The world's push is moving the line back on the front (THE LINE, 2026-10-23):
-- `ThreatGroundFronts.reliefNeed(MarketAPI market)` :5602 - Marines an own colony under a Threat army still wants banked to push the line back at frontPushBackRate (#reliefNeed(MarketAPI, float)):
-- `ThreatGroundFronts.reliefNeed(MarketAPI market, float rate)` :5617 - Marines a colony under a Threat army still wants banked for the line to move toward its defenders at rate (THE LINE, 2026-10-23:
-- `ThreatGroundFronts.deployWant(MarketAPI market)` :5631 - Marines a colony under a Threat army wants deployed in all for the line to move its way at frontPushBackRate (#deployWant(MarketAPI, float)) - the ground victory's price.
-- `ThreatGroundFronts.deployWant(MarketAPI market, float rate)` :5636 - The marines #reliefNeed(MarketAPI, float) sizes its ask to, in all:
-- `ThreatGroundFronts.reliefRate(float a, float coverA, float coverD, float garrison, float perMarine, float counter, float staff, float armed, boolean landingPushes, boolean worldPushes)` :5680 - The line's rate with armed marines banked on the world (#reliefNeed(MarketAPI, float)).
-- `ThreatGroundFronts.invadedWorlds(String factionId)` :5694 - HOME UNDER ATTACK (the user, 2026-10-20, after hw240c:
-- `ThreatGroundFronts.homeUnderAttack(String factionId)` :5710 - Whether the faction has an own world under a Threat army (knob homeUnderAttack):
-- `ThreatGroundFronts.homeFightIn(String factionId, String systemId)` :5719 - Whether the faction's home fight is in this system:
-- `ThreatGroundFronts.defenderArmsNeed(MarketAPI market)` :5734 - Heavy armaments an own colony under a Threat army wants banked beside its marines (2026-10-17):
-- `ThreatGroundFronts.defenderArmsWant(MarketAPI market)` :5739 - The heavy armaments an own colony under a Threat army wants banked:
-- `ThreatGroundFronts.daysToFinalPush(GroundFront front)` :5750 - Days until a dry Threat front's final push, or -1 when it is not waiting.
-- `ThreatGroundFronts.layerName(MarketAPI market)` :5758 - "stratum" on a hive, "district" on a colony.
-- `ThreatGroundFronts.layerPlural(MarketAPI market)` :5764 - "strata" on a hive, "districts" on a colony.
-- `ThreatGroundFronts.announceCollapse(GroundFront front, MarketAPI market)` :5769 - A player's or faction's front is gone:
-- `ThreatGroundFronts.evacuate(GroundFront front, MarketAPI market)` :5790 - The colony died under the front.
-- `ThreatGroundFronts.evacuate(GroundFront front, ThreatOutposts.Outpost outpost, Vector2f hyperLoc)` :5794
-- `ThreatGroundFronts.reportFleetDespawnedToListener(CampaignFleetAPI fleet, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason reason, Object param)` :5889 - SAVE COMPATIBILITY ONLY (2026-10-27):
-- `ThreatGroundFronts.reportBattleOccurred(CampaignFleetAPI fleet, CampaignFleetAPI primaryWinner, com.fs.starfarer.api.campaign.BattleAPI battle)` :5893
+- `ThreatGroundFronts.fabricateCost(float fp, MarketAPI market, float days)` :5113 - WHAT THE DROP COSTS, on top of the hulls that become troops:
+- `ThreatGroundFronts.defendFabricates(String factionId, MarketAPI market, CampaignFleetAPI fleet)` :5127 - Whether a DEFEND fleet of the faction fabricates troops now - the exact complement of #defendBombards:
+- `ThreatGroundFronts.defendWorth(String factionId, MarketAPI market)` :5145 - What a DEFEND fleet's day must take off per fleet point lost.
+- `ThreatGroundFronts.orbitDoneFor(MarketAPI market, CampaignFleetAPI fleet, String factionId)` :5154 - Orbit has nothing more to give this fleet here:
+- `ThreatGroundFronts.fabricateNeed(GroundFront front, MarketAPI market)` :5181 - The troops that would put this front back over the hold line, with fabricateHoldMargin of daylight so it does not sit on the boundary and oscillate.
+- `ThreatGroundFronts.fabricateArms(GroundFront front, int troops)` :5195 - The armaments a drop lands with:
+- `ThreatGroundFronts.fabricateTroops(CampaignFleetAPI fleet, MarketAPI market, String factionId, float days, String label)` :5222 - One poll of a Defend station feeding its front.
+- `ThreatGroundFronts.fabricationVisual(MarketAPI market, String factionId, int troops)` :5281 - The drop, seen from the map (2026-09-08, the bonus ask):
+- `ThreatGroundFronts.defendCommitted(CampaignFleetAPI fleet, String factionId, String marketId)` :5298 - Whether a Defend fleet over this world is committed to the ground and must NOT stand down on strength (the user, 2026-09-08:
+- `ThreatGroundFronts.navyHoldsOver(CampaignFleetAPI fleet, String factionId, MarketAPI market)` :5320 - A navy's Defend fleet over its own standing front stays however worn (2026-09-28, the user:
+- `ThreatGroundFronts.holdGap(GroundFront front, MarketAPI market)` :5335 - The troops that would put this front back over the hold line with fabricateHoldMargin of daylight, measured at the footing the front fights at:
+- `ThreatGroundFronts.counterGap(GroundFront front, MarketAPI market)` :5352 - The troops that would let a swarm front repel the world's counter-attack out of cover, with fabricateHoldMargin of daylight - the line the Defend fleets feed it to past the hold line (2026-10-09, hw93
+- `ThreatGroundFronts.readyToLand(MarketAPI market, float troops, boolean orbitDone)` :5369 - Whether an expedition should land on the world now rather than keep bombarding it:
+- `ThreatGroundFronts.readyToLand(MarketAPI market, float troops, String factionId, boolean orbitDone)` :5387 - As #readyToLand(MarketAPI, float, boolean) for a siege expedition's FIRST landing:
+- `ThreatGroundFronts.beachheadTroops(MarketAPI market)` :5403 - The smallest landing #beachheadSurvives:
+- `ThreatGroundFronts.beachheadSurvives(MarketAPI market, float troops)` :5411
+- `ThreatGroundFronts.overrunNeed(MarketAPI market)` :5430 - THE LANDING IS SIZED TO OVERRUN (the user, 2026-10-25:
+- `ThreatGroundFronts.overrunTroops(MarketAPI market)` :5440 - The landing that puts #overrunNeed ashore through the guns' toll (#landingFor).
+- `ThreatGroundFronts.landingOverruns(MarketAPI market, float troops)` :5447 - Whether a landing of troops here now overruns the world:
+- `ThreatGroundFronts.landingPhase(MarketAPI market, float troops, String besieging, boolean orbitDone)` :5460 - The expedition's status line over a world it has not landed on, saying WHY it is landing when it is (the user, 2026-09-06:
+- `ThreatGroundFronts.landingPhase(MarketAPI market, float troops, String besieging, String factionId, boolean orbitDone)` :5465 - As above, for the faction whose landing it is (#readyToLand(MarketAPI, float, String, boolean)).
+- `ThreatGroundFronts.frontCanHold(GroundFront front, MarketAPI market)` :5474 - Whether the front can hold as it stands:
+- `ThreatGroundFronts.fightsForOrbit(String factionId, MarketAPI market)` :5503 - WHETHER A FLEET ON STATION FIGHTS FOR THE ORBIT IT IS SITTING IN (2026-09-08).
+- `ThreatGroundFronts.stationFlies(String factionId, MarketAPI market)` :5524 - An enemy station over the world, back from its repairs.
+- `ThreatGroundFronts.defendRazes(String factionId, MarketAPI market, CampaignFleetAPI fleet)` :5546 - FINISH BY SATURATION (2026-09-28):
+- `ThreatGroundFronts.defendRazeSlice(CampaignFleetAPI fleet, MarketAPI market, String factionId, float days, String label)` :5565 - A day of #defendRazes:
+- `ThreatGroundFronts.defendBombards(String factionId, MarketAPI market, CampaignFleetAPI fleet)` :5585
+- `ThreatGroundFronts.guardOverHive(ThreatFleetOrders.Order o)` :5633 - The player's Deploy over a hive its landing attacks (the Domain table's attacked-world row, 2026-10-30 evening):
+- `ThreatGroundFronts.tickSupport(float elapsedDays)` :5638
+- `ThreatGroundFronts.idleReason(String factionId, MarketAPI market)` :5677 - Why a Defend fleet at its world is not bombarding now (see #defendBombards).
+- `ThreatGroundFronts.supportSlice(CampaignFleetAPI fleet, MarketAPI market, String factionId, float days, String label)` :5696 - One supporting fleet's slice for the poll:
+- `ThreatGroundFronts.orbitPoints(String factionId, MarketAPI market, float fp)` :5750 - The points a faction bombards the world with, this fleet's among them:
+- `ThreatGroundFronts.wantsExpedition(MarketAPI market)` :5772 - A Threat front signalling for the next expedition (IncursionManager weights the world up as a strike target by strikeReinforceWeight).
+- `ThreatGroundFronts.stationOverFront(GroundFront front, MarketAPI market)` :5795 - A hostile station flying over a world the swarm's army stands on - back from its repairs, or never beaten - is what the next expedition answers first (the user, 2026-10-28 evening, Haven's battlestati
+- `ThreatGroundFronts.losingGround(GroundFront front, MarketAPI market)` :5807 - The world's push is moving the line back on the front (THE LINE, 2026-10-23):
+- `ThreatGroundFronts.reliefNeed(MarketAPI market)` :5819 - Marines an own colony under a Threat army still wants banked to push the line back at frontPushBackRate (#reliefNeed(MarketAPI, float)):
+- `ThreatGroundFronts.reliefNeed(MarketAPI market, float rate)` :5834 - Marines a colony under a Threat army still wants banked for the line to move toward its defenders at rate (THE LINE, 2026-10-23:
+- `ThreatGroundFronts.deployWant(MarketAPI market)` :5848 - Marines a colony under a Threat army wants deployed in all for the line to move its way at frontPushBackRate (#deployWant(MarketAPI, float)) - the ground victory's price.
+- `ThreatGroundFronts.deployWant(MarketAPI market, float rate)` :5853 - The marines #reliefNeed(MarketAPI, float) sizes its ask to, in all:
+- `ThreatGroundFronts.reliefRate(float a, float coverA, float coverD, float garrison, float perMarine, float counter, float staff, float armed, boolean landingPushes, boolean worldPushes)` :5897 - The line's rate with armed marines banked on the world (#reliefNeed(MarketAPI, float)).
+- `ThreatGroundFronts.invadedWorlds(String factionId)` :5911 - HOME UNDER ATTACK (the user, 2026-10-20, after hw240c:
+- `ThreatGroundFronts.homeUnderAttack(String factionId)` :5927 - Whether the faction has an own world under a Threat army (knob homeUnderAttack):
+- `ThreatGroundFronts.homeFightIn(String factionId, String systemId)` :5936 - Whether the faction's home fight is in this system:
+- `ThreatGroundFronts.defenderArmsNeed(MarketAPI market)` :5951 - Heavy armaments an own colony under a Threat army wants banked beside its marines (2026-10-17):
+- `ThreatGroundFronts.defenderArmsWant(MarketAPI market)` :5956 - The heavy armaments an own colony under a Threat army wants banked:
+- `ThreatGroundFronts.daysToFinalPush(GroundFront front)` :5967 - Days until a dry Threat front's final push, or -1 when it is not waiting.
+- `ThreatGroundFronts.layerName(MarketAPI market)` :5975 - "stratum" on a hive, "district" on a colony.
+- `ThreatGroundFronts.layerPlural(MarketAPI market)` :5981 - "strata" on a hive, "districts" on a colony.
+- `ThreatGroundFronts.announceCollapse(GroundFront front, MarketAPI market)` :5986 - A player's or faction's front is gone:
+- `ThreatGroundFronts.evacuate(GroundFront front, MarketAPI market)` :6007 - The colony died under the front.
+- `ThreatGroundFronts.evacuate(GroundFront front, ThreatOutposts.Outpost outpost, Vector2f hyperLoc)` :6011
+- `ThreatGroundFronts.reportFleetDespawnedToListener(CampaignFleetAPI fleet, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason reason, Object param)` :6106 - SAVE COMPATIBILITY ONLY (2026-10-27):
+- `ThreatGroundFronts.reportBattleOccurred(CampaignFleetAPI fleet, CampaignFleetAPI primaryWinner, com.fs.starfarer.api.campaign.BattleAPI battle)` :6110
 
 ## ThreatGroundWarCondition (110 lines)
 - `ThreatGroundWarCondition.apply(String id)` :27 - THE INFESTATION.
@@ -2975,7 +3001,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatIncCampaignPlugin.pickInteractionDialogPlugin(SectorEntityToken target)` :31
 - `ThreatIncCampaignPlugin.pickInteractionDialogPlugin(Object param, SectorEntityToken target)` :41 - A notice's click asks through this overload, with a null param (ThreatNoticeClickDialog).
 
-## ThreatIncConfig (1506 lines)
+## ThreatIncConfig (1520 lines)
 - `ThreatIncConfig.lunaAvailable()` :15
 - `ThreatIncConfig.luna(String key)` :29 - Whether LunaLib holds this knob:
 - `ThreatIncConfig.loadTestSettings()` :53 - Reads #TEST_FILE afresh - at the first knob asked for and at every game load - and logs what it sets.
@@ -3222,419 +3248,426 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatIncConfig.budOnSystemEntry()` :623 - Whether a hive system buds its defence when a hostile warfleet enters it, not when one stands over a world (ThreatBudding.pollEntry).
 - `ThreatIncConfig.budOnSiegeSighted()` :625 - Whether a siege the swarm has seen bound for a hive system weighs as one in it:
 - `ThreatIncConfig.holdOnSiegeSighted()` :627 - Whether a hive with a siege seen bound for its system gives nothing out of it:
-- `ThreatIncConfig.entryBudMinFP()` :629 - The smallest swarm a world is ordered to bud against intruders in its system (ThreatBudding.pollEntry), in fleet points.
-- `ThreatIncConfig.bombardStrataPerFPDay()` :631 - Strata a day of bombardment by one fleet point razes off a hive (1:
-- `ThreatIncConfig.bombardFuelPerStratum()` :633 - Fuel a stratum razed burns (2:
-- `ThreatIncConfig.finalBlowDays()` :635 - Days after a bombardment of the player's that its next one on the same hive is still the final blow (ThreatGroundFronts.finalBlow);
-- `ThreatIncConfig.siegeStabilityDays()` :637 - Days of a Threat landing on a human world per point of stability it costs (ThreatSiegeMalus.siegeStabilityPenalty);
-- `ThreatIncConfig.satBombEnabled()` :639 - THE SAT BOMB (the user, 2026-10-27, docs/suppression-balance.md 10):
-- `ThreatIncConfig.satBombFuelMult()` :641 - The sat bomb's fuel:
-- `ThreatIncConfig.satBombStrataDays()` :643 - Days of the tac raze the sat bomb delivers at a stroke.
-- `ThreatIncConfig.satBombDisruptDays()` :645 - Days the sat bomb disrupts the hive's industries for (never the Fabrication Core).
-- `ThreatIncConfig.attackMedShare()` :647 - The Attack's Med share of the staging colony's fuel above the passage and of its marines (0.5).
-- `ThreatIncConfig.defenseWearDays()` :649 - Disruption days on a structure's clock at which its bonus has worn to nothing (0 = no wear);
-- `ThreatIncConfig.hiveMarineLossMult()` :651 - Marine-loss multiplier when raiding hive worlds.
-- `ThreatIncConfig.frontsEnabled()` :656 - Master switch for the ground-front siege mechanic.
-- `ThreatIncConfig.frontAutoPush()` :658 - Troops that land push:
-- `ThreatIncConfig.attritionTroopsPer()` :660 - THE ATTRITION RULE's one knob (ThreatGroundFronts.attritionPerDay):
-- `ThreatIncConfig.frontArmamentsPerMarinePer30Days()` :662 - Heavy armaments consumed per marine per 30 days - the front's upkeep.
-- `ThreatIncConfig.frontEntrenchDays()` :664 - Days of entrenchment to reach the full effectiveness multiplier.
-- `ThreatIncConfig.frontEntrenchMaxMult()` :666 - Effectiveness multiplier of a fully entrenched front.
-- `ThreatIncConfig.frontLandingMult()` :668 - Effectiveness multiplier of a fresh landing, before any entrenchment.
-- `ThreatIncConfig.frontMinMarines()` :670 - Troops under which a landing is not attempted, a raid not crewed, a drop not worth making.
-- `ThreatIncConfig.frontCollapseTroops()` :672 - Troops below which a standing front is ground down and removed;
-- `ThreatIncConfig.frontLineBaseDays()` :674 - THE LINE (2026-10-23, the user):
-- `ThreatIncConfig.frontGrindBand()` :676 - The line's rate inside which the front reads grinding (both pushing) or stalled, and the landing holds the defence structures rather than wearing everything.
-- `ThreatIncConfig.doctrineDwellDays()` :678 - THE DWELL (2026-10-29):
-- `ThreatIncConfig.frontOverrunRate()` :680 - The line's rate past which a side reads overrunning (the other overrun).
-- `ThreatIncConfig.frontPushBackRate()` :682 - The rate toward the defenders a colony's marines ask is sized to (ThreatGroundFronts.reliefNeed):
-- `ThreatIncConfig.frontBreakRate()` :684 - THE STATE WORD (2026-10-28):
-- `ThreatIncConfig.frontPushShareExponent()` :686 - THE SHARE RULE (2026-10-28):
-- `ThreatIncConfig.frontCoverStripMult()` :688 - PRESSURE BREAKS COVER (2026-10-28):
-- `ThreatIncConfig.doctrinePushBleedMargin()` :690 - THE BLEED-OUT TEST (2026-10-28):
-- `ThreatIncConfig.marineCounterAttackMult()` :695 - Weight the colony's stockpiled marines enter a COUNTER-ATTACK at;
-- `ThreatIncConfig.marineArmingDays()` :697 - Days a colony takes to call up, arm and post its whole marine stockpile;
-- `ThreatIncConfig.defenderArmsEnabled()` :699 - Whether a colony's armed marines burn heavy armaments from its stockpile while an army stands on it (frontArmamentsPerMarinePer30Days per engaged marine), fighting at frontDryEffectivenessMult with no
-- `ThreatIncConfig.marineVeterancyEffectMax()` :701 - Strength bonus of a fully elite pool (vanilla's own figure is 1.0, ie +100%).
-- `ThreatIncConfig.marineVeterancyLossReduction()` :703 - Casualty reduction of a fully elite pool (vanilla's own figure is 0.5, ie half losses).
-- `ThreatIncConfig.marineXpPerBattle()` :705 - Experience multiplier per ground action, on vanilla's raid figure - what a fight teaches the side that was outmatched.
-- `ThreatIncConfig.npcLandingVeterancy()` :707 - Veterancy level an NPC or Threat landing musters at (0 = raw, 1 = elite).
-- `ThreatIncConfig.marineFleetXpTransfer()` :709 - Whether landings inherit the player fleet's marine rank, write it back on withdrawal, and read the ground skills.
-- `ThreatIncConfig.hiveBreakUpEnabled()` :711 - Whether a swarm fleet over its own besieged hive breaks up its ships into the hive's ground troops (ThreatGroundFronts.breakUpForHive).
-- `ThreatIncConfig.reliefBombardEnabled()` :713 - Whether a relief force over its invaded world bombards the Threat army while the defenders are losing, at the hive's troops-per-FP rate (ThreatGroundFronts.tickReliefBombard).
-- `ThreatIncConfig.reliefStays()` :715 - Whether a relief force holds its world's orbit until the Threat army there is gone (ThreatFleetOrders.sendRelief);
-- `ThreatIncConfig.swarmOrbitMinFleetFP()` :717 - Minimum total Threat fleet points in orbit for the swarm to hold it (a bombardment is a fleet operation, not a lone frigate).
-- `ThreatIncConfig.frontPushUpkeepMult()` :722 - Armaments-upkeep multiplier while pushing.
-- `ThreatIncConfig.frontDryEffectivenessMult()` :724 - Effectiveness multiplier of a dry (no armaments) front.
-- `ThreatIncConfig.threatFrontNeedsArms()` :726 - Whether the SWARM's own ground fronts burn heavy armaments and take the dry penalties.
-- `ThreatIncConfig.frontEntrenchDefenseBonus()` :728 - Defense multiplier of an entrenched (non-pushing) front against counter-attacks.
-- `ThreatIncConfig.frontCheckpointDays()` :730 - Days a front regroups after each district taken before the doctrine picks its stance;
-- `ThreatIncConfig.npcFrontSupplyDays()` :732 - Days of armaments supply an NPC expedition's landing force carries.
-- `ThreatIncConfig.playerFrontSupplyDays()` :734 - Days of armaments the player's landings and transfers size their heavy armaments to, for the army then on the ground (ThreatincMarketCMD.armsToLand).
-- `ThreatIncConfig.coreDownFactor()` :739 - Fabrication factor while the Core is disrupted (weakens the colony;
-- `ThreatIncConfig.growthStallHealth()` :741 - Health at or below which growth stops entirely.
-- `ThreatIncConfig.growthFullHealth()` :743 - Health at or above which the colony grows at full pace.
-- `ThreatIncConfig.phase3Enabled()` :747
-- `ThreatIncConfig.strikeLYPerFuel()` :751
-- `ThreatIncConfig.reachFuelCarry()` :753 - Fuel units an expedition carries at a fleet-size figure of 100 percent (vanilla's Fleets figure;
-- `ThreatIncConfig.strikeMinSize()` :754
-- `ThreatIncConfig.strikeStrengthMult()` :755
-- `ThreatIncConfig.fleetArchetypes()` :756
-- `ThreatIncConfig.convertedHulls()` :758 - Converted vanilla hulls (Threat skins, tools/converted-hulls/gen.py) in the archetypes' mixes.
-- `ThreatIncConfig.fabricatorPerFP()` :760 - A budded fleet carries a fabricator (600 FP) per this many fleet points of its budget;
-- `ThreatIncConfig.fabricatorsMax()` :762 - The most fabricators one budded fleet carries.
-- `ThreatIncConfig.fabricatorsLast()` :764 - A Threat fleet in battle deploys its fabricators after every other reserve (ThreatFabricatorsLast).
-- `ThreatIncConfig.swarmDoctrine()` :766 - Threat fleets with no fabricator or hive deployed fight as a swarm in battle (ThreatSwarmDoctrine).
-- `ThreatIncConfig.swarmDoctrinePersonality()` :768 - The swarm doctrine's ship personality id:
-- `ThreatIncConfig.swarmDoctrineNoVent()` :770 - Swarm-doctrine ships never pull out of the fight to vent (vanilla's aggro recipe);
-- `ThreatIncConfig.swarmDoctrineRange()` :772 - Range in units a swarm-doctrine ship holds from its target;
-- `ThreatIncConfig.swarmDoctrineFullAssault()` :774 - A swarming fleet's task manager is put in full assault - the engine then treats every ship of it as reckless.
-- `ThreatIncConfig.reclaimStrataShare()` :776 - Strata a wreck the swarm claims adds, as a share of the hull's fleet points (ThreatReclaimed.strata).
-- `ThreatIncConfig.reclaimBackfillShapes()` :778 - Shapes each hive world of reclaimBackfillMinSize+ gets once, the first time a mid-war save loads with converted hulls (ThreatReclaimed.backfillOnLoad).
-- `ThreatIncConfig.reclaimBackfillMinSize()` :779
-- `ThreatIncConfig.playerGraceDays()` :780
-- `ThreatIncConfig.responseEnabled()` :784
-- `ThreatIncConfig.responseMinDifficulty()` :785
-- `ThreatIncConfig.responseStrengthDivisor()` :786
-- `ThreatIncConfig.responsePurgeEnabled()` :787
-- `ThreatIncConfig.purgeCooldownDays()` :788
-- `ThreatIncConfig.purgePreemptMaxSize()` :790 - Max colony size navies preemptively purge while its garrison still lives;
-- `ThreatIncConfig.purgeDefendedCooldownMult()` :792 - Cooldown multiplier for full assaults on defended entrenched colonies (rarer).
-- `ThreatIncConfig.purgeFollowUpDays()` :794 - Short cooldown for follow-up expeditions against wounded colonies.
-- `ThreatIncConfig.remnantResists()` :803 - Whether a wave must destroy a system's live Remnant Nexus before anything is founded there (ThreatColonyManager.assaultNexus).
-- `ThreatIncConfig.gateFragments()` :808 - Whether a Remnant Nexus the player destroys leaves a Gate Control Fragment in the salvage (ThreatincGateCMD).
-- `ThreatIncConfig.strategyEnabled()` :813 - Master switch for war mode, per-colony reserves, convoys and fleet orders.
-- `ThreatIncConfig.warModeStandDownDays()` :815 - Days after its last strike a faction stands down (if no hive is in reach);
-- `ThreatIncConfig.warStandDownOnEradication()` :817 - Every mobilised NPC faction stands down once the swarm is eradicated (ThreatIncursionIntel.isEradicated);
-- `ThreatIncConfig.warExcludedFactions()` :824 - Faction ids that never mobilise (comma-separated;
-- `ThreatIncConfig.mobiliseAtPhase()` :833 - Every faction not excluded mobilises once IncursionManager.getPhase reaches this, struck or not (IncursionManager.mobiliseAtPhase);
-- `ThreatIncConfig.reserveSurplusMult()` :835 - Reserve banked per 30 days per unit of vanilla SURPLUS (availability above demand):
-- `ThreatIncConfig.reserveTroopSurplusMult()` :836
-- `ThreatIncConfig.hiveSurplusMult()` :838 - The hive's banking rate per unit its plants and forges make (ThreatFuel.perMonth, ThreatColonyUpkeep):
-- `ThreatIncConfig.investFuelWhenTight()` :840 - Whether idle supplies build a fuel plant instead of a forge while fuel is tight (ThreatColonyManager's invest step, ThreatFuel.wantsSpare).
-- `ThreatIncConfig.investFuelMinPlants()` :842 - The fuel plants the hive needs before investFuelWhenTight applies:
-- `ThreatIncConfig.seedingWaveStallDays()` :844 - Days a seeding wave may take beyond 30 a light year before it counts as stalled:
-- `ThreatIncConfig.strikeWaitBooksFuel()` :846 - A strike muster every world in reach of which waits on fuel books what the stock is short of the cheapest passage as demand (IncursionManager.pickStrikeTarget, ThreatFuel.heldShort).
-- `ThreatIncConfig.frontlineGarrisonEnabled()` :848 - A frontline link is founded only with a garrison to hold it, which stays as long as the link stands.
-- `ThreatIncConfig.frontlineHeavyIndustry()` :849
-- `ThreatIncConfig.coreBuild()` :851 - The core builds up (2026-10-18, replaces yards at home):
-- `ThreatIncConfig.yardsFirst()` :853 - YARDS FIRST (the user, 2026-10-19):
-- `ThreatIncConfig.marineStep()` :854
-- `ThreatIncConfig.warWants()` :856 - WAR WANTS (2026-10-20):
-- `ThreatIncConfig.convertSurplusHuman()` :858 - A human faction converts a surplus Fuel Production to the producer of its short stock (ThreatCoreBuild.convertStep).
-- `ThreatIncConfig.scrapIdleHulls()` :860 - Idle built hulls the supplies cannot keep are scrapped into supplies while a supplies want stands (ThreatHulls.scrapIdle).
-- `ThreatIncConfig.marineLevy()` :862 - MARINES FOLLOW THE WAR FOOTING (the user, 2026-10-19 18:50):
-- `ThreatIncConfig.marineLevySuppliesEach()` :864 - Supplies one levied marine costs (vanilla:
-- `ThreatIncConfig.marineLevyDays()` :866 - Days a levy trains before its marines stand at the colonies that paid.
-- `ThreatIncConfig.homeFirst()` :868 - HOME FIRST (2026-10-20):
-- `ThreatIncConfig.homeFirstMaxDays()` :870 - Days after which an unfinished HOME FIRST hold ends anyway (0 = never):
-- `ThreatIncConfig.homeUnderAttack()` :872 - HOME UNDER ATTACK (2026-10-20):
-- `ThreatIncConfig.recallSiegeMaxProgress()` :874 - A siege this far (0-1) along its voyage from base to target commits when home comes under attack;
-- `ThreatIncConfig.reliefOnlyIfEnough()` :876 - A marine relief sails only when the donors in reach can meet the world's whole need in one body this pass (hw66's rule for hulls;
-- `ThreatIncConfig.reliefBringsAll()` :878 - THE DRIBBLE (the user, 2026-10-28):
-- `ThreatIncConfig.alliedStaging()` :879
-- `ThreatIncConfig.invadeStaging()` :880
-- `ThreatIncConfig.invadeStagingMax()` :882 - S1 (the user, 2026-10-19 15:30):
-- `ThreatIncConfig.stagingCommitment()` :884 - S1:
-- `ThreatIncConfig.stagingCommitDays()` :885
-- `ThreatIncConfig.councilWaitWhileRising()` :887 - S1:
-- `ThreatIncConfig.frontlineFuelProduction()` :888
-- `ThreatIncConfig.frontlineGarrisonFP()` :890 - Smallest garrison a link gets, in fleet points, whatever the strikes in reach.
-- `ThreatIncConfig.frontlineGarrisonMargin()` :892 - Garrison plus station must weigh this times the strongest Threat strike in reach (vanilla's raid strength).
-- `ThreatIncConfig.frontlineUpkeepStockMonths()` :893
-- `ThreatIncConfig.reserveBankFromProduction()` :895 - A faction banks at most what its own markets produce above their own demand, shared across its markets (ThreatReserves.productionShare).
-- `ThreatIncConfig.reserveBankImportsMult()` :897 - With banking by production:
-- `ThreatIncConfig.reserveWartimeFuel()` :898
-- `ThreatIncConfig.reserveWartimeSuppliesShare()` :900 - The share of a colony's peacetime supplies demand that banks on top of its surplus in wartime:
-- `ThreatIncConfig.warFootingDemandUnits()` :902 - Vanilla demand units the War footing condition adds at colony size 5 (scaled by size / 5, rounded up);
-- `ThreatIncConfig.reserveShortageCoverFraction()` :904 - Most of the stock at hand the depot spends per issue covering the colony's own shortage (rule 3).
-- `ThreatIncConfig.reserveShortageCoverDays()` :906 - Days one issue from the depot holds the colony's availability up;
-- `ThreatIncConfig.reserveShortageCoverFuel()` :908 - Whether a depot issues FUEL to cover its colony's fuel shortage (ThreatReserves.coverShortage);
-- `ThreatIncConfig.navySavesThenSends()` :910 - SAVE, THEN SEND (the user, 2026-12-15;
-- `ThreatIncConfig.navyStageMargin()` :912 - What a funded mission's muster base is stocked to, as a multiple of the mission's needs (ThreatConvoys.stageForNavy).
-- `ThreatIncConfig.navyHoldShare()` :914 - The share of a mission's needs at which a saving navy holds its faction's other spending (ThreatGrandFleets.holding);
-- `ThreatIncConfig.navyHoldDays()` :916 - The most days a navy holds its faction's other spending on one stretch;
-- `ThreatIncConfig.navyDefendsHome()` :918 - DEFENCE FIRST, FOR THE WORLDS THAT MATTER (the user, 2026-12-15):
-- `ThreatIncConfig.navyHomeGuardShare()` :920 - THE HOME GUARD:
-- `ThreatIncConfig.navyLoadBombardDays()` :922 - Days of tactical bombardment over the landing world an NPC navy's expedition loads fuel for, past its passage and planned sat bombs (ThreatGrandFleets.fuelLoad);
-- `ThreatIncConfig.reserveCapMonths()` :924 - Months of its own production a colony's floor and donor keep are measured against - not a ceiling (2026-09-29).
-- `ThreatIncConfig.reserveInitialMonths()` :926 - Months of production each colony holds the moment its faction mobilises.
-- `ThreatIncConfig.reserveFloorFraction()` :928 - Fraction of an NPC colony's cap that expeditions and sorties never draw it below (the home garrison's stock).
-- `ThreatIncConfig.playerReserveFloorFraction()` :930 - The same floor for the player's own colonies;
-- `ThreatIncConfig.reserveBaselinePerSize()` :932 - Militia marines every colony accrues per size per 30 days, regardless of industry.
-- `ThreatIncConfig.baseRequiresWaystation()` :934 - A base needs a functional Waystation (a hive world its Swarm Nexus) to stage, sail, send or receive.
-- `ThreatIncConfig.mobilisationBuildsWaystation()` :936 - An NPC faction's mobilisation builds a Waystation at every military world with a spaceport.
-- `ThreatIncConfig.humansRebuildOnly()` :945 - REBUILD ONLY, a trial switch (the user, 2026-12-14):
-- `ThreatIncConfig.lateWarFromDay()` :947 - The day on the war clock a war usually opens by;
-- `ThreatIncConfig.lateWarBoostMult()` :949 - Months of banking and of yard output a mobilising faction starts with for each month the war opened late;
-- `ThreatIncConfig.lateWarMaxMonths()` :951 - The most months the late war's head start counts.
-- `ThreatIncConfig.groundStrengthExponent()` :953 - Exponent on every ground-war strength ratio:
-- `ThreatIncConfig.expeditionMinMarinesFraction()` :955 - Fraction of the marines an expedition wants that its base must hold, or it waits.
-- `ThreatIncConfig.expeditionMinProvisionsFraction()` :957 - An NPC siege waits unless its base can pay this fraction of the fuel and supplies its flotilla burns.
-- `ThreatIncConfig.expeditionFuelPerPointLY()` :959 - Fuel an expedition draws per fleet point per light-year.
-- `ThreatIncConfig.threatPaysPassage()` :960
-- `ThreatIncConfig.billedReach()` :962 - The hive's fleets go any distance whose trip it can pay (ThreatReach);
-- `ThreatIncConfig.humanBilledReach()` :964 - The factions' reach is their bill too:
-- `ThreatIncConfig.factionStanceEnabled()` :966 - Each mobilised faction keeps its own stance - PRESS, EXPAND, CONSOLIDATE - as the hive does (ThreatFactionStance).
-- `ThreatIncConfig.standingUpkeepMult()` :968 - Standing upkeep (the user, 2026-10-06):
-- `ThreatIncConfig.structuresCostSupplies()` :969
-- `ThreatIncConfig.structureSuppliesMult()` :970
-- `ThreatIncConfig.hiveConvertSurplus()` :972 - The hive planner turns a fuel plant its stock can spare into what it lacks, one a month (ThreatColonyManager.convertSurplus).
-- `ThreatIncConfig.sizeUpkeep()` :974 - The factions' forward bases pay a supplies upkeep by size (ThreatColonyUpkeep);
-- `ThreatIncConfig.sizeUpkeepAt3()` :975
-- `ThreatIncConfig.sizeUpkeepRatio()` :976
-- `ThreatIncConfig.upkeepBreakEven()` :977
-- `ThreatIncConfig.starveDaysPerSize()` :978
-- `ThreatIncConfig.feedConvoys()` :980 - TANGIBLE FEEDING (the user, 2026-10-18):
-- `ThreatIncConfig.feedConvoyLoadMonths()` :982 - Months of a world's imported bill one feeding sailing carries.
-- `ThreatIncConfig.feedConvoyReserveMonths()` :984 - A feeding sailing is called when the larder (and what is at sea to it) holds under this many months of the bill.
-- `ThreatIncConfig.coreSizeUpkeep()` :986 - Size upkeep on the humans' core colonies (2026-10-18):
-- `ThreatIncConfig.coreSizeUpkeepPlayer()` :988 - Whether the player's own colonies pay it too.
-- `ThreatIncConfig.expeditionSuppliesPerPoint()` :990 - Supplies an expedition draws per fleet point.
-- `ThreatIncConfig.fleetUpkeep()` :991
-- `ThreatIncConfig.sortieStayDays()` :993 - Days of its ships' maintenance a task force, hunt or raid carries at launch beside the voyage (docs/fleet-provisions.md).
-- `ThreatIncConfig.siegeHoldDays()` :995 - Days at the target the player's siege carries its ships' maintenance for beyond the voyage (the user, 2026-10-12:
-- `ThreatIncConfig.sortieHomeStayDays()` :997 - Days of upkeep a task force carries to a world in its base's own system, where it restocks from the base (the user, 2026-10-11:
-- `ThreatIncConfig.fleetResupply()` :999 - Whether a fleet low on supplies restocks from a base of its faction in its system before turning home.
-- `ThreatIncConfig.expeditionTransportMult()` :1001 - Troop-transport share of a cargo-carrying expedition fleet (vanilla composition multiplier).
-- `ThreatIncConfig.convoyEnabled()` :1003 - Whether mobilised factions run supply convoys between their colonies.
-- `ThreatIncConfig.playerAutoConvoys()` :1005 - Whether the player's colonies run their own convoys unordered - staging stock, relief, front runs, outpost returns (the user, 2026-10-30:
-- `ThreatIncConfig.convoyMarineCapacity()` :1007 - The reference marine load a worthwhile sailing is measured in, and a pooled haul billed per (ThreatConvoys.haulPerUnit) - not a cap (2026-09-29).
-- `ThreatIncConfig.convoyCargoCapacity()` :1009 - The reference cargo load (armaments, fuel, supplies) a worthwhile sailing is measured in, and a pooled haul billed per - not a cap (2026-09-29).
-- `ThreatIncConfig.convoyExtraLoadFactor()` :1011 - Load the board's "Med" tier asks for, as a multiple of what the front or colony is short of.
-- `ThreatIncConfig.convoyEscortFP()` :1013 - Base combat fleet points escorting a convoy.
-- `ThreatIncConfig.convoyEscortPerThousand()` :1015 - Extra escort fleet points per 1,000 of cargo value (marines 1, armaments 0.5, fuel/supplies 0.1).
-- `ThreatIncConfig.raiderEnabled()` :1017 - Whether hive colonies detach Defense Swarms to hunt convoys passing near them.
-- `ThreatIncConfig.raiderRangeLY()` :1019 - Light-years from a convoy route's midpoint within which a hive may send a raider.
-- `ThreatIncConfig.raiderChance()` :1021 - Chance each eligible hive colony detaches a raider at a convoy (nearest rolls first, one raider per convoy).
-- `ThreatIncConfig.raiderDays()` :1023 - Days a raider hunts before turning home.
-- `ThreatIncConfig.raiderMargin()` :1025 - Hives detach swarms at a convoy until the pack's fleet points reach the convoy's times this (ThreatRaiders.consider;
-- `ThreatIncConfig.hiveFogOfWar()` :1027 - Strikes hide their origin;
-- `ThreatIncConfig.scoutLeadRadiusLY()` :1029 - Light-years around a strike's origin a struck faction's scouts sweep.
-- `ThreatIncConfig.scoutRangeLY()` :1031 - Light-years around a military world a mobilised faction's routine sweep covers.
-- `ThreatIncConfig.scoutIntervalDays()` :1033 - Days between a mobilised faction's routine sweeps (while it has no lead).
-- `ThreatIncConfig.scoutStayDays()` :1035 - Days a scout sweeps an empty system before moving on.
-- `ThreatIncConfig.scoutLegMaxDays()` :1037 - Days a scout may spend reaching one stop before it skips it.
-- `ThreatIncConfig.scoutMemoryDays()` :1039 - Days a system swept clear is left alone by routine sweeps.
-- `ThreatIncConfig.scoutFleetPoints()` :1041 - Combat fleet points of a scouting party.
-- `ThreatIncConfig.intelFogOfWar()` :1043 - Fog of war on the swarm:
-- `ThreatIncConfig.intelHalfLifeDays()` :1045 - Days in which a report's trust halves.
-- `ThreatIncConfig.responseKeep()` :1047 - How much of the earlier strikes' met-over-sized sums each new strike leaves (ThreatSwarmIntel.noteMet;
-- `ThreatIncConfig.responseRatioMax()` :1049 - The most the learned answer multiplies a strike's expected defence by (ThreatSwarmIntel.responseRatio;
-- `ThreatIncConfig.swarmNavyOncePerSystem()` :1051 - The swarm's figure for a faction's navy (ThreatSwarmIntel.knownNavyFP) counts a system's fleets once, not once a world of it (the user, 2026-12-15).
-- `ThreatIncConfig.swarmNavyLessAttacks()` :1053 - ...
-- `ThreatIncConfig.swarmFogOfWar()` :1055 - The swarm's own fog of war:
-- `ThreatIncConfig.swarmContactDays()` :1057 - Days a sighted human attack still counts toward a hive system's pressure after it was last seen.
-- `ThreatIncConfig.swarmPicketLY()` :1059 - Hyperspace range (LY) at which a live hive sees a human attack force in flight (ThreatSwarmIntel.sees);
-- `ThreatIncConfig.attackPlanner()` :1061 - Mobilised factions plan sieges, raids and recon (ThreatAttackPlanner);
-- `ThreatIncConfig.warCouncil()` :1063 - Mobilised factions hold a strategy and run plays (ThreatWarCouncil, docs/war-council.md);
-- `ThreatIncConfig.councilAssessDays()` :1065 - Days between a council's assessments of what it knows.
-- `ThreatIncConfig.councilReviewDays()` :1067 - Days a council holds its strategy before it reviews it (jittered).
-- `ThreatIncConfig.councilTemperature()` :1069 - How random a council's choices are:
-- `ThreatIncConfig.councilSwitchMargin()` :1071 - A challenger strategy must outscore the held one by this share.
-- `ThreatIncConfig.councilEvenRatio()` :1073 - Our weight over the known swarm's at which a council reads the war as even.
-- `ThreatIncConfig.councilAheadRatio()` :1075 - Our weight over the known swarm's at which a council reads itself ahead.
-- `ThreatIncConfig.councilBandHysteresis()` :1077 - The band changes only once the ratio is past its edge by this share.
-- `ThreatIncConfig.councilThreatLY()` :1079 - Light-years within which a known hive threatens a colony.
-- `ThreatIncConfig.councilJitter()` :1081 - Phase and review timings vary by up to this share either way.
-- `ThreatIncConfig.councilLearning()` :1083 - Factions learn which plays work (weights x1.25 on success, x0.8 on failure).
-- `ThreatIncConfig.councilHammerShare()` :1085 - Share of the faction's means a hammer musters.
-- `ThreatIncConfig.councilMusterFloor()` :1087 - A play's muster below this share of what it was sent with disbands instead of going in.
-- `ThreatIncConfig.councilStarveShare()` :1090 - Share of the faction's fuel a bombing campaign may burn.
-- `ThreatIncConfig.councilFeintShare()` :1092 - Share of the faction's means a feint sails with.
-- `ThreatIncConfig.councilOpportunityShare()` :1094 - Share of the faction's fuel bombers of opportunity may burn a month.
-- `ThreatIncConfig.councilSquadronFP()` :1096 - Fleet points of a doctrine bombing squadron.
-- `ThreatIncConfig.councilEscortMargin()` :1098 - A play's escort:
-- `ThreatIncConfig.councilInvadeDays()` :1100 - Days between a faction's invasion passes (ThreatPlays.invade).
-- `ThreatIncConfig.councilStrikeWaitDays()` :1102 - Days a strike short of stock for any siege waits past its day before the play fails.
-- `ThreatIncConfig.councilPrepareDays()` :1104 - Days a play stages and scouts before it musters.
-- `ThreatIncConfig.councilExploitDays()` :1106 - Days after the strike a play judges the damage done.
-- `ThreatIncConfig.councilStarveCheckDays()` :1108 - Days between a bombing campaign's checks.
-- `ThreatIncConfig.councilStarveAbortRaids()` :1110 - Raids driven off in a row that end a bombing campaign.
-- `ThreatIncConfig.councilInvadeNexusDays()` :1112 - Days a target's Nexus must be down before a bombing campaign hands over to an invasion.
-- `ThreatIncConfig.councilFeintWatchDays()` :1114 - Days a feint has to draw the swarm before the strike goes anyway.
-- `ThreatIncConfig.councilStrikeMaxDays()` :1116 - Most days' sail from a feint's striking base to its target.
-- `ThreatIncConfig.planIntervalDays()` :1118 - Days between a faction's plans, besides re-plans on news.
-- `ThreatIncConfig.planConfidence()` :1120 - The chance that at least one prong lands, reached by adding prongs.
-- `ThreatIncConfig.raidLossFraction()` :1122 - A raid goes home once it has lost this share of the fleet points it arrived with.
-- `ThreatIncConfig.threatSeesBookedSieges()` :1124 - The swarm counts a booked siege as an attack from dispatch, its fleets spawned or not (ThreatPosture.attacksBySystem).
-- `ThreatIncConfig.npcSiegeFullStrength()` :1126 - NPC sieges sail only with the marines and fleets their target needs;
-- `ThreatIncConfig.npcSiegeOrbitGate()` :1128 - NPC sieges sail only when their flotilla outweighs the target system's Defense Swarms;
-- `ThreatIncConfig.npcSiegeOrbitMargin()` :1130 - Fleet points an NPC flotilla brings per point of Defense Swarm its faction last saw over the strongest world it takes.
-- `ThreatIncConfig.siegeBreakOffRatio()` :1132 - An NPC siege not yet landed turns home when hostile fleets over a world it is taking reach this x its own (0:
-- `ThreatIncConfig.abstractDefendersFight()` :1134 - An off-screen fight costs the defending fleets too:
-- `ThreatIncConfig.siegeOutpostKeepMonths()` :1136 - Months of its garrison's supply upkeep a forward base keeps back when a sibling's siege pools its stock.
-- `ThreatIncConfig.npcSiegeOrbitSystem()` :1138 - The orbit gate also weighs every Defense Swarm reported in the target system (off:
-- `ThreatIncConfig.strikeReliefFirst()` :1140 - A Threat strike relieves a front of its own that is losing ground, in reach, before it opens a new one.
-- `ThreatIncConfig.defenceFirst()` :1142 - DEFENCE FIRST (the user, 2026-10-10, C1):
-- `ThreatIncConfig.abstractResolveOnArrival()` :1144 - An unspawned expedition resolves a day after reaching its target, not at the end of vanilla's payload segment.
-- `ThreatIncConfig.strikeDefenceGate()` :1146 - The swarm passes over a world whose system's defence outweighs the strike it can muster.
-- `ThreatIncConfig.npcSiegeOrbitPerWorld()` :1148 - The orbit gate weighs the strongest single world's swarms, not the whole system's.
-- `ThreatIncConfig.swarmBountiesEnabled()` :1150 - Whether an outweighed NPC siege posts a bounty on the hive system's swarms.
-- `ThreatIncConfig.swarmBountyPerFrigate()` :1152 - Credits a swarm bounty pays per frigate destroyed (destroyer x2, cruiser x3, capital x5, vanilla's).
-- `ThreatIncConfig.swarmBountyDays()` :1154 - Days a swarm bounty runs.
-- `ThreatIncConfig.softenEnabled()` :1156 - Whether mobilised NPC bases with no siege of their own send hunting forces against bountied hives (ThreatSoftening).
-- `ThreatIncConfig.softenFleetFP()` :1158 - Most combat FP in one fleet of a hunting force.
-- `ThreatIncConfig.softenDays()` :1160 - Days a hunt order - an NPC hunting force, a coalition answer, or the player's Hunt - stays on the hunt.
-- `ThreatIncConfig.softenIntervalDays()` :1162 - Days a base waits between hunting forces.
-- `ThreatIncConfig.softenRetreatStrength()` :1164 - A hunting force below this share of its strength at launch (or its last move-on) goes home whole.
-- `ThreatIncConfig.softenPool()` :1166 - Whether a hunting force draws fleets from every base of the faction in reach, not just the nearest.
-- `ThreatIncConfig.stagedLaunch()` :1168 - STAGED LAUNCHES (the user, 2026-10-11):
-- `ThreatIncConfig.softenMusterDays()` :1170 - Days a hunting force waits at its muster point for stragglers.
-- `ThreatIncConfig.softenMusterStragglerMult()` :1172 - Muster spells a force short at the muster waits for stragglers that would carry it.
-- `ThreatIncConfig.softenMerge()` :1174 - Whether a hunting force's fleets fold into its lead once gathered, to sail and fight as one fleet.
-- `ThreatIncConfig.fleetMaxFP()` :1184 - THE FLEET CAP (the user, 2026-10-29:
-- `ThreatIncConfig.fitsFleet(float fp, float more)` :1186 - Whether a fleet of fp points takes another of more points under #fleetMaxFP.
-- `ThreatIncConfig.swarmScouting()` :1188 - The swarm strikes only systems its Scouting Swarms have charted (ThreatSwarmScouts).
-- `ThreatIncConfig.swarmScoutFleetPoints()` :1190 - Fleet points of a Scouting Swarm.
-- `ThreatIncConfig.convoyMinLoadFraction()` :1192 - Shortfall (in convoy loads) below which no convoy sails.
-- `ThreatIncConfig.frontRunsEnabled()` :1194 - Whether mobilised factions run supply and withdrawal convoys to their ground fronts.
-- `ThreatIncConfig.frontResupplyDays()` :1196 - Days of armaments a supply run tops a front up to.
-- `ThreatIncConfig.frontRunWaitDays()` :1198 - Days a front run waits at the hive system's jump-point for the orbit to clear before turning home.
-- `ThreatIncConfig.convoyBlockadeWaitDays()` :1200 - Days a convoy waits off a colony the Threat blockades (ThreatBlockade.penalty) before turning home with its cargo (user, 2026-10-17).
-- `ThreatIncConfig.donorKeepFraction()` :1202 - Fraction of its own cap a donor colony keeps back.
-- `ThreatIncConfig.stagingTargetMult()` :1204 - Staging target as a multiple of one expedition's draw.
-- `ThreatIncConfig.stagingHorizonMonths()` :1206 - Months of the faction's banking, on top of its stock in reach, a siege's fuel and supplies must fit in for a base to stage for it rather than for a hunt.
-- `ThreatIncConfig.convoyTimeoutDays()` :1208 - Days after which a convoy that has not arrived is written off.
-- `ThreatIncConfig.ordersEnabled()` :1210 - Whether the war board's fleet orders (guard, stage, intercept, siege, recall) are offered.
-- `ThreatIncConfig.guardFleetFP()` :1212 - Least combat fleet points of an NPC guard or intercept task force (it sails sized to the need), and the free points a player colony needs to be picked first as a source;
-- `ThreatIncConfig.reliefFleetFP()` :1214 - Combat points of each fleet a relief force is built from (merged into one before it sails).
-- `ThreatIncConfig.reliefOrbitMargin()` :1216 - Fleet points a relief brings per fleet point of swarm over an invaded world (2026-10-22, the user, after the siege's 1.5 held every relief for Sindria):
-- `ThreatIncConfig.reliefFightsTogether()` :1218 - THE RELIEF OVER A WORLD FIGHTS AS ONE (the user, 2026-12-15):
-- `ThreatIncConfig.reliefFollowsPlayer()` :1220 - THE PLAYER AT THE WALL (2026-10-23, the user, Sindria):
-- `ThreatIncConfig.reliefPlayerMinFP()` :1222 - The player's fleet points over an invaded world from which the player is at the wall (ThreatFleetOrders.playerAtTheWall;
-- `ThreatIncConfig.reliefMinFP()` :1224 - THE LEAST RELIEF (2026-12-14):
-- `ThreatIncConfig.strikeLandsOnlyToEat()` :1226 - NO LANDING FOR NOTHING (2026-12-14):
-- `ThreatIncConfig.strikeSparesGutted()` :1228 - Whether a strike makes no first landing on a world inside its gutted hold, whatever world of the system it was aimed at (ThreatStrikeFGI.doCustomRaidAction;
-- `ThreatIncConfig.restoreYardsFirst()` :1230 - YARDS FIRST, DEFENCES LAST (the user, 2026-12-14):
-- `ThreatIncConfig.restoreFree()` :1232 - Whether an NPC faction restores what the swarm ate at no supplies, for the build time alone (the user, 2026-12-15;
-- `ThreatIncConfig.reliefRetask()` :1234 - RELIEF GOES WHERE THE SWARM IS (2026-10-23, the user, the Hegemony relief idling over Volturn while Sindria burned):
-- `ThreatIncConfig.reliefQuietDays()` :1236 - HOME WHEN THE SYSTEM IS QUIET (2026-10-24, the user):
-- `ThreatIncConfig.guardDays()` :1238 - Days a guard task force holds a colony's orbit.
-- `ThreatIncConfig.guardTermDays(int tier)` :1240 - The fronts' Days lever (2026-10-31):
-- `ThreatIncConfig.guardOwnDays()` :1244 - Days a task force guarding one of the player's own colonies stays;
-- `ThreatIncConfig.supportEnabled()` :1246 - Whether Support sorties (holding a besieged world's orbit and suppressing it) are offered and flown.
-- `ThreatIncConfig.supportDays()` :1248 - Days a Support task force holds a besieged world's orbit.
-- `ThreatIncConfig.defendEnabled()` :1250 - Whether Defend sorties (holding a world's orbit, bombarding only while the faction's front there cannot hold) are offered and flown.
-- `ThreatIncConfig.defendDays()` :1252 - Days a Defend task force holds a world's orbit.
-- `ThreatIncConfig.landingDefendEnabled()` :1254 - Whether an expedition fleet that has landed or reinforced a front stays over it on Defend (and one with nothing left to land joins it).
-- `ThreatIncConfig.strikeGuardWhole()` :1256 - Whether an unspawned strike leaves its share of its fleets over each landing, all of them over the last (off:
-- `ThreatIncConfig.defendMinStrength()` :1258 - A landing's Defend stands down once the batteries have ground the fleet below this fraction of its strength.
-- `ThreatIncConfig.fabricateEnabled()` :1260 - Whether a Defend fleet with nothing left to bombard breaks up its own hulls into troops for its front (docs/ground-war.md "Fabricating troops from the fleet").
-- `ThreatIncConfig.fabricateDefendEnabled()` :1266 - Whether a swarm Defend fleet over its own failing front breaks up hulls into troops (fabricateEnabled must be on too).
-- `ThreatIncConfig.fabricateTroopsPerFP()` :1268 - Troops landed per fleet point of hulls broken up:
-- `ThreatIncConfig.fabricateHoldMargin()` :1270 - How far past the hold line fabrication aims, so the front does not oscillate on the boundary.
-- `ThreatIncConfig.fabricateSupplyDays()` :1272 - Days of armaments a batch of fabricated troops brings down with it.
-- `ThreatIncConfig.orbitFleetsHunt()` :1273
-- `ThreatIncConfig.orbitContestFraction()` :1275 - Defenders at a world hold its orbit against a faction while their points are at least this fraction of that faction's warships there;
-- `ThreatIncConfig.returnRefundMult()` :1277 - Fraction of the fuel and supplies drawn at launch refunded when a fleet returns home at full strength.
-- `ThreatIncConfig.returnHullShare()` :1279 - Share of an NPC fleet's supplies draw that paid for its hulls:
-- `ThreatIncConfig.hullPool()` :1284 - One hull economy from vanilla's figures, every side (ThreatHulls;
-- `ThreatIncConfig.hullPoolMult()` :1286 - Multiplies every market's standing hulls (1 = vanilla's patrol figure).
-- `ThreatIncConfig.hullAidKeepFraction()` :1288 - The share of its built navy's free hulls a faction keeps when an ally is short of hulls (ThreatHulls.spareUnits).
-- `ThreatIncConfig.hullCreditsPerFP()` :1290 - Credits a fleet point of ship hulls is worth to the player's aid contracts and standing;
-- `ThreatIncConfig.aidCreditsPerMarine()` :1292 - Credits a marine counts for in aid standing, sent or received;
-- `ThreatIncConfig.aidEnabled()` :1294 - Whether the player can send aid from their colonies and the capacity ledger applies.
-- `ThreatIncConfig.aidBaseFP()` :1296 - Fleet points a player colony can have at sea at 100% fleet size.
-- `ThreatIncConfig.aidRebuildDays()` :1298 - Days before a lost fleet's points return to its colony.
-- `ThreatIncConfig.aidGuardMinFP()` :1300 - Smallest task force a player colony will send.
-- `ThreatIncConfig.aidMinRelation()` :1302 - Relationship (-1..1) below which a faction refuses the player's aid;
-- `ThreatIncConfig.aidRepPerCredits()` :1304 - Credits of delivered goods, at the receiving market's price, per point of standing.
-- `ThreatIncConfig.aidRepMaxPerDelivery()` :1306 - Most standing points one delivery earns.
-- `ThreatIncConfig.aidRepCurve()` :1308 - The power a delivery's value in rate units is raised to for its standing (ThreatAid.pointsFor):
-- `ThreatIncConfig.aidRepGuardArrived()` :1310 - The least standing a guard earns arriving on station (its fleet points as ship hulls when worth more, ThreatAid.standingFor).
-- `ThreatIncConfig.aidRepGuardCompleted()` :1312 - Standing points for a guard serving its full term.
-- `ThreatIncConfig.aidRepFrontTotal()` :1314 - Standing points split among every faction in a hive's strike reach for a task force at its door.
-- `ThreatIncConfig.landingBombardRepMult()` :1316 - Scales the standing a day of the player's bombardment of a Threat landing on another faction's world earns with it (ThreatincAidCMD.bombardStanding:
-- `ThreatIncConfig.aidRequestsEnabled()` :1318 - REQUEST AID (2026-10-23, docs/war-effort-rework.md 3):
-- `ThreatIncConfig.aidRequestMinSpare()` :1320 - The least a colony must spare of a good to answer the player's request with it (ThreatAidRequests.donors;
-- `ThreatIncConfig.aidRequestCheckDays()` :1322 - Days between one faction's looks at a request for aid (2026-10-29 evening:
-- `ThreatIncConfig.aidRequestBesetWeight()` :1324 - How hard a faction's besetness (the share of its worlds under a Threat army, blockade or strike) gates its answer:
-- `ThreatIncConfig.aidRequestBesetDelay()` :1326 - How a faction's besetness stretches the days between its looks at a call (2026-10-31):
-- `ThreatIncConfig.aidAskTier()` :1328 - THE SECTOR'S ASKS OF THE PLAYER (2026-10-31 evening):
-- `ThreatIncConfig.aidAskGraceDays()` :1330 - Days an NPC world's ask is the player's alone before other factions may answer it (ThreatAidRequests.sectorMayAnswer).
-- `ThreatIncConfig.aidAnswerShownDays()` :1332 - Days an answered ask stays on the faction's tab after the answer lands (ThreatAidRequests.tickAsks).
-- `ThreatIncConfig.aidAskPriceMin()` :1334 - Price multipliers of asking at Min / Med / Max, on the giving rate (aidRepPerCredits, aidRepGuardArrived).
-- `ThreatIncConfig.aidAskPriceMed()` :1335
-- `ThreatIncConfig.aidAskPriceMax()` :1336
-- `ThreatIncConfig.aidExpeditionNoteDays()` :1338 - Days a postponed siege's provisions need stands on the ledger (ThreatNeeds.notePostponed).
-- `ThreatIncConfig.aidRepWeightCritical()` :1340 - Standing weights for giving, by purpose (ThreatNeeds.weight):
-- `ThreatIncConfig.aidRepWeightUrgent()` :1341
-- `ThreatIncConfig.aidRepWeightRoutine()` :1342
-- `ThreatIncConfig.aidRepWeightSurplus()` :1343
-- `ThreatIncConfig.defendRequestRatio()` :1345 - A defence is requested when the strike's strength exceeds the defenders' times this.
-- `ThreatIncConfig.missionAidShortageDays()` :1347 - Days a vanilla deficit must stand before a colony's depot need goes on the ledger (ThreatAidRequests.shortageStanding).
-- `ThreatIncConfig.allyAidEnabled()` :1349 - Whether allied mobilised factions guard and resupply each other's colonies.
-- `ThreatIncConfig.allyAidChance()` :1351 - Chance per tick per need that a fully willing ally sends aid;
-- `ThreatIncConfig.coalitionRelief()` :1353 - Whether a faction and its partners relieve an invaded world together when none is enough alone (ThreatCoalition.jointRelief).
-- `ThreatIncConfig.reliefOneBody()` :1355 - ONE BODY OR NONE (2026-10-20):
-- `ThreatIncConfig.siegeStockMonths()` :1357 - A SIEGE IS PAID FROM THE STOCK (2026-10-21):
-- `ThreatIncConfig.coalitionHullCap()` :1359 - Hull cap once a faction in joint relief (2026-10-20, ThreatCoalition.capHulls);
-- `ThreatIncConfig.reliefCoalitionNoBase()` :1361 - A:
-- `ThreatIncConfig.allyAidJointRelief()` :1363 - B:
-- `ThreatIncConfig.alarmEnabled()` :1368 - Master switch for grudge, alarm and retaliation.
-- `ThreatIncConfig.alarmPerStratum()` :1370 - Grudge points a faction earns per stratum its front takes.
-- `ThreatIncConfig.alarmPerEradication()` :1372 - Grudge points per hive eradicated.
-- `ThreatIncConfig.alarmPerRaid()` :1374 - Grudge points per successful raid or tactical pass on a hive world.
-- `ThreatIncConfig.alarmDecayPer30()` :1376 - Fraction of every grudge that fades per 30 days.
-- `ThreatIncConfig.alarmTargetMult()` :1378 - Strike-target weight bonus per point of a faction's grudge (0.2 = grudge 10 is x3).
-- `ThreatIncConfig.retaliationEnabled()` :1380 - Whether a ground victory draws an immediate strike at the winner.
-- `ThreatIncConfig.coalitionEnabled()` :1385 - Whether a mobilised faction's siege calls other mobilised factions to intercept at the door.
-- `ThreatIncConfig.coalitionCallDays()` :1387 - Days a coalition call stays open.
-- `ThreatIncConfig.coalitionSupportChance()` :1389 - Chance per tick that an eligible ally answers a call with an Intercept task force.
-- `ThreatIncConfig.outpostsEnabled()` :1394 - Whether outposts can be built on purged worlds.
-- `ThreatIncConfig.outpostTier()` :1396 - Station tier:
-- `ThreatIncConfig.outpostCredits()` :1398 - Credits the player pays for an outpost.
-- `ThreatIncConfig.outpostSupplies()` :1400 - Supplies an NPC faction's base pays for an outpost.
-- `ThreatIncConfig.outpostFuel()` :1402 - Fuel an NPC faction's base pays for an outpost.
-- `ThreatIncConfig.frontlinesEnabled()` :1406
-- `ThreatIncConfig.frontlinePlanDays()` :1407
-- `ThreatIncConfig.frontlineLinkLY()` :1408
-- `ThreatIncConfig.frontlineReachLY()` :1409
-- `ThreatIncConfig.frontlineKeepLY()` :1410
-- `ThreatIncConfig.frontlineGrowDays()` :1411
-- `ThreatIncConfig.frontlineStarveDays()` :1412
-- `ThreatIncConfig.frontlineAbandonDays()` :1413
-- `ThreatIncConfig.frontlineRearGraceDays()` :1414
-- `ThreatIncConfig.pathTithes()` :1415
-- `ThreatIncConfig.pathTitheSuppliesPerSize()` :1416
-- `ThreatIncConfig.pathTitheFuelPerSize()` :1417
-- `ThreatIncConfig.pathTitheMarinesPerSize()` :1418
-- `ThreatIncConfig.pathTitheSleeperFraction()` :1419
-- `ThreatIncConfig.pathMilitiaMult()` :1420
-- `ThreatIncConfig.pathZealotMarines()` :1421
-- `ThreatIncConfig.frontlineRelayAccess()` :1422
-- `ThreatIncConfig.frontlineStrikeWeight()` :1423
-- `ThreatIncConfig.frontlineReliefEnabled()` :1424
-- `ThreatIncConfig.strikeDetection()` :1425
-- `ThreatIncConfig.strikeDetectLY()` :1426
-- `ThreatIncConfig.permaHostile()` :1431 - Pin the Threat faction to vengeful with every other faction (perma-hostile to all).
-- `ThreatIncConfig.bombardNoAtrocity()` :1433 - Waive the vanilla saturation-bombardment atrocity reputation penalty when the bombed colony is a Threat colony.
-- `ThreatIncConfig.debugMode()` :1437
-- `ThreatIncConfig.debugLogging()` :1438
-- `ThreatIncConfig.debugForceStart()` :1439
-- `ThreatIncConfig.debugFastClock()` :1440
-- `ThreatIncConfig.debugGrantSensorMods()` :1441
-- `ThreatIncConfig.debugPlayerIgnored()` :1442
-- `ThreatIncConfig.debugSimDump()` :1443
-- `ThreatIncConfig.debugReset()` :1444
-- `ThreatIncConfig.debugInstantWar()` :1447
-- `ThreatIncConfig.debugInstantWarSystemsMin()` :1448
-- `ThreatIncConfig.debugInstantWarSystemsMax()` :1449
-- `ThreatIncConfig.debugInstantWarCoreMin()` :1450
-- `ThreatIncConfig.debugInstantWarCoreMax()` :1451
-- `ThreatIncConfig.debugInstantWarLinkLY()` :1452
-- `ThreatIncConfig.debugInstantWarCoreLY()` :1453
-- `ThreatIncConfig.debugInstantWarHomeSize()` :1454
-- `ThreatIncConfig.debugHiveFloorSize()` :1455
-- `ThreatIncConfig.debugReclaimedSwarm()` :1456
-- `ThreatIncConfig.debugReclaimedSwarmFP()` :1457
-- `ThreatIncConfig.debugReclaimedSeedFP()` :1458
-- `ThreatIncConfig.debugInstantWarColonySize()` :1459
-- `ThreatIncConfig.log(String msg)` :1461
-- `ThreatIncConfig.logQuiet(String key, String msg)` :1475 - A line a poll repeats:
-- `ThreatIncConfig.logOnChange(String key, String state, String msg)` :1493 - A line a poll repeats, logged only when state changes - a verdict, not the figures behind it - and no more than once in ten days:
-- `ThreatIncConfig.forgetQuiet()` :1503 - Called on load:
+- `ThreatIncConfig.stagedDefendsAtOnce()` :629 - Whether a hive's staged points (swarms flown in for a strike) stand up in one go for its own defence, not at the budding flow (ThreatBudding.advance).
+- `ThreatIncConfig.entryBudMinFP()` :631 - The smallest swarm a world is ordered to bud against intruders in its system (ThreatBudding.pollEntry), in fleet points.
+- `ThreatIncConfig.bombardStrataPerFPDay()` :633 - Strata a day of bombardment by one fleet point razes off a hive (1:
+- `ThreatIncConfig.bombardFuelPerStratum()` :635 - Fuel a stratum razed burns (2:
+- `ThreatIncConfig.finalBlowDays()` :637 - Days after a bombardment of the player's that its next one on the same hive is still the final blow (ThreatGroundFronts.finalBlow);
+- `ThreatIncConfig.siegeStabilityDays()` :639 - Days of a Threat landing on a human world per point of stability it costs (ThreatSiegeMalus.siegeStabilityPenalty);
+- `ThreatIncConfig.satBombEnabled()` :641 - THE SAT BOMB (the user, 2026-10-27, docs/suppression-balance.md 10):
+- `ThreatIncConfig.satBombFuelMult()` :643 - The sat bomb's fuel:
+- `ThreatIncConfig.satBombStrataDays()` :645 - Days of the tac raze the sat bomb delivers at a stroke.
+- `ThreatIncConfig.satBombDisruptDays()` :647 - Days the sat bomb disrupts the hive's industries for (never the Fabrication Core).
+- `ThreatIncConfig.attackMedShare()` :649 - The Attack's Med share of the staging colony's fuel above the passage and of its marines (0.5).
+- `ThreatIncConfig.defenseWearDays()` :651 - Disruption days on a structure's clock at which its bonus has worn to nothing (0 = no wear);
+- `ThreatIncConfig.hiveMarineLossMult()` :653 - Marine-loss multiplier when raiding hive worlds.
+- `ThreatIncConfig.frontsEnabled()` :658 - Master switch for the ground-front siege mechanic.
+- `ThreatIncConfig.frontAutoPush()` :660 - Troops that land push:
+- `ThreatIncConfig.attritionTroopsPer()` :662 - THE ATTRITION RULE's one knob (ThreatGroundFronts.attritionPerDay):
+- `ThreatIncConfig.frontArmamentsPerMarinePer30Days()` :664 - Heavy armaments consumed per marine per 30 days - the front's upkeep.
+- `ThreatIncConfig.frontEntrenchDays()` :666 - Days of entrenchment to reach the full effectiveness multiplier.
+- `ThreatIncConfig.frontEntrenchMaxMult()` :668 - Effectiveness multiplier of a fully entrenched front.
+- `ThreatIncConfig.frontLandingMult()` :670 - Effectiveness multiplier of a fresh landing, before any entrenchment.
+- `ThreatIncConfig.frontMinMarines()` :672 - Troops under which a landing is not attempted, a raid not crewed, a drop not worth making.
+- `ThreatIncConfig.frontCollapseTroops()` :674 - Troops below which a standing front is ground down and removed;
+- `ThreatIncConfig.frontLineBaseDays()` :676 - THE LINE (2026-10-23, the user):
+- `ThreatIncConfig.frontGrindBand()` :678 - The line's rate inside which the front reads grinding (both pushing) or stalled, and the landing holds the defence structures rather than wearing everything.
+- `ThreatIncConfig.doctrineDwellDays()` :680 - THE DWELL (2026-10-29):
+- `ThreatIncConfig.groundEnabled()` :682 - GONE TO GROUND (2026-12-16, the user):
+- `ThreatIncConfig.groundLossMult()` :684 - The share of its losses a landing gone to ground takes, from orbit and on the ground.
+- `ThreatIncConfig.groundLossShare()` :686 - The share of its troops a day a landing must be losing standing before it weighs going to ground (half of it keeps one down there).
+- `ThreatIncConfig.groundDwellDays()` :688 - Days on end without losses worth hiding from before a landing gone to ground comes up.
+- `ThreatIncConfig.frontOverrunRate()` :690 - The line's rate past which a side reads overrunning (the other overrun).
+- `ThreatIncConfig.frontPushBackRate()` :692 - The rate toward the defenders a colony's marines ask is sized to (ThreatGroundFronts.reliefNeed):
+- `ThreatIncConfig.frontBreakRate()` :694 - THE STATE WORD (2026-10-28):
+- `ThreatIncConfig.frontPushShareExponent()` :696 - THE SHARE RULE (2026-10-28):
+- `ThreatIncConfig.frontCoverStripMult()` :698 - PRESSURE BREAKS COVER (2026-10-28):
+- `ThreatIncConfig.doctrinePushBleedMargin()` :700 - THE BLEED-OUT TEST (2026-10-28):
+- `ThreatIncConfig.marineCounterAttackMult()` :705 - Weight the colony's stockpiled marines enter a COUNTER-ATTACK at;
+- `ThreatIncConfig.marineArmingDays()` :707 - Days a colony takes to call up, arm and post its whole marine stockpile;
+- `ThreatIncConfig.defenderArmsEnabled()` :709 - Whether a colony's armed marines burn heavy armaments from its stockpile while an army stands on it (frontArmamentsPerMarinePer30Days per engaged marine), fighting at frontDryEffectivenessMult with no
+- `ThreatIncConfig.marineVeterancyEffectMax()` :711 - Strength bonus of a fully elite pool (vanilla's own figure is 1.0, ie +100%).
+- `ThreatIncConfig.marineVeterancyLossReduction()` :713 - Casualty reduction of a fully elite pool (vanilla's own figure is 0.5, ie half losses).
+- `ThreatIncConfig.marineXpPerBattle()` :715 - Experience multiplier per ground action, on vanilla's raid figure - what a fight teaches the side that was outmatched.
+- `ThreatIncConfig.npcLandingVeterancy()` :717 - Veterancy level an NPC or Threat landing musters at (0 = raw, 1 = elite).
+- `ThreatIncConfig.marineFleetXpTransfer()` :719 - Whether landings inherit the player fleet's marine rank, write it back on withdrawal, and read the ground skills.
+- `ThreatIncConfig.hiveBreakUpEnabled()` :721 - Whether a swarm fleet over its own besieged hive breaks up its ships into the hive's ground troops (ThreatGroundFronts.breakUpForHive).
+- `ThreatIncConfig.reliefBombardEnabled()` :723 - Whether every fleet under orders over an invaded world bombards the Threat army while the Threat does not hold the space, at the hive's troops-per-FP rate (ThreatGroundFronts.tickReliefBombard).
+- `ThreatIncConfig.reliefStays()` :725 - Whether a relief force holds its world's orbit until the Threat army there is gone (ThreatFleetOrders.sendRelief);
+- `ThreatIncConfig.swarmOrbitMinFleetFP()` :727 - Minimum total Threat fleet points in orbit for the swarm to hold it (a bombardment is a fleet operation, not a lone frigate).
+- `ThreatIncConfig.frontPushUpkeepMult()` :732 - Armaments-upkeep multiplier while pushing.
+- `ThreatIncConfig.frontDryEffectivenessMult()` :734 - Effectiveness multiplier of a dry (no armaments) front.
+- `ThreatIncConfig.threatFrontNeedsArms()` :736 - Whether the SWARM's own ground fronts burn heavy armaments and take the dry penalties.
+- `ThreatIncConfig.frontEntrenchDefenseBonus()` :738 - Defense multiplier of an entrenched (non-pushing) front against counter-attacks.
+- `ThreatIncConfig.frontCheckpointDays()` :740 - Days a front regroups after each district taken before the doctrine picks its stance;
+- `ThreatIncConfig.npcFrontSupplyDays()` :742 - Days of armaments supply an NPC expedition's landing force carries.
+- `ThreatIncConfig.playerFrontSupplyDays()` :744 - Days of armaments the player's landings and transfers size their heavy armaments to, for the army then on the ground (ThreatincMarketCMD.armsToLand).
+- `ThreatIncConfig.coreDownFactor()` :749 - Fabrication factor while the Core is disrupted (weakens the colony;
+- `ThreatIncConfig.growthStallHealth()` :751 - Health at or below which growth stops entirely.
+- `ThreatIncConfig.growthFullHealth()` :753 - Health at or above which the colony grows at full pace.
+- `ThreatIncConfig.phase3Enabled()` :757
+- `ThreatIncConfig.strikeLYPerFuel()` :761
+- `ThreatIncConfig.reachFuelCarry()` :763 - Fuel units an expedition carries at a fleet-size figure of 100 percent (vanilla's Fleets figure;
+- `ThreatIncConfig.strikeMinSize()` :764
+- `ThreatIncConfig.strikeStrengthMult()` :765
+- `ThreatIncConfig.fleetArchetypes()` :766
+- `ThreatIncConfig.convertedHulls()` :768 - Converted vanilla hulls (Threat skins, tools/converted-hulls/gen.py) in the archetypes' mixes.
+- `ThreatIncConfig.fabricatorPerFP()` :770 - A budded fleet carries a fabricator (600 FP) per this many fleet points of its budget;
+- `ThreatIncConfig.fabricatorsMax()` :772 - The most fabricators one budded fleet carries.
+- `ThreatIncConfig.fabricatorsLast()` :774 - A Threat fleet in battle deploys its fabricators after every other reserve (ThreatFabricatorsLast).
+- `ThreatIncConfig.swarmDoctrine()` :776 - Threat fleets with no fabricator or hive deployed fight as a swarm in battle (ThreatSwarmDoctrine).
+- `ThreatIncConfig.swarmDoctrinePersonality()` :778 - The swarm doctrine's ship personality id:
+- `ThreatIncConfig.swarmDoctrineNoVent()` :780 - Swarm-doctrine ships never pull out of the fight to vent (vanilla's aggro recipe);
+- `ThreatIncConfig.swarmDoctrineRange()` :782 - Range in units a swarm-doctrine ship holds from its target;
+- `ThreatIncConfig.swarmDoctrineFullAssault()` :784 - A swarming fleet's task manager is put in full assault - the engine then treats every ship of it as reckless.
+- `ThreatIncConfig.reclaimStrataShare()` :786 - Strata a wreck the swarm claims adds, as a share of the hull's fleet points (ThreatReclaimed.strata).
+- `ThreatIncConfig.reclaimBackfillShapes()` :788 - Shapes each hive world of reclaimBackfillMinSize+ gets once, the first time a mid-war save loads with converted hulls (ThreatReclaimed.backfillOnLoad).
+- `ThreatIncConfig.reclaimBackfillMinSize()` :789
+- `ThreatIncConfig.playerGraceDays()` :790
+- `ThreatIncConfig.responseEnabled()` :794
+- `ThreatIncConfig.responseMinDifficulty()` :795
+- `ThreatIncConfig.responseStrengthDivisor()` :796
+- `ThreatIncConfig.responsePurgeEnabled()` :797
+- `ThreatIncConfig.purgeCooldownDays()` :798
+- `ThreatIncConfig.purgePreemptMaxSize()` :800 - Max colony size navies preemptively purge while its garrison still lives;
+- `ThreatIncConfig.purgeDefendedCooldownMult()` :802 - Cooldown multiplier for full assaults on defended entrenched colonies (rarer).
+- `ThreatIncConfig.purgeFollowUpDays()` :804 - Short cooldown for follow-up expeditions against wounded colonies.
+- `ThreatIncConfig.remnantResists()` :813 - Whether a wave must destroy a system's live Remnant Nexus before anything is founded there (ThreatColonyManager.assaultNexus).
+- `ThreatIncConfig.gateFragments()` :818 - Whether a Remnant Nexus the player destroys leaves a Gate Control Fragment in the salvage (ThreatincGateCMD).
+- `ThreatIncConfig.strategyEnabled()` :823 - Master switch for war mode, per-colony reserves, convoys and fleet orders.
+- `ThreatIncConfig.warModeStandDownDays()` :825 - Days after its last strike a faction stands down (if no hive is in reach);
+- `ThreatIncConfig.warStandDownOnEradication()` :827 - Every mobilised NPC faction stands down once the swarm is eradicated (ThreatIncursionIntel.isEradicated);
+- `ThreatIncConfig.warExcludedFactions()` :834 - Faction ids that never mobilise (comma-separated;
+- `ThreatIncConfig.mobiliseAtPhase()` :843 - Every faction not excluded mobilises once IncursionManager.getPhase reaches this, struck or not (IncursionManager.mobiliseAtPhase);
+- `ThreatIncConfig.reserveSurplusMult()` :845 - Reserve banked per 30 days per unit of vanilla SURPLUS (availability above demand):
+- `ThreatIncConfig.reserveTroopSurplusMult()` :846
+- `ThreatIncConfig.hiveSurplusMult()` :848 - The hive's banking rate per unit its plants and forges make (ThreatFuel.perMonth, ThreatColonyUpkeep):
+- `ThreatIncConfig.investFuelWhenTight()` :850 - Whether idle supplies build a fuel plant instead of a forge while fuel is tight (ThreatColonyManager's invest step, ThreatFuel.wantsSpare).
+- `ThreatIncConfig.warFuelPerFP()` :852 - Fuel a month the planner expects the coming war to draw per fleet point the strike fund gains a month (ThreatFuel.warFlow);
+- `ThreatIncConfig.frontShiftAtWar()` :854 - Whether strata are hauled to the front system only once the war has opened, above the fuel of the campaign being saved for (ThreatBudding.shift).
+- `ThreatIncConfig.investFuelMinPlants()` :856 - The fuel plants the hive needs before investFuelWhenTight applies:
+- `ThreatIncConfig.seedingWaveStallDays()` :858 - Days a seeding wave may take beyond 30 a light year before it counts as stalled:
+- `ThreatIncConfig.strikeWaitBooksFuel()` :860 - A strike muster every world in reach of which waits on fuel books what the stock is short of the cheapest passage as demand (IncursionManager.pickStrikeTarget, ThreatFuel.heldShort).
+- `ThreatIncConfig.frontlineGarrisonEnabled()` :862 - A frontline link is founded only with a garrison to hold it, which stays as long as the link stands.
+- `ThreatIncConfig.frontlineHeavyIndustry()` :863
+- `ThreatIncConfig.coreBuild()` :865 - The core builds up (2026-10-18, replaces yards at home):
+- `ThreatIncConfig.yardsFirst()` :867 - YARDS FIRST (the user, 2026-10-19):
+- `ThreatIncConfig.marineStep()` :868
+- `ThreatIncConfig.warWants()` :870 - WAR WANTS (2026-10-20):
+- `ThreatIncConfig.convertSurplusHuman()` :872 - A human faction converts a surplus Fuel Production to the producer of its short stock (ThreatCoreBuild.convertStep).
+- `ThreatIncConfig.scrapIdleHulls()` :874 - Idle built hulls the supplies cannot keep are scrapped into supplies while a supplies want stands (ThreatHulls.scrapIdle).
+- `ThreatIncConfig.marineLevy()` :876 - MARINES FOLLOW THE WAR FOOTING (the user, 2026-10-19 18:50):
+- `ThreatIncConfig.marineLevySuppliesEach()` :878 - Supplies one levied marine costs (vanilla:
+- `ThreatIncConfig.marineLevyDays()` :880 - Days a levy trains before its marines stand at the colonies that paid.
+- `ThreatIncConfig.homeFirst()` :882 - HOME FIRST (2026-10-20):
+- `ThreatIncConfig.homeFirstMaxDays()` :884 - Days after which an unfinished HOME FIRST hold ends anyway (0 = never):
+- `ThreatIncConfig.homeUnderAttack()` :886 - HOME UNDER ATTACK (2026-10-20):
+- `ThreatIncConfig.recallSiegeMaxProgress()` :888 - A siege this far (0-1) along its voyage from base to target commits when home comes under attack;
+- `ThreatIncConfig.reliefOnlyIfEnough()` :890 - A marine relief sails only when the donors in reach can meet the world's whole need in one body this pass (hw66's rule for hulls;
+- `ThreatIncConfig.reliefBringsAll()` :892 - THE DRIBBLE (the user, 2026-10-28):
+- `ThreatIncConfig.alliedStaging()` :893
+- `ThreatIncConfig.invadeStaging()` :894
+- `ThreatIncConfig.invadeStagingMax()` :896 - S1 (the user, 2026-10-19 15:30):
+- `ThreatIncConfig.stagingCommitment()` :898 - S1:
+- `ThreatIncConfig.stagingCommitDays()` :899
+- `ThreatIncConfig.councilWaitWhileRising()` :901 - S1:
+- `ThreatIncConfig.frontlineFuelProduction()` :902
+- `ThreatIncConfig.frontlineGarrisonFP()` :904 - Smallest garrison a link gets, in fleet points, whatever the strikes in reach.
+- `ThreatIncConfig.frontlineGarrisonMargin()` :906 - Garrison plus station must weigh this times the strongest Threat strike in reach (vanilla's raid strength).
+- `ThreatIncConfig.frontlineUpkeepStockMonths()` :907
+- `ThreatIncConfig.reserveBankFromProduction()` :909 - A faction banks at most what its own markets produce above their own demand, shared across its markets (ThreatReserves.productionShare).
+- `ThreatIncConfig.reserveBankImportsMult()` :911 - With banking by production:
+- `ThreatIncConfig.reserveWartimeFuel()` :912
+- `ThreatIncConfig.reserveWartimeSuppliesShare()` :914 - The share of a colony's peacetime supplies demand that banks on top of its surplus in wartime:
+- `ThreatIncConfig.warFootingDemandUnits()` :916 - Vanilla demand units the War footing condition adds at colony size 5 (scaled by size / 5, rounded up);
+- `ThreatIncConfig.reserveShortageCoverFraction()` :918 - Most of the stock at hand the depot spends per issue covering the colony's own shortage (rule 3).
+- `ThreatIncConfig.reserveShortageCoverDays()` :920 - Days one issue from the depot holds the colony's availability up;
+- `ThreatIncConfig.reserveShortageCoverFuel()` :922 - Whether a depot issues FUEL to cover its colony's fuel shortage (ThreatReserves.coverShortage);
+- `ThreatIncConfig.navySavesThenSends()` :924 - SAVE, THEN SEND (the user, 2026-12-15;
+- `ThreatIncConfig.navyStageMargin()` :926 - What a funded mission's muster base is stocked to, as a multiple of the mission's needs (ThreatConvoys.stageForNavy).
+- `ThreatIncConfig.navyHoldShare()` :928 - The share of a mission's needs at which a saving navy holds its faction's other spending (ThreatGrandFleets.holding);
+- `ThreatIncConfig.navyHoldDays()` :930 - The most days a navy holds its faction's other spending on one stretch;
+- `ThreatIncConfig.navyDefendsHome()` :932 - DEFENCE FIRST, FOR THE WORLDS THAT MATTER (the user, 2026-12-15):
+- `ThreatIncConfig.navyHomeGuardShare()` :934 - THE HOME GUARD:
+- `ThreatIncConfig.navyLoadBombardDays()` :936 - Days of tactical bombardment over the landing world an NPC navy's expedition loads fuel for, past its passage and planned sat bombs (ThreatGrandFleets.fuelLoad);
+- `ThreatIncConfig.reserveCapMonths()` :938 - Months of its own production a colony's floor and donor keep are measured against - not a ceiling (2026-09-29).
+- `ThreatIncConfig.reserveInitialMonths()` :940 - Months of production each colony holds the moment its faction mobilises.
+- `ThreatIncConfig.reserveFloorFraction()` :942 - Fraction of an NPC colony's cap that expeditions and sorties never draw it below (the home garrison's stock).
+- `ThreatIncConfig.playerReserveFloorFraction()` :944 - The same floor for the player's own colonies;
+- `ThreatIncConfig.reserveBaselinePerSize()` :946 - Militia marines every colony accrues per size per 30 days, regardless of industry.
+- `ThreatIncConfig.baseRequiresWaystation()` :948 - A base needs a functional Waystation (a hive world its Swarm Nexus) to stage, sail, send or receive.
+- `ThreatIncConfig.mobilisationBuildsWaystation()` :950 - An NPC faction's mobilisation builds a Waystation at every military world with a spaceport.
+- `ThreatIncConfig.humansRebuildOnly()` :959 - REBUILD ONLY, a trial switch (the user, 2026-12-14):
+- `ThreatIncConfig.lateWarFromDay()` :961 - The day on the war clock a war usually opens by;
+- `ThreatIncConfig.lateWarBoostMult()` :963 - Months of banking and of yard output a mobilising faction starts with for each month the war opened late;
+- `ThreatIncConfig.lateWarMaxMonths()` :965 - The most months the late war's head start counts.
+- `ThreatIncConfig.groundStrengthExponent()` :967 - Exponent on every ground-war strength ratio:
+- `ThreatIncConfig.expeditionMinMarinesFraction()` :969 - Fraction of the marines an expedition wants that its base must hold, or it waits.
+- `ThreatIncConfig.expeditionMinProvisionsFraction()` :971 - An NPC siege waits unless its base can pay this fraction of the fuel and supplies its flotilla burns.
+- `ThreatIncConfig.expeditionFuelPerPointLY()` :973 - Fuel an expedition draws per fleet point per light-year.
+- `ThreatIncConfig.threatPaysPassage()` :974
+- `ThreatIncConfig.billedReach()` :976 - The hive's fleets go any distance whose trip it can pay (ThreatReach);
+- `ThreatIncConfig.humanBilledReach()` :978 - The factions' reach is their bill too:
+- `ThreatIncConfig.factionStanceEnabled()` :980 - Each mobilised faction keeps its own stance - PRESS, EXPAND, CONSOLIDATE - as the hive does (ThreatFactionStance).
+- `ThreatIncConfig.standingUpkeepMult()` :982 - Standing upkeep (the user, 2026-10-06):
+- `ThreatIncConfig.structuresCostSupplies()` :983
+- `ThreatIncConfig.structureSuppliesMult()` :984
+- `ThreatIncConfig.hiveConvertSurplus()` :986 - The hive planner turns a fuel plant its stock can spare into what it lacks, one a month (ThreatColonyManager.convertSurplus).
+- `ThreatIncConfig.sizeUpkeep()` :988 - The factions' forward bases pay a supplies upkeep by size (ThreatColonyUpkeep);
+- `ThreatIncConfig.sizeUpkeepAt3()` :989
+- `ThreatIncConfig.sizeUpkeepRatio()` :990
+- `ThreatIncConfig.upkeepBreakEven()` :991
+- `ThreatIncConfig.starveDaysPerSize()` :992
+- `ThreatIncConfig.feedConvoys()` :994 - TANGIBLE FEEDING (the user, 2026-10-18):
+- `ThreatIncConfig.feedConvoyLoadMonths()` :996 - Months of a world's imported bill one feeding sailing carries.
+- `ThreatIncConfig.feedConvoyReserveMonths()` :998 - A feeding sailing is called when the larder (and what is at sea to it) holds under this many months of the bill.
+- `ThreatIncConfig.coreSizeUpkeep()` :1000 - Size upkeep on the humans' core colonies (2026-10-18):
+- `ThreatIncConfig.coreSizeUpkeepPlayer()` :1002 - Whether the player's own colonies pay it too.
+- `ThreatIncConfig.expeditionSuppliesPerPoint()` :1004 - Supplies an expedition draws per fleet point.
+- `ThreatIncConfig.fleetUpkeep()` :1005
+- `ThreatIncConfig.sortieStayDays()` :1007 - Days of its ships' maintenance a task force, hunt or raid carries at launch beside the voyage (docs/fleet-provisions.md).
+- `ThreatIncConfig.siegeHoldDays()` :1009 - Days at the target the player's siege carries its ships' maintenance for beyond the voyage (the user, 2026-10-12:
+- `ThreatIncConfig.sortieHomeStayDays()` :1011 - Days of upkeep a task force carries to a world in its base's own system, where it restocks from the base (the user, 2026-10-11:
+- `ThreatIncConfig.fleetResupply()` :1013 - Whether a fleet low on supplies restocks from a base of its faction in its system before turning home.
+- `ThreatIncConfig.expeditionTransportMult()` :1015 - Troop-transport share of a cargo-carrying expedition fleet (vanilla composition multiplier).
+- `ThreatIncConfig.convoyEnabled()` :1017 - Whether mobilised factions run supply convoys between their colonies.
+- `ThreatIncConfig.playerAutoConvoys()` :1019 - Whether the player's colonies run their own convoys unordered - staging stock, relief, front runs, outpost returns (the user, 2026-10-30:
+- `ThreatIncConfig.convoyMarineCapacity()` :1021 - The reference marine load a worthwhile sailing is measured in, and a pooled haul billed per (ThreatConvoys.haulPerUnit) - not a cap (2026-09-29).
+- `ThreatIncConfig.convoyCargoCapacity()` :1023 - The reference cargo load (armaments, fuel, supplies) a worthwhile sailing is measured in, and a pooled haul billed per - not a cap (2026-09-29).
+- `ThreatIncConfig.convoyExtraLoadFactor()` :1025 - Load the board's "Med" tier asks for, as a multiple of what the front or colony is short of.
+- `ThreatIncConfig.convoyEscortFP()` :1027 - Base combat fleet points escorting a convoy.
+- `ThreatIncConfig.convoyEscortPerThousand()` :1029 - Extra escort fleet points per 1,000 of cargo value (marines 1, armaments 0.5, fuel/supplies 0.1).
+- `ThreatIncConfig.raiderEnabled()` :1031 - Whether hive colonies detach Defense Swarms to hunt convoys passing near them.
+- `ThreatIncConfig.raiderRangeLY()` :1033 - Light-years from a convoy route's midpoint within which a hive may send a raider.
+- `ThreatIncConfig.raiderChance()` :1035 - Chance each eligible hive colony detaches a raider at a convoy (nearest rolls first, one raider per convoy).
+- `ThreatIncConfig.raiderDays()` :1037 - Days a raider hunts before turning home.
+- `ThreatIncConfig.raiderMargin()` :1039 - Hives detach swarms at a convoy until the pack's fleet points reach the convoy's times this (ThreatRaiders.consider;
+- `ThreatIncConfig.hiveFogOfWar()` :1041 - Strikes hide their origin;
+- `ThreatIncConfig.scoutLeadRadiusLY()` :1043 - Light-years around a strike's origin a struck faction's scouts sweep.
+- `ThreatIncConfig.scoutRangeLY()` :1045 - Light-years around a military world a mobilised faction's routine sweep covers.
+- `ThreatIncConfig.scoutIntervalDays()` :1047 - Days between a mobilised faction's routine sweeps (while it has no lead).
+- `ThreatIncConfig.scoutStayDays()` :1049 - Days a scout sweeps an empty system before moving on.
+- `ThreatIncConfig.scoutLegMaxDays()` :1051 - Days a scout may spend reaching one stop before it skips it.
+- `ThreatIncConfig.scoutMemoryDays()` :1053 - Days a system swept clear is left alone by routine sweeps.
+- `ThreatIncConfig.scoutFleetPoints()` :1055 - Combat fleet points of a scouting party.
+- `ThreatIncConfig.intelFogOfWar()` :1057 - Fog of war on the swarm:
+- `ThreatIncConfig.intelHalfLifeDays()` :1059 - Days in which a report's trust halves.
+- `ThreatIncConfig.responseKeep()` :1061 - How much of the earlier strikes' met-over-sized sums each new strike leaves (ThreatSwarmIntel.noteMet;
+- `ThreatIncConfig.responseRatioMax()` :1063 - The most the learned answer multiplies a strike's expected defence by (ThreatSwarmIntel.responseRatio;
+- `ThreatIncConfig.swarmNavyOncePerSystem()` :1065 - The swarm's figure for a faction's navy (ThreatSwarmIntel.knownNavyFP) counts a system's fleets once, not once a world of it (the user, 2026-12-15).
+- `ThreatIncConfig.swarmNavyLessAttacks()` :1067 - ...
+- `ThreatIncConfig.swarmFogOfWar()` :1069 - The swarm's own fog of war:
+- `ThreatIncConfig.swarmContactDays()` :1071 - Days a sighted human attack still counts toward a hive system's pressure after it was last seen.
+- `ThreatIncConfig.swarmPicketLY()` :1073 - Hyperspace range (LY) at which a live hive sees a human attack force in flight (ThreatSwarmIntel.sees);
+- `ThreatIncConfig.attackPlanner()` :1075 - Mobilised factions plan sieges, raids and recon (ThreatAttackPlanner);
+- `ThreatIncConfig.warCouncil()` :1077 - Mobilised factions hold a strategy and run plays (ThreatWarCouncil, docs/war-council.md);
+- `ThreatIncConfig.councilAssessDays()` :1079 - Days between a council's assessments of what it knows.
+- `ThreatIncConfig.councilReviewDays()` :1081 - Days a council holds its strategy before it reviews it (jittered).
+- `ThreatIncConfig.councilTemperature()` :1083 - How random a council's choices are:
+- `ThreatIncConfig.councilSwitchMargin()` :1085 - A challenger strategy must outscore the held one by this share.
+- `ThreatIncConfig.councilEvenRatio()` :1087 - Our weight over the known swarm's at which a council reads the war as even.
+- `ThreatIncConfig.councilAheadRatio()` :1089 - Our weight over the known swarm's at which a council reads itself ahead.
+- `ThreatIncConfig.councilBandHysteresis()` :1091 - The band changes only once the ratio is past its edge by this share.
+- `ThreatIncConfig.councilThreatLY()` :1093 - Light-years within which a known hive threatens a colony.
+- `ThreatIncConfig.councilJitter()` :1095 - Phase and review timings vary by up to this share either way.
+- `ThreatIncConfig.councilLearning()` :1097 - Factions learn which plays work (weights x1.25 on success, x0.8 on failure).
+- `ThreatIncConfig.councilHammerShare()` :1099 - Share of the faction's means a hammer musters.
+- `ThreatIncConfig.councilMusterFloor()` :1101 - A play's muster below this share of what it was sent with disbands instead of going in.
+- `ThreatIncConfig.councilStarveShare()` :1104 - Share of the faction's fuel a bombing campaign may burn.
+- `ThreatIncConfig.councilFeintShare()` :1106 - Share of the faction's means a feint sails with.
+- `ThreatIncConfig.councilOpportunityShare()` :1108 - Share of the faction's fuel bombers of opportunity may burn a month.
+- `ThreatIncConfig.councilSquadronFP()` :1110 - Fleet points of a doctrine bombing squadron.
+- `ThreatIncConfig.councilEscortMargin()` :1112 - A play's escort:
+- `ThreatIncConfig.councilInvadeDays()` :1114 - Days between a faction's invasion passes (ThreatPlays.invade).
+- `ThreatIncConfig.councilStrikeWaitDays()` :1116 - Days a strike short of stock for any siege waits past its day before the play fails.
+- `ThreatIncConfig.councilPrepareDays()` :1118 - Days a play stages and scouts before it musters.
+- `ThreatIncConfig.councilExploitDays()` :1120 - Days after the strike a play judges the damage done.
+- `ThreatIncConfig.councilStarveCheckDays()` :1122 - Days between a bombing campaign's checks.
+- `ThreatIncConfig.councilStarveAbortRaids()` :1124 - Raids driven off in a row that end a bombing campaign.
+- `ThreatIncConfig.councilInvadeNexusDays()` :1126 - Days a target's Nexus must be down before a bombing campaign hands over to an invasion.
+- `ThreatIncConfig.councilFeintWatchDays()` :1128 - Days a feint has to draw the swarm before the strike goes anyway.
+- `ThreatIncConfig.councilStrikeMaxDays()` :1130 - Most days' sail from a feint's striking base to its target.
+- `ThreatIncConfig.planIntervalDays()` :1132 - Days between a faction's plans, besides re-plans on news.
+- `ThreatIncConfig.planConfidence()` :1134 - The chance that at least one prong lands, reached by adding prongs.
+- `ThreatIncConfig.raidLossFraction()` :1136 - A raid goes home once it has lost this share of the fleet points it arrived with.
+- `ThreatIncConfig.threatSeesBookedSieges()` :1138 - The swarm counts a booked siege as an attack from dispatch, its fleets spawned or not (ThreatPosture.attacksBySystem).
+- `ThreatIncConfig.npcSiegeFullStrength()` :1140 - NPC sieges sail only with the marines and fleets their target needs;
+- `ThreatIncConfig.npcSiegeOrbitGate()` :1142 - NPC sieges sail only when their flotilla outweighs the target system's Defense Swarms;
+- `ThreatIncConfig.npcSiegeOrbitMargin()` :1144 - Fleet points an NPC flotilla brings per point of Defense Swarm its faction last saw over the strongest world it takes.
+- `ThreatIncConfig.siegeBreakOffRatio()` :1146 - An NPC siege not yet landed turns home when hostile fleets over a world it is taking reach this x its own (0:
+- `ThreatIncConfig.abstractDefendersFight()` :1148 - An off-screen fight costs the defending fleets too:
+- `ThreatIncConfig.siegeOutpostKeepMonths()` :1150 - Months of its garrison's supply upkeep a forward base keeps back when a sibling's siege pools its stock.
+- `ThreatIncConfig.npcSiegeOrbitSystem()` :1152 - The orbit gate also weighs every Defense Swarm reported in the target system (off:
+- `ThreatIncConfig.strikeReliefFirst()` :1154 - A Threat strike relieves a front of its own that is losing ground, in reach, before it opens a new one.
+- `ThreatIncConfig.defenceFirst()` :1156 - DEFENCE FIRST (the user, 2026-10-10, C1):
+- `ThreatIncConfig.abstractResolveOnArrival()` :1158 - An unspawned expedition resolves a day after reaching its target, not at the end of vanilla's payload segment.
+- `ThreatIncConfig.strikeDefenceGate()` :1160 - The swarm passes over a world whose system's defence outweighs the strike it can muster.
+- `ThreatIncConfig.npcSiegeOrbitPerWorld()` :1162 - The orbit gate weighs the strongest single world's swarms, not the whole system's.
+- `ThreatIncConfig.swarmBountiesEnabled()` :1164 - Whether an outweighed NPC siege posts a bounty on the hive system's swarms.
+- `ThreatIncConfig.swarmBountyPerFrigate()` :1166 - Credits a swarm bounty pays per frigate destroyed (destroyer x2, cruiser x3, capital x5, vanilla's).
+- `ThreatIncConfig.swarmBountyDays()` :1168 - Days a swarm bounty runs.
+- `ThreatIncConfig.softenEnabled()` :1170 - Whether mobilised NPC bases with no siege of their own send hunting forces against bountied hives (ThreatSoftening).
+- `ThreatIncConfig.softenFleetFP()` :1172 - Most combat FP in one fleet of a hunting force.
+- `ThreatIncConfig.softenDays()` :1174 - Days a hunt order - an NPC hunting force, a coalition answer, or the player's Hunt - stays on the hunt.
+- `ThreatIncConfig.softenIntervalDays()` :1176 - Days a base waits between hunting forces.
+- `ThreatIncConfig.softenRetreatStrength()` :1178 - A hunting force below this share of its strength at launch (or its last move-on) goes home whole.
+- `ThreatIncConfig.softenPool()` :1180 - Whether a hunting force draws fleets from every base of the faction in reach, not just the nearest.
+- `ThreatIncConfig.stagedLaunch()` :1182 - STAGED LAUNCHES (the user, 2026-10-11):
+- `ThreatIncConfig.softenMusterDays()` :1184 - Days a hunting force waits at its muster point for stragglers.
+- `ThreatIncConfig.softenMusterStragglerMult()` :1186 - Muster spells a force short at the muster waits for stragglers that would carry it.
+- `ThreatIncConfig.softenMerge()` :1188 - Whether a hunting force's fleets fold into its lead once gathered, to sail and fight as one fleet.
+- `ThreatIncConfig.fleetMaxFP()` :1198 - THE FLEET CAP (the user, 2026-10-29:
+- `ThreatIncConfig.fitsFleet(float fp, float more)` :1200 - Whether a fleet of fp points takes another of more points under #fleetMaxFP.
+- `ThreatIncConfig.swarmScouting()` :1202 - The swarm strikes only systems its Scouting Swarms have charted (ThreatSwarmScouts).
+- `ThreatIncConfig.swarmScoutFleetPoints()` :1204 - Fleet points of a Scouting Swarm.
+- `ThreatIncConfig.convoyMinLoadFraction()` :1206 - Shortfall (in convoy loads) below which no convoy sails.
+- `ThreatIncConfig.frontRunsEnabled()` :1208 - Whether mobilised factions run supply and withdrawal convoys to their ground fronts.
+- `ThreatIncConfig.frontResupplyDays()` :1210 - Days of armaments a supply run tops a front up to.
+- `ThreatIncConfig.frontRunWaitDays()` :1212 - Days a front run waits at the hive system's jump-point for the orbit to clear before turning home.
+- `ThreatIncConfig.convoyBlockadeWaitDays()` :1214 - Days a convoy waits off a colony the Threat blockades (ThreatBlockade.penalty) before turning home with its cargo (user, 2026-10-17).
+- `ThreatIncConfig.donorKeepFraction()` :1216 - Fraction of its own cap a donor colony keeps back.
+- `ThreatIncConfig.stagingTargetMult()` :1218 - Staging target as a multiple of one expedition's draw.
+- `ThreatIncConfig.stagingHorizonMonths()` :1220 - Months of the faction's banking, on top of its stock in reach, a siege's fuel and supplies must fit in for a base to stage for it rather than for a hunt.
+- `ThreatIncConfig.convoyTimeoutDays()` :1222 - Days after which a convoy that has not arrived is written off.
+- `ThreatIncConfig.ordersEnabled()` :1224 - Whether the war board's fleet orders (guard, stage, intercept, siege, recall) are offered.
+- `ThreatIncConfig.guardFleetFP()` :1226 - Least combat fleet points of an NPC guard or intercept task force (it sails sized to the need), and the free points a player colony needs to be picked first as a source;
+- `ThreatIncConfig.reliefFleetFP()` :1228 - Combat points of each fleet a relief force is built from (merged into one before it sails).
+- `ThreatIncConfig.reliefOrbitMargin()` :1230 - Fleet points a relief brings per fleet point of swarm over an invaded world (2026-10-22, the user, after the siege's 1.5 held every relief for Sindria):
+- `ThreatIncConfig.reliefFightsTogether()` :1232 - THE RELIEF OVER A WORLD FIGHTS AS ONE (the user, 2026-12-15):
+- `ThreatIncConfig.reliefFollowsPlayer()` :1234 - THE PLAYER AT THE WALL (2026-10-23, the user, Sindria):
+- `ThreatIncConfig.reliefPlayerMinFP()` :1236 - The player's fleet points over an invaded world from which the player is at the wall (ThreatFleetOrders.playerAtTheWall;
+- `ThreatIncConfig.reliefMinFP()` :1238 - THE LEAST RELIEF (2026-12-14):
+- `ThreatIncConfig.strikeLandsOnlyToEat()` :1240 - NO LANDING FOR NOTHING (2026-12-14):
+- `ThreatIncConfig.strikeSparesGutted()` :1242 - Whether a strike makes no first landing on a world inside its gutted hold, whatever world of the system it was aimed at (ThreatStrikeFGI.doCustomRaidAction;
+- `ThreatIncConfig.restoreYardsFirst()` :1244 - YARDS FIRST, DEFENCES LAST (the user, 2026-12-14):
+- `ThreatIncConfig.restoreFree()` :1246 - Whether an NPC faction restores what the swarm ate at no supplies, for the build time alone (the user, 2026-12-15;
+- `ThreatIncConfig.reliefRetask()` :1248 - RELIEF GOES WHERE THE SWARM IS (2026-10-23, the user, the Hegemony relief idling over Volturn while Sindria burned):
+- `ThreatIncConfig.reliefQuietDays()` :1250 - HOME WHEN THE SYSTEM IS QUIET (2026-10-24, the user):
+- `ThreatIncConfig.guardDays()` :1252 - Days a guard task force holds a colony's orbit.
+- `ThreatIncConfig.guardTermDays(int tier)` :1254 - The fronts' Days lever (2026-10-31):
+- `ThreatIncConfig.guardOwnDays()` :1258 - Days a task force guarding one of the player's own colonies stays;
+- `ThreatIncConfig.supportEnabled()` :1260 - Whether Support sorties (holding a besieged world's orbit and suppressing it) are offered and flown.
+- `ThreatIncConfig.supportDays()` :1262 - Days a Support task force holds a besieged world's orbit.
+- `ThreatIncConfig.defendEnabled()` :1264 - Whether Defend sorties (holding a world's orbit, bombarding only while the faction's front there cannot hold) are offered and flown.
+- `ThreatIncConfig.defendDays()` :1266 - Days a Defend task force holds a world's orbit.
+- `ThreatIncConfig.landingDefendEnabled()` :1268 - Whether an expedition fleet that has landed or reinforced a front stays over it on Defend (and one with nothing left to land joins it).
+- `ThreatIncConfig.strikeGuardWhole()` :1270 - Whether an unspawned strike leaves its share of its fleets over each landing, all of them over the last (off:
+- `ThreatIncConfig.defendMinStrength()` :1272 - A landing's Defend stands down once the batteries have ground the fleet below this fraction of its strength.
+- `ThreatIncConfig.fabricateEnabled()` :1274 - Whether a Defend fleet with nothing left to bombard breaks up its own hulls into troops for its front (docs/ground-war.md "Fabricating troops from the fleet").
+- `ThreatIncConfig.fabricateDefendEnabled()` :1280 - Whether a swarm Defend fleet over its own failing front breaks up hulls into troops (fabricateEnabled must be on too).
+- `ThreatIncConfig.fabricateTroopsPerFP()` :1282 - Troops landed per fleet point of hulls broken up:
+- `ThreatIncConfig.fabricateHoldMargin()` :1284 - How far past the hold line fabrication aims, so the front does not oscillate on the boundary.
+- `ThreatIncConfig.fabricateSupplyDays()` :1286 - Days of armaments a batch of fabricated troops brings down with it.
+- `ThreatIncConfig.orbitFleetsHunt()` :1287
+- `ThreatIncConfig.orbitContestFraction()` :1289 - Defenders at a world hold its orbit against a faction while their points are at least this fraction of that faction's warships there;
+- `ThreatIncConfig.returnRefundMult()` :1291 - Fraction of the fuel and supplies drawn at launch refunded when a fleet returns home at full strength.
+- `ThreatIncConfig.returnHullShare()` :1293 - Share of an NPC fleet's supplies draw that paid for its hulls:
+- `ThreatIncConfig.hullPool()` :1298 - One hull economy from vanilla's figures, every side (ThreatHulls;
+- `ThreatIncConfig.hullPoolMult()` :1300 - Multiplies every market's standing hulls (1 = vanilla's patrol figure).
+- `ThreatIncConfig.hullAidKeepFraction()` :1302 - The share of its built navy's free hulls a faction keeps when an ally is short of hulls (ThreatHulls.spareUnits).
+- `ThreatIncConfig.hullCreditsPerFP()` :1304 - Credits a fleet point of ship hulls is worth to the player's aid contracts and standing;
+- `ThreatIncConfig.aidCreditsPerMarine()` :1306 - Credits a marine counts for in aid standing, sent or received;
+- `ThreatIncConfig.aidEnabled()` :1308 - Whether the player can send aid from their colonies and the capacity ledger applies.
+- `ThreatIncConfig.aidBaseFP()` :1310 - Fleet points a player colony can have at sea at 100% fleet size.
+- `ThreatIncConfig.aidRebuildDays()` :1312 - Days before a lost fleet's points return to its colony.
+- `ThreatIncConfig.aidGuardMinFP()` :1314 - Smallest task force a player colony will send.
+- `ThreatIncConfig.aidMinRelation()` :1316 - Relationship (-1..1) below which a faction refuses the player's aid;
+- `ThreatIncConfig.aidRepPerCredits()` :1318 - Credits of delivered goods, at the receiving market's price, per point of standing.
+- `ThreatIncConfig.aidRepMaxPerDelivery()` :1320 - Most standing points one delivery earns.
+- `ThreatIncConfig.aidRepCurve()` :1322 - The power a delivery's value in rate units is raised to for its standing (ThreatAid.pointsFor):
+- `ThreatIncConfig.aidRepGuardArrived()` :1324 - The least standing a guard earns arriving on station (its fleet points as ship hulls when worth more, ThreatAid.standingFor).
+- `ThreatIncConfig.aidRepGuardCompleted()` :1326 - Standing points for a guard serving its full term.
+- `ThreatIncConfig.aidRepFrontTotal()` :1328 - Standing points split among every faction in a hive's strike reach for a task force at its door.
+- `ThreatIncConfig.landingBombardRepMult()` :1330 - Scales the standing a day of the player's bombardment of a Threat landing on another faction's world earns with it (ThreatincAidCMD.bombardStanding:
+- `ThreatIncConfig.aidRequestsEnabled()` :1332 - REQUEST AID (2026-10-23, docs/war-effort-rework.md 3):
+- `ThreatIncConfig.aidRequestMinSpare()` :1334 - The least a colony must spare of a good to answer the player's request with it (ThreatAidRequests.donors;
+- `ThreatIncConfig.aidRequestCheckDays()` :1336 - Days between one faction's looks at a request for aid (2026-10-29 evening:
+- `ThreatIncConfig.aidRequestBesetWeight()` :1338 - How hard a faction's besetness (the share of its worlds under a Threat army, blockade or strike) gates its answer:
+- `ThreatIncConfig.aidRequestBesetDelay()` :1340 - How a faction's besetness stretches the days between its looks at a call (2026-10-31):
+- `ThreatIncConfig.aidAskTier()` :1342 - THE SECTOR'S ASKS OF THE PLAYER (2026-10-31 evening):
+- `ThreatIncConfig.aidAskGraceDays()` :1344 - Days an NPC world's ask is the player's alone before other factions may answer it (ThreatAidRequests.sectorMayAnswer).
+- `ThreatIncConfig.aidAnswerShownDays()` :1346 - Days an answered ask stays on the faction's tab after the answer lands (ThreatAidRequests.tickAsks).
+- `ThreatIncConfig.aidAskPriceMin()` :1348 - Price multipliers of asking at Min / Med / Max, on the giving rate (aidRepPerCredits, aidRepGuardArrived).
+- `ThreatIncConfig.aidAskPriceMed()` :1349
+- `ThreatIncConfig.aidAskPriceMax()` :1350
+- `ThreatIncConfig.aidExpeditionNoteDays()` :1352 - Days a postponed siege's provisions need stands on the ledger (ThreatNeeds.notePostponed).
+- `ThreatIncConfig.aidRepWeightCritical()` :1354 - Standing weights for giving, by purpose (ThreatNeeds.weight):
+- `ThreatIncConfig.aidRepWeightUrgent()` :1355
+- `ThreatIncConfig.aidRepWeightRoutine()` :1356
+- `ThreatIncConfig.aidRepWeightSurplus()` :1357
+- `ThreatIncConfig.defendRequestRatio()` :1359 - A defence is requested when the strike's strength exceeds the defenders' times this.
+- `ThreatIncConfig.missionAidShortageDays()` :1361 - Days a vanilla deficit must stand before a colony's depot need goes on the ledger (ThreatAidRequests.shortageStanding).
+- `ThreatIncConfig.allyAidEnabled()` :1363 - Whether allied mobilised factions guard and resupply each other's colonies.
+- `ThreatIncConfig.allyAidChance()` :1365 - Chance per tick per need that a fully willing ally sends aid;
+- `ThreatIncConfig.coalitionRelief()` :1367 - Whether a faction and its partners relieve an invaded world together when none is enough alone (ThreatCoalition.jointRelief).
+- `ThreatIncConfig.reliefOneBody()` :1369 - ONE BODY OR NONE (2026-10-20):
+- `ThreatIncConfig.siegeStockMonths()` :1371 - A SIEGE IS PAID FROM THE STOCK (2026-10-21):
+- `ThreatIncConfig.coalitionHullCap()` :1373 - Hull cap once a faction in joint relief (2026-10-20, ThreatCoalition.capHulls);
+- `ThreatIncConfig.reliefCoalitionNoBase()` :1375 - A:
+- `ThreatIncConfig.allyAidJointRelief()` :1377 - B:
+- `ThreatIncConfig.alarmEnabled()` :1382 - Master switch for grudge, alarm and retaliation.
+- `ThreatIncConfig.alarmPerStratum()` :1384 - Grudge points a faction earns per stratum its front takes.
+- `ThreatIncConfig.alarmPerEradication()` :1386 - Grudge points per hive eradicated.
+- `ThreatIncConfig.alarmPerRaid()` :1388 - Grudge points per successful raid or tactical pass on a hive world.
+- `ThreatIncConfig.alarmDecayPer30()` :1390 - Fraction of every grudge that fades per 30 days.
+- `ThreatIncConfig.alarmTargetMult()` :1392 - Strike-target weight bonus per point of a faction's grudge (0.2 = grudge 10 is x3).
+- `ThreatIncConfig.retaliationEnabled()` :1394 - Whether a ground victory draws an immediate strike at the winner.
+- `ThreatIncConfig.coalitionEnabled()` :1399 - Whether a mobilised faction's siege calls other mobilised factions to intercept at the door.
+- `ThreatIncConfig.coalitionCallDays()` :1401 - Days a coalition call stays open.
+- `ThreatIncConfig.coalitionSupportChance()` :1403 - Chance per tick that an eligible ally answers a call with an Intercept task force.
+- `ThreatIncConfig.outpostsEnabled()` :1408 - Whether outposts can be built on purged worlds.
+- `ThreatIncConfig.outpostTier()` :1410 - Station tier:
+- `ThreatIncConfig.outpostCredits()` :1412 - Credits the player pays for an outpost.
+- `ThreatIncConfig.outpostSupplies()` :1414 - Supplies an NPC faction's base pays for an outpost.
+- `ThreatIncConfig.outpostFuel()` :1416 - Fuel an NPC faction's base pays for an outpost.
+- `ThreatIncConfig.frontlinesEnabled()` :1420
+- `ThreatIncConfig.frontlinePlanDays()` :1421
+- `ThreatIncConfig.frontlineLinkLY()` :1422
+- `ThreatIncConfig.frontlineReachLY()` :1423
+- `ThreatIncConfig.frontlineKeepLY()` :1424
+- `ThreatIncConfig.frontlineGrowDays()` :1425
+- `ThreatIncConfig.frontlineStarveDays()` :1426
+- `ThreatIncConfig.frontlineAbandonDays()` :1427
+- `ThreatIncConfig.frontlineRearGraceDays()` :1428
+- `ThreatIncConfig.pathTithes()` :1429
+- `ThreatIncConfig.pathTitheSuppliesPerSize()` :1430
+- `ThreatIncConfig.pathTitheFuelPerSize()` :1431
+- `ThreatIncConfig.pathTitheMarinesPerSize()` :1432
+- `ThreatIncConfig.pathTitheSleeperFraction()` :1433
+- `ThreatIncConfig.pathMilitiaMult()` :1434
+- `ThreatIncConfig.pathZealotMarines()` :1435
+- `ThreatIncConfig.frontlineRelayAccess()` :1436
+- `ThreatIncConfig.frontlineStrikeWeight()` :1437
+- `ThreatIncConfig.frontlineReliefEnabled()` :1438
+- `ThreatIncConfig.strikeDetection()` :1439
+- `ThreatIncConfig.strikeDetectLY()` :1440
+- `ThreatIncConfig.permaHostile()` :1445 - Pin the Threat faction to vengeful with every other faction (perma-hostile to all).
+- `ThreatIncConfig.bombardNoAtrocity()` :1447 - Waive the vanilla saturation-bombardment atrocity reputation penalty when the bombed colony is a Threat colony.
+- `ThreatIncConfig.debugMode()` :1451
+- `ThreatIncConfig.debugLogging()` :1452
+- `ThreatIncConfig.debugForceStart()` :1453
+- `ThreatIncConfig.debugFastClock()` :1454
+- `ThreatIncConfig.debugGrantSensorMods()` :1455
+- `ThreatIncConfig.debugPlayerIgnored()` :1456
+- `ThreatIncConfig.debugSimDump()` :1457
+- `ThreatIncConfig.debugReset()` :1458
+- `ThreatIncConfig.debugInstantWar()` :1461
+- `ThreatIncConfig.debugInstantWarSystemsMin()` :1462
+- `ThreatIncConfig.debugInstantWarSystemsMax()` :1463
+- `ThreatIncConfig.debugInstantWarCoreMin()` :1464
+- `ThreatIncConfig.debugInstantWarCoreMax()` :1465
+- `ThreatIncConfig.debugInstantWarLinkLY()` :1466
+- `ThreatIncConfig.debugInstantWarCoreLY()` :1467
+- `ThreatIncConfig.debugInstantWarHomeSize()` :1468
+- `ThreatIncConfig.debugHiveFloorSize()` :1469
+- `ThreatIncConfig.debugReclaimedSwarm()` :1470
+- `ThreatIncConfig.debugReclaimedSwarmFP()` :1471
+- `ThreatIncConfig.debugReclaimedSeedFP()` :1472
+- `ThreatIncConfig.debugInstantWarColonySize()` :1473
+- `ThreatIncConfig.log(String msg)` :1475
+- `ThreatIncConfig.logQuiet(String key, String msg)` :1489 - A line a poll repeats:
+- `ThreatIncConfig.logOnChange(String key, String state, String msg)` :1507 - A line a poll repeats, logged only when state changes - a verdict, not the figures behind it - and no more than once in ten days:
+- `ThreatIncConfig.forgetQuiet()` :1517 - Called on load:
 
 ## ThreatIncData (526 lines)
 - `ThreatIncData.list(String key)` :74
@@ -4080,7 +4113,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatObjectives.what(String industry)` :231
 - `ThreatObjectives.n(float v)` :235
 
-## ThreatOccupation (1741 lines)
+## ThreatOccupation (1762 lines)
 - `ThreatOccupation.aliasPlugins(com.thoughtworks.xstream.XStream x)` :98 - XStream:
 - `ThreatOccupation.ensurePlugins(MarketAPI market, List<String> claims)` :114 - The alias's fallback:
 - `ThreatOccupation.registerPlugins()` :144 - At application load:
@@ -4116,107 +4149,108 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatOccupation.nextRelease(GroundFront front, MarketAPI market)` :517 - THE DEFENDERS' PICK - the claim the world takes back when its defenders retake a district (the user, 2026-10-31 afternoon:
 - `ThreatOccupation.anyToClaim(MarketAPI market, GroundFront front)` :544 - Whether a claimable industry stands unclaimed on the world, rebuilding or not - what keeps the swarm on it (#liftOff):
 - `ThreatOccupation.tick(GroundFront front, MarketAPI market, float elapsedDays)` :559 - One tick of the front (ThreatGroundFronts's tick, after the attrition):
-- `ThreatOccupation.claimOne(GroundFront front, MarketAPI market, boolean onTake)` :645 - One claim:
-- `ThreatOccupation.claim(GroundFront front, MarketAPI market, Industry ind)` :664 - The swarm claims the industry:
-- `ThreatOccupation.trim(GroundFront front, MarketAPI market)` :689 - Never more claims than districts held (ThreatGroundFronts#loseStratum and the tick;
-- `ThreatOccupation.onDistrictTaken(GroundFront front, MarketAPI market)` :704 - A district taken claims one industry on the spot (ThreatGroundFronts#takeStratum;
-- `ThreatOccupation.release(GroundFront front, MarketAPI market)` :716 - A district retaken releases one claim, when the districts left hold fewer than the claims (the user, 2026-12-05;
-- `ThreatOccupation.nextReclaim(GroundFront front, MarketAPI market)` :733 - What the world's next district retaken reclaims (#release):
-- `ThreatOccupation.occupy(GroundFront front, MarketAPI market)` :741 - The last district is the swarm's:
-- `ThreatOccupation.releaseAll(GroundFront front, MarketAPI market)` :764 - The landing is gone while the world stands - bombarded out, ground down, spent, withdrawn:
-- `ThreatOccupation.releaseClaim(GroundFront front, MarketAPI market, String id)` :770 - The claim is released:
-- `ThreatOccupation.announceClaim(GroundFront front, MarketAPI market, Industry ind, float eaten)` :792
+- `ThreatOccupation.wake(GroundFront front, MarketAPI market)` :652 - A landing up from the ground (ThreatGroundFronts.tickGround) claims an industry for each district it still holds, as a district taken does:
+- `ThreatOccupation.claimOne(GroundFront front, MarketAPI market, boolean onTake)` :665 - One claim:
+- `ThreatOccupation.claim(GroundFront front, MarketAPI market, Industry ind)` :684 - The swarm claims the industry:
+- `ThreatOccupation.trim(GroundFront front, MarketAPI market)` :709 - Never more claims than districts held (ThreatGroundFronts#loseStratum and the tick;
+- `ThreatOccupation.onDistrictTaken(GroundFront front, MarketAPI market)` :724 - A district taken claims one industry on the spot (ThreatGroundFronts#takeStratum;
+- `ThreatOccupation.release(GroundFront front, MarketAPI market)` :736 - A district retaken releases one claim, when the districts left hold fewer than the claims (the user, 2026-12-05;
+- `ThreatOccupation.nextReclaim(GroundFront front, MarketAPI market)` :753 - What the world's next district retaken reclaims (#release):
+- `ThreatOccupation.occupy(GroundFront front, MarketAPI market)` :761 - The last district is the swarm's:
+- `ThreatOccupation.releaseAll(GroundFront front, MarketAPI market)` :785 - The landing is gone while the world stands - bombarded out, ground down, spent, withdrawn:
+- `ThreatOccupation.releaseClaim(GroundFront front, MarketAPI market, String id)` :791 - The claim is released:
+- `ThreatOccupation.announceClaim(GroundFront front, MarketAPI market, Industry ind, float eaten)` :813
 ### CONSUMPTION (the user, 2026-10-28, docs/occupation.md 7): "the threat actually full
-- `ThreatOccupation.consumed(MarketAPI market, boolean create)` :812 - The industries the swarm has consumed on the world and the owner has not rebuilt;
-- `ThreatOccupation.chainMate(MarketAPI market, String id, boolean up)` :826 - The structure of the id's upgrade chain that stands on the world - above it (up:
-- `ThreatOccupation.keepItems(MarketAPI market, Industry ind)` :854 - The owner keeps what the eaten industry had installed (the user, 2026-12-07:
-- `ThreatOccupation.reinstallItems()` :878 - Every world's kept items go back on as the same structure (same id) stands again, built and not in the swarm's hands (ThreatGroundFronts.poll) - a Heavy Industry raised where Orbital Works was eaten w
-- `ThreatOccupation.installsIn(SpecialItemData item, Industry ind)` :922 - Whether the special item installs in the industry:
-- `ThreatOccupation.consumeTime(Industry ind)` :940 - Days the swarm takes to consume the industry:
-- `ThreatOccupation.eatSpeed(GroundFront front, MarketAPI market)` :952 - EATING SPEED (the user, 2026-12-09:
-- `ThreatOccupation.eatSpeedOf(Industry ind)` :959 - #eatSpeed for the industry's world, never under a figure that leaves a days-left readable.
-- `ThreatOccupation.active(GroundFront front, MarketAPI market)` :972 - The claims being consumed now:
-- `ThreatOccupation.consuming(Industry ind)` :996 - Whether the swarm is consuming the industry now:
-- `ThreatOccupation.consumeProgress(Industry ind)` :1012 - How far consumed the industry is, 0-1.
-- `ThreatOccupation.consumeDaysLeft(Industry ind)` :1021 - Days until the industry is consumed.
-- `ThreatOccupation.consumeText(Industry ind)` :1025 - The card's bar text while consumed, on vanilla's "Building:
-- `ThreatOccupation.consumeDaysText(Industry ind)` :1030 - The card's days text while consumed.
+- `ThreatOccupation.consumed(MarketAPI market, boolean create)` :833 - The industries the swarm has consumed on the world and the owner has not rebuilt;
+- `ThreatOccupation.chainMate(MarketAPI market, String id, boolean up)` :847 - The structure of the id's upgrade chain that stands on the world - above it (up:
+- `ThreatOccupation.keepItems(MarketAPI market, Industry ind)` :875 - The owner keeps what the eaten industry had installed (the user, 2026-12-07:
+- `ThreatOccupation.reinstallItems()` :899 - Every world's kept items go back on as the same structure (same id) stands again, built and not in the swarm's hands (ThreatGroundFronts.poll) - a Heavy Industry raised where Orbital Works was eaten w
+- `ThreatOccupation.installsIn(SpecialItemData item, Industry ind)` :943 - Whether the special item installs in the industry:
+- `ThreatOccupation.consumeTime(Industry ind)` :961 - Days the swarm takes to consume the industry:
+- `ThreatOccupation.eatSpeed(GroundFront front, MarketAPI market)` :973 - EATING SPEED (the user, 2026-12-09:
+- `ThreatOccupation.eatSpeedOf(Industry ind)` :980 - #eatSpeed for the industry's world, never under a figure that leaves a days-left readable.
+- `ThreatOccupation.active(GroundFront front, MarketAPI market)` :993 - The claims being consumed now:
+- `ThreatOccupation.consuming(Industry ind)` :1017 - Whether the swarm is consuming the industry now:
+- `ThreatOccupation.consumeProgress(Industry ind)` :1033 - How far consumed the industry is, 0-1.
+- `ThreatOccupation.consumeDaysLeft(Industry ind)` :1042 - Days until the industry is consumed.
+- `ThreatOccupation.consumeText(Industry ind)` :1046 - The card's bar text while consumed, on vanilla's "Building:
+- `ThreatOccupation.consumeDaysText(Industry ind)` :1051 - The card's days text while consumed.
 ### THE EFFECT SCALES WITH WHAT STANDS (the user, 2026-10-28 evening: "it doesn't make sense for a
-- `ThreatOccupation.rebuildingIds(MarketAPI market, boolean create)` :1050
-- `ThreatOccupation.rebuilding(Industry ind)` :1061 - Whether the industry is rebuilding what the swarm ate of it:
-- `ThreatOccupation.standing(Industry ind)` :1079 - What stands of the structure, 0-1:
-- `ThreatOccupation.rebuildDaysLeft(Industry ind)` :1090 - Days until the rebuild is done.
-- `ThreatOccupation.rebuildText(Industry ind)` :1096 - The card's bar text while rebuilding, on vanilla's "Building:
+- `ThreatOccupation.rebuildingIds(MarketAPI market, boolean create)` :1071
+- `ThreatOccupation.rebuilding(Industry ind)` :1082 - Whether the industry is rebuilding what the swarm ate of it:
+- `ThreatOccupation.standing(Industry ind)` :1100 - What stands of the structure, 0-1:
+- `ThreatOccupation.rebuildDaysLeft(Industry ind)` :1111 - Days until the rebuild is done.
+- `ThreatOccupation.rebuildText(Industry ind)` :1117 - The card's bar text while rebuilding, on vanilla's "Building:
 ### NO "CANCEL UPGRADE" ON A HELD CARD (the user, 2026-10-29: "the upgrading bug is unfortunately a
-- `ThreatOccupation.held(Industry ind)` :1113 - Whether the structure is in the swarm's hands on its card:
-- `ThreatOccupation.heldSpec(Industry ind, IndustrySpecAPI real)` :1118 - The plugins' spec:
-- `ThreatOccupation.getUpgrade()` :1129
-- `ThreatOccupation.getId()` :1130
-- `ThreatOccupation.setId(String id)` :1131
-- `ThreatOccupation.getNewPluginInstance(MarketAPI market)` :1132
-- `ThreatOccupation.getPluginClass()` :1133
-- `ThreatOccupation.setPluginClass(String c)` :1134
-- `ThreatOccupation.getTags()` :1135
-- `ThreatOccupation.addTag(String tag)` :1136
-- `ThreatOccupation.hasTag(String tag)` :1137
-- `ThreatOccupation.getName()` :1138
-- `ThreatOccupation.getDesc()` :1139
-- `ThreatOccupation.setDesc(String desc)` :1140
-- `ThreatOccupation.getCost()` :1141
-- `ThreatOccupation.setCost(float cost)` :1142
-- `ThreatOccupation.getBuildTime()` :1143
-- `ThreatOccupation.setBuildTime(float t)` :1144
-- `ThreatOccupation.getUpkeep()` :1145
-- `ThreatOccupation.setUpkeep(float u)` :1146
-- `ThreatOccupation.getIncome()` :1147
-- `ThreatOccupation.setIncome(float i)` :1148
-- `ThreatOccupation.getImageName()` :1149
-- `ThreatOccupation.setImageName(String n)` :1150
-- `ThreatOccupation.setName(String n)` :1151
-- `ThreatOccupation.setUpgrade(String u)` :1152
-- `ThreatOccupation.getDowngrade()` :1153
-- `ThreatOccupation.setDowngrade(String d)` :1154
-- `ThreatOccupation.getOrder()` :1155
-- `ThreatOccupation.setOrder(int o)` :1156
-- `ThreatOccupation.getDowngradePluginInstance(MarketAPI market)` :1157
-- `ThreatOccupation.getUpgradePluginInstance(MarketAPI market)` :1158
-- `ThreatOccupation.getData()` :1159
-- `ThreatOccupation.setData(String d)` :1160
-- `ThreatOccupation.getDisruptDanger()` :1161
-- `ThreatOccupation.setDisruptDanger(MarketCMD.RaidDangerLevel d)` :1162
-- `ThreatOccupation.getSourceMod()` :1163
-- `ThreatOccupation.scaleEffect(Industry ind, String statId, String modId)` :1175 - After vanilla's apply:
-- `ThreatOccupation.consume(GroundFront front, MarketAPI market, float elapsedDays)` :1194 - One tick of the consumption:
-- `ThreatOccupation.consumeIndustry(GroundFront front, MarketAPI market, Industry ind)` :1217 - The industry is eaten:
-- `ThreatOccupation.liftOff(GroundFront front, MarketAPI market)` :1243 - THE LIFT-OFF (the user, 2026-10-28:
-- `ThreatOccupation.holdDeciv(MarketAPI market)` :1299 - Vanilla's zero-stability decivilisation is held off while the swarm stands on the world (DecivTracker:
-- `ThreatOccupation.share(MarketAPI market, GroundFront front)` :1311 - The share of the world's producers the swarm has claimed, 0-1:
-- `ThreatOccupation.growthPerDay(GroundFront front)` :1328 - Strata a day the occupation grows:
-- `ThreatOccupation.streamPerDay(GroundFront front, MarketAPI market)` :1345 - Strata a day THE STREAM pays the pool now (#consume):
-- `ThreatOccupation.eating(GroundFront front, MarketAPI market)` :1354 - How many industries the swarm is eating now (#active, those still on the market).
-- `ThreatOccupation.ratePerDay(MarketAPI market)` :1363 - The hive rate a day the pool would grow fed in full:
-- `ThreatOccupation.lump(MarketAPI market, Industry ind)` :1373 - What an industry pays the pool over its whole consumption, paid as it is eaten (#consume;
-- `ThreatOccupation.pay(GroundFront front, MarketAPI market, float troops)` :1379 - Troops into the occupation's pool, to the cap.
-- `ThreatOccupation.refundCost(Industry self, float own)` :1400 - The build cost vanilla's shut-down refund reads off a part-eaten industry (the Occupied plugins' getBuildCost;
-- `ThreatOccupation.showRefundFraction(float base, float shown)` :1435 - The option menu's percent:
-- `ThreatOccupation.restoreRefundFraction()` :1445 - Puts vanilla's refund fraction back after #showRefundFraction.
-- `ThreatOccupation.register()` :1453 - Restores vanilla's refund fraction the frame after the option menu printed a part-eaten industry's (transient, runs paused:
-- `ThreatOccupation.advance(float amount)` :1457
-- `ThreatOccupation.isDone()` :1458
-- `ThreatOccupation.runWhilePaused()` :1459
-- `ThreatOccupation.shutdownFrame()` :1467 - Where the caller stands in vanilla's shut-down refund:
-- `ThreatOccupation.cap(MarketAPI market)` :1479 - The most the occupation holds, all told:
-- `ThreatOccupation.held(GroundFront front, MarketAPI market)` :1484 - What the occupation holds:
-- `ThreatOccupation.buddedFP(MarketAPI market)` :1493 - Fleet points of the swarms the pool budded that stand over the world.
-- `ThreatOccupation.standingFP(MarketAPI market)` :1504 - Fleet points of the swarm's Defend fleets over the world (the Infestation Swarms).
-- `ThreatOccupation.flowPerDay(GroundFront front, MarketAPI market)` :1515 - Strata a day the occupation moves, either way:
-- `ThreatOccupation.groundWant(GroundFront front, MarketAPI market)` :1525 - The troops the ground keeps standing:
-- `ThreatOccupation.shift(GroundFront front, MarketAPI market, float elapsedDays)` :1546 - The swarm shifts its strata between the ground and the orbit over time (the user, 2026-10-27:
-- `ThreatOccupation.absorb(GroundFront front, MarketAPI market, float fp)` :1629 - The smallest swarm over the world gives up to fp of its hulls to the pool, smallest first, the whole fleet when it is down to the bite or one ship (the shape of ThreatBudding.absorbHulls);
-- `ThreatOccupation.standDown(GroundFront front, MarketAPI market)` :1677 - A quiet orbit with a full pool (the user, 2026-10-27 23:00):
-- `ThreatOccupation.bud(GroundFront front, MarketAPI market, float against)` :1708 - The strata risen become a swarm over the world, whole:
+- `ThreatOccupation.held(Industry ind)` :1134 - Whether the structure is in the swarm's hands on its card:
+- `ThreatOccupation.heldSpec(Industry ind, IndustrySpecAPI real)` :1139 - The plugins' spec:
+- `ThreatOccupation.getUpgrade()` :1150
+- `ThreatOccupation.getId()` :1151
+- `ThreatOccupation.setId(String id)` :1152
+- `ThreatOccupation.getNewPluginInstance(MarketAPI market)` :1153
+- `ThreatOccupation.getPluginClass()` :1154
+- `ThreatOccupation.setPluginClass(String c)` :1155
+- `ThreatOccupation.getTags()` :1156
+- `ThreatOccupation.addTag(String tag)` :1157
+- `ThreatOccupation.hasTag(String tag)` :1158
+- `ThreatOccupation.getName()` :1159
+- `ThreatOccupation.getDesc()` :1160
+- `ThreatOccupation.setDesc(String desc)` :1161
+- `ThreatOccupation.getCost()` :1162
+- `ThreatOccupation.setCost(float cost)` :1163
+- `ThreatOccupation.getBuildTime()` :1164
+- `ThreatOccupation.setBuildTime(float t)` :1165
+- `ThreatOccupation.getUpkeep()` :1166
+- `ThreatOccupation.setUpkeep(float u)` :1167
+- `ThreatOccupation.getIncome()` :1168
+- `ThreatOccupation.setIncome(float i)` :1169
+- `ThreatOccupation.getImageName()` :1170
+- `ThreatOccupation.setImageName(String n)` :1171
+- `ThreatOccupation.setName(String n)` :1172
+- `ThreatOccupation.setUpgrade(String u)` :1173
+- `ThreatOccupation.getDowngrade()` :1174
+- `ThreatOccupation.setDowngrade(String d)` :1175
+- `ThreatOccupation.getOrder()` :1176
+- `ThreatOccupation.setOrder(int o)` :1177
+- `ThreatOccupation.getDowngradePluginInstance(MarketAPI market)` :1178
+- `ThreatOccupation.getUpgradePluginInstance(MarketAPI market)` :1179
+- `ThreatOccupation.getData()` :1180
+- `ThreatOccupation.setData(String d)` :1181
+- `ThreatOccupation.getDisruptDanger()` :1182
+- `ThreatOccupation.setDisruptDanger(MarketCMD.RaidDangerLevel d)` :1183
+- `ThreatOccupation.getSourceMod()` :1184
+- `ThreatOccupation.scaleEffect(Industry ind, String statId, String modId)` :1196 - After vanilla's apply:
+- `ThreatOccupation.consume(GroundFront front, MarketAPI market, float elapsedDays)` :1215 - One tick of the consumption:
+- `ThreatOccupation.consumeIndustry(GroundFront front, MarketAPI market, Industry ind)` :1238 - The industry is eaten:
+- `ThreatOccupation.liftOff(GroundFront front, MarketAPI market)` :1264 - THE LIFT-OFF (the user, 2026-10-28:
+- `ThreatOccupation.holdDeciv(MarketAPI market)` :1320 - Vanilla's zero-stability decivilisation is held off while the swarm stands on the world (DecivTracker:
+- `ThreatOccupation.share(MarketAPI market, GroundFront front)` :1332 - The share of the world's producers the swarm has claimed, 0-1:
+- `ThreatOccupation.growthPerDay(GroundFront front)` :1349 - Strata a day the occupation grows:
+- `ThreatOccupation.streamPerDay(GroundFront front, MarketAPI market)` :1366 - Strata a day THE STREAM pays the pool now (#consume):
+- `ThreatOccupation.eating(GroundFront front, MarketAPI market)` :1375 - How many industries the swarm is eating now (#active, those still on the market).
+- `ThreatOccupation.ratePerDay(MarketAPI market)` :1384 - The hive rate a day the pool would grow fed in full:
+- `ThreatOccupation.lump(MarketAPI market, Industry ind)` :1394 - What an industry pays the pool over its whole consumption, paid as it is eaten (#consume;
+- `ThreatOccupation.pay(GroundFront front, MarketAPI market, float troops)` :1400 - Troops into the occupation's pool, to the cap.
+- `ThreatOccupation.refundCost(Industry self, float own)` :1421 - The build cost vanilla's shut-down refund reads off a part-eaten industry (the Occupied plugins' getBuildCost;
+- `ThreatOccupation.showRefundFraction(float base, float shown)` :1456 - The option menu's percent:
+- `ThreatOccupation.restoreRefundFraction()` :1466 - Puts vanilla's refund fraction back after #showRefundFraction.
+- `ThreatOccupation.register()` :1474 - Restores vanilla's refund fraction the frame after the option menu printed a part-eaten industry's (transient, runs paused:
+- `ThreatOccupation.advance(float amount)` :1478
+- `ThreatOccupation.isDone()` :1479
+- `ThreatOccupation.runWhilePaused()` :1480
+- `ThreatOccupation.shutdownFrame()` :1488 - Where the caller stands in vanilla's shut-down refund:
+- `ThreatOccupation.cap(MarketAPI market)` :1500 - The most the occupation holds, all told:
+- `ThreatOccupation.held(GroundFront front, MarketAPI market)` :1505 - What the occupation holds:
+- `ThreatOccupation.buddedFP(MarketAPI market)` :1514 - Fleet points of the swarms the pool budded that stand over the world.
+- `ThreatOccupation.standingFP(MarketAPI market)` :1525 - Fleet points of the swarm's Defend fleets over the world (the Infestation Swarms).
+- `ThreatOccupation.flowPerDay(GroundFront front, MarketAPI market)` :1536 - Strata a day the occupation moves, either way:
+- `ThreatOccupation.groundWant(GroundFront front, MarketAPI market)` :1546 - The troops the ground keeps standing:
+- `ThreatOccupation.shift(GroundFront front, MarketAPI market, float elapsedDays)` :1567 - The swarm shifts its strata between the ground and the orbit over time (the user, 2026-10-27:
+- `ThreatOccupation.absorb(GroundFront front, MarketAPI market, float fp)` :1650 - The smallest swarm over the world gives up to fp of its hulls to the pool, smallest first, the whole fleet when it is down to the bite or one ship (the shape of ThreatBudding.absorbHulls);
+- `ThreatOccupation.standDown(GroundFront front, MarketAPI market)` :1698 - A quiet orbit with a full pool (the user, 2026-10-27 23:00):
+- `ThreatOccupation.bud(GroundFront front, MarketAPI market, float against)` :1729 - The strata risen become a swarm over the world, whole:
 
-## ThreatOffensive (1270 lines)
+## ThreatOffensive (1281 lines)
 - `ThreatOffensive.startDay()` :126 - The campaign's start (the last launch), or NaN for none - never -1:
 - `ThreatOffensive.setStartDay(float day)` :131
 - `ThreatOffensive.cheapestProngCost()` :142 - The fund's bill of the cheapest prong the last pass priced whose passage the fuel in stock pays and whose supplies away the free stock and the spare keep (2026-10-11, hw151c), costing at least a month
@@ -4226,41 +4260,42 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatOffensive.pass(IncursionManager im)` :169 - The monthly pass:
 - `ThreatOffensive.compare(Prong a, Prong b)` :365
 - `ThreatOffensive.compare(Prong a, Prong b)` :466
-- `ThreatOffensive.compare(Prong a, Prong b)` :588
-- `ThreatOffensive.price(IncursionManager im, Prong p, Map<String, float[]> memo, Integer nAtFaction, Spares spares)` :686 - Prices the prong for the answer it expects:
-- `ThreatOffensive.reprice(IncursionManager im, List<Prong> campaign, Map<String, float[]> memo, float mult)` :716 - Re-prices the campaign's prongs at mult x the size their expected defence asks, the spare shared in sail order as the pass shares it.
-- `ThreatOffensive.compare(Prong a, Prong b)` :724
-- `ThreatOffensive.value(Prong p, boolean losing, float pressure, float margin)` :750 - What the prong is worth to the campaign:
-- `ThreatOffensive.spoiler(Prong p)` :758 - A forward base, or a base staging against a hive:
-- `ThreatOffensive.price(Prong p)` :766 - The prong's price:
+- `ThreatOffensive.compare(Prong a, Prong b)` :589
+- `ThreatOffensive.price(IncursionManager im, Prong p, Map<String, float[]> memo, Integer nAtFaction, Spares spares)` :687 - Prices the prong for the answer it expects:
+- `ThreatOffensive.reprice(IncursionManager im, List<Prong> campaign, Map<String, float[]> memo, float mult)` :717 - Re-prices the campaign's prongs at mult x the size their expected defence asks, the spare shared in sail order as the pass shares it.
+- `ThreatOffensive.compare(Prong a, Prong b)` :725
+- `ThreatOffensive.value(Prong p, boolean losing, float pressure, float margin)` :751 - What the prong is worth to the campaign:
+- `ThreatOffensive.spoiler(Prong p)` :759 - A forward base, or a base staging against a hive:
+- `ThreatOffensive.price(Prong p)` :767 - The prong's price:
 ### DEFEAT IN DETAIL - the faction the campaigns mass on (the user, 2026-10-07)
-- `ThreatOffensive.focus()` :777 - The faction the campaigns mass on (offensiveFocus), or null for none yet.
-- `ThreatOffensive.chooseFocus(IncursionManager im, Collection<Prong> all, Map<String, float[]> memo, float budget, float fuelBudget, float suppliesStock, float suppliesFlow, float margin, boolean losing, float pressure)` :791 - The faction this pass's campaign masses on:
-- `ThreatOffensive.compare(Prong a, Prong b)` :821
+- `ThreatOffensive.focus()` :778 - The faction the campaigns mass on (offensiveFocus), or null for none yet.
+- `ThreatOffensive.chooseFocus(IncursionManager im, Collection<Prong> all, Map<String, float[]> memo, float budget, float fuelBudget, float suppliesStock, float suppliesFlow, float margin, boolean losing, float pressure)` :792 - The faction this pass's campaign masses on:
+- `ThreatOffensive.compare(Prong a, Prong b)` :822
 ### the garrison swarms a prong will take, set aside until it sails
-- `ThreatOffensive.heldSuppliesPerMonth()` :895 - Supplies a month the held prongs will burn once they sail (the schedule's 9th field) - for the Reach log.
-- `ThreatOffensive.heldSupplies()` :900 - Supplies the held prongs' trips hold out of the stock until their days (the schedule's 10th field).
-- `ThreatOffensive.heldField(int index)` :904
-- `ThreatOffensive.earmark(IncursionManager.StagedPlan plan)` :922 - "systemId:fleets;..." - the garrison fleets the plan takes from each hive system.
-- `ThreatOffensive.addEarmark(Map<String, Integer> to, IncursionManager.StagedPlan plan, int sign)` :951 - Adds (sign 1) or takes back (-1) the plan's garrison fleets in a hive system id -> fleets map.
-- `ThreatOffensive.earmarked(String systemId)` :968 - Garrison fleets of a hive system's spare that the held prongs will take on their day (and, during a launch, the prongs yet to sail):
-- `ThreatOffensive.arrival(float ly)` :989 - Days from launch to the target:
+- `ThreatOffensive.heldSuppliesPerMonth()` :896 - Supplies a month the held prongs will burn once they sail (the schedule's 9th field) - for the Reach log.
+- `ThreatOffensive.heldSupplies()` :901 - Supplies the held prongs' trips hold out of the stock until their days (the schedule's 10th field).
+- `ThreatOffensive.heldField(int index)` :905
+- `ThreatOffensive.earmark(IncursionManager.StagedPlan plan)` :923 - "systemId:fleets;..." - the garrison fleets the plan takes from each hive system.
+- `ThreatOffensive.addEarmark(Map<String, Integer> to, IncursionManager.StagedPlan plan, int sign)` :952 - Adds (sign 1) or takes back (-1) the plan's garrison fleets in a hive system id -> fleets map.
+- `ThreatOffensive.earmarked(String systemId)` :969 - Garrison fleets of a hive system's spare that the held prongs will take on their day (and, during a launch, the prongs yet to sail):
+- `ThreatOffensive.arrival(float ly)` :990 - Days from launch to the target:
 ### the prongs held back to arrive with the farthest
 ### the last pass's verdict, for the debug board (ThreatDebugBoard)
-- `ThreatOffensive.note(String text)` :1004 - Logs the pass's verdict and keeps it ("day|text") for the debug board.
-- `ThreatOffensive.noteQuiet(String key, String text)` :1010 - As note, through logQuiet (one line a key until it changes).
-- `ThreatOffensive.lastPassNote()` :1016 - The last pass's verdict as {day, text}, or null before any.
+- `ThreatOffensive.note(String text)` :1005 - Logs the pass's verdict and keeps it ("day|text") for the debug board.
+- `ThreatOffensive.noteQuiet(String key, String text)` :1011 - As note, through logQuiet (one line a key until it changes).
+- `ThreatOffensive.lastPassNote()` :1017 - The last pass's verdict as {day, text}, or null before any.
 ### what the campaign is saving for - the shift stages the front ahead of it (ThreatBudding.shift)
-- `ThreatOffensive.setSaving(List<Prong> campaign)` :1031 - Records the campaign's stagings and their bills ("stagingId|costFP", one a staging) while it is saved for or budding.
-- `ThreatOffensive.clearSaving()` :1043
+- `ThreatOffensive.setSaving(List<Prong> campaign)` :1032 - Records the campaign's stagings and their bills ("stagingId|costFP", one a staging) while it is saved for or budding.
+- `ThreatOffensive.clearSaving()` :1045
+- `ThreatOffensive.savingFuel()` :1053 - Fuel the campaign being saved for needs for its trips;
 ### the prongs held back to arrive with the farthest
-- `ThreatOffensive.schedule()` :1072 - "targetId|stagingId|sourceSystemId|launchDay|cost|fuel|expected|earmark|suppliesPerMonth|tripSupplies|pricedFP" per prong waiting its day (earmark:
-- `ThreatOffensive.scheduled(MarketAPI market)` :1081 - Whether a prong at the world waits its day (no second strike is planned at it).
-- `ThreatOffensive.payDefence(float keep)` :1097 - DEFENCE FIRST (the user, 2026-10-10, C1, after hw141b):
-- `ThreatOffensive.compare(MarketAPI a, MarketAPI b)` :1110
-- `ThreatOffensive.poll()` :1132 - Daily (IncursionManager.advance):
-- `ThreatOffensive.nearest(MarketAPI target, Map<String, StarSystemAPI> sources)` :1247 - The hive system nearest the target that can stage a strike, or null.
-- `ThreatOffensive.names(List<Prong> prongs, int max)` :1261
+- `ThreatOffensive.schedule()` :1083 - "targetId|stagingId|sourceSystemId|launchDay|cost|fuel|expected|earmark|suppliesPerMonth|tripSupplies|pricedFP" per prong waiting its day (earmark:
+- `ThreatOffensive.scheduled(MarketAPI market)` :1092 - Whether a prong at the world waits its day (no second strike is planned at it).
+- `ThreatOffensive.payDefence(float keep)` :1108 - DEFENCE FIRST (the user, 2026-10-10, C1, after hw141b):
+- `ThreatOffensive.compare(MarketAPI a, MarketAPI b)` :1121
+- `ThreatOffensive.poll()` :1143 - Daily (IncursionManager.advance):
+- `ThreatOffensive.nearest(MarketAPI target, Map<String, StarSystemAPI> sources)` :1258 - The hive system nearest the target that can stage a strike, or null.
+- `ThreatOffensive.names(List<Prong> prongs, int max)` :1272
 
 ## ThreatOnward (319 lines)
 - `ThreatOnward.legs()` :46
@@ -4553,7 +4588,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatProximity.Listener()` :204 - A battle with a strike's fleet counts as well:
 - `ThreatProximity.reportBattleOccurred(CampaignFleetAPI primaryWinner, BattleAPI battle)` :209
 
-## ThreatPurgeFGI (5466 lines)
+## ThreatPurgeFGI (5476 lines)
 - `ThreatPurgeFGI.ThreatPurgeFGI(GenericRaidParams params, boolean playerCommissioned)` :116
 ### THE GRAND FLEET (ThreatGrandFleets, the user 2026-10-26)
 - `ThreatPurgeFGI.setGrandFleet(int leg)` :134 - The entity the next constructed expedition sails FROM in place of its source - a grand fleet's hop, the system it just fought in.
@@ -4701,104 +4736,104 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatPurgeFGI.dryPass(CampaignFleetAPI fleet, MarketAPI world, boolean held)` :2699 - One fleet's bombing pass over the world:
 - `ThreatPurgeFGI.offscreenPasses(List<MarketAPI> live)` :2726 - OFF-SCREEN PASSES (the user, 2026-12-11, a commissioned purge's live fleets aborted at 28 percent with 0 passes and every ton of ordnance unburned:
 - `ThreatPurgeFGI.doCustomRaidAction(CampaignFleetAPI fleet, MarketAPI market, float raidStr)` :2743
-- `ThreatPurgeFGI.abstractAllotment()` :2922 - The expedition's allotment in abstract FP less route damage:
-- `ThreatPurgeFGI.abstractFull()` :2927 - The expedition's allotment in abstract FP as it sailed, before route damage:
-- `ThreatPurgeFGI.abstractFlotilla()` :2938 - The part of the abstract flotilla not yet left over a landing as cover.
-- `ThreatPurgeFGI.siegePass(CampaignFleetAPI fleet, MarketAPI market)` :2953 - A live fleet over a hive:
-- `ThreatPurgeFGI.satBombFirst(MarketAPI market, float fp)` :3007 - THE SAT BOMB (the user, 2026-10-27):
-- `ThreatPurgeFGI.journal(String text)` :3064 - A line for the expedition's log, dated today;
-- `ThreatPurgeFGI.journalSum(String key, float add)` :3081 - A running total for one kind of event (battles in one place against one enemy, fleets home):
-- `ThreatPurgeFGI.journalTotal(String text)` :3096 - Ends #journalSum:
-- `ThreatPurgeFGI.journalBattle(CampaignFleetAPI fleet, com.fs.starfarer.api.campaign.BattleAPI battle, CampaignFleetAPI winner, float lost)` :3103 - A battle one of the expedition's fleets fought:
-- `ThreatPurgeFGI.journalLost(CampaignFleetAPI fleet, Object param)` :3113 - One of the expedition's fleets destroyed:
-- `ThreatPurgeFGI.journalFor(CampaignFleetAPI fleet, String text)` :3123 - A line for the log of the expedition this fleet came with, whatever order it flies under now (ThreatOnward);
-- `ThreatPurgeFGI.fleetHome(CampaignFleetAPI fleet, String homeName, float health)` :3134 - One of the expedition's fleets home and settled (ThreatReturns):
-- `ThreatPurgeFGI.whereText(CampaignFleetAPI fleet)` :3149 - "over Rathon", "in the Harkad star system", "in hyperspace near the Harkad star system".
-- `ThreatPurgeFGI.enemyText(CampaignFleetAPI fleet, com.fs.starfarer.api.campaign.BattleAPI battle, CampaignFleetAPI winner)` :3172 - " against the Threat", " against Hegemony":
-- `ThreatPurgeFGI.ensureLog()` :3199 - Every live fleet of the expedition carries its ExpeditionLog, and no earlier expedition's.
-- `ThreatPurgeFGI.reportBattleOccurred(CampaignFleetAPI fleet, CampaignFleetAPI primaryWinner, com.fs.starfarer.api.campaign.BattleAPI battle)` :3230 - The fleet's points when last counted:
-- `ThreatPurgeFGI.reportFleetDespawnedToListener(CampaignFleetAPI fleet, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason reason, Object param)` :3244
-- `ThreatPurgeFGI.addJournal(com.fs.starfarer.api.ui.TooltipMakerAPI info, List<String> journal, float opad)` :3258 - The log under the expedition's intel:
-- `ThreatPurgeFGI.createSmallDescription(com.fs.starfarer.api.ui.TooltipMakerAPI info, float width, float height)` :3274
-- `ThreatPurgeFGI.groundRaidInstead(SiegeRaidAction action, CampaignFleetAPI fleet, MarketAPI market)` :3300 - BOMB, THEN RAID, THEN SIEGE - THE WHOLE SYSTEM SUPPRESSED BEFORE ANY LANDING (the user, 2026-12-12:
-- `ThreatPurgeFGI.chooseLanding(SiegeRaidAction action, MarketAPI at, float troops, String ourId)` :3372 - The world the marines will land on:
-- `ThreatPurgeFGI.doneWith(SiegeRaidAction action, MarketAPI m)` :3402 - Whether the stage is done with the world:
-- `ThreatPurgeFGI.raidTroops(CampaignFleetAPI fleet, MarketAPI market)` :3420 - The marines the expedition has for this world:
-- `ThreatPurgeFGI.raidTargets(MarketAPI market)` :3433 - THE PORT FIRST, AND NO MORE THAN STARVES THE CORE (the user, 2026-12-13:
-- `ThreatPurgeFGI.made(Industry ind, String commodityId)` :3468 - Units of the commodity the industry supplies now.
-- `ThreatPurgeFGI.starvesAlone(MarketAPI market, java.util.Collection<Industry> down)` :3479 - Whether the Core starves on what the world makes itself - nothing imported, its port down - with the down industries out as well:
-- `ThreatPurgeFGI.suppressedHere(MarketAPI m, String ourId)` :3500 - Whether this expedition has nothing more to do to the world's surface:
-- `ThreatPurgeFGI.suppressWorlds(SiegeRaidAction action, MarketAPI at)` :3507 - The expedition's hive worlds:
-- `ThreatPurgeFGI.unsuppressed(SiegeRaidAction action, MarketAPI at, String ourId)` :3524 - A world of the expedition, other than this one, that is still to be bombed or raided;
-- `ThreatPurgeFGI.canLand(MarketAPI market, float troops, String ourId)` :3541 - Whether the marines land on the world:
-- `ThreatPurgeFGI.reopen(SiegeRaidAction action, MarketAPI world)` :3550 - Opens a world the expedition was done with again, for the landing:
-- `ThreatPurgeFGI.groundRaid(MarketAPI market, float troops)` :3565 - The raid, for disruption only (the user, 2026-12-12:
+- `ThreatPurgeFGI.abstractAllotment()` :2932 - The expedition's allotment in abstract FP less route damage:
+- `ThreatPurgeFGI.abstractFull()` :2937 - The expedition's allotment in abstract FP as it sailed, before route damage:
+- `ThreatPurgeFGI.abstractFlotilla()` :2948 - The part of the abstract flotilla not yet left over a landing as cover.
+- `ThreatPurgeFGI.siegePass(CampaignFleetAPI fleet, MarketAPI market)` :2963 - A live fleet over a hive:
+- `ThreatPurgeFGI.satBombFirst(MarketAPI market, float fp)` :3017 - THE SAT BOMB (the user, 2026-10-27):
+- `ThreatPurgeFGI.journal(String text)` :3074 - A line for the expedition's log, dated today;
+- `ThreatPurgeFGI.journalSum(String key, float add)` :3091 - A running total for one kind of event (battles in one place against one enemy, fleets home):
+- `ThreatPurgeFGI.journalTotal(String text)` :3106 - Ends #journalSum:
+- `ThreatPurgeFGI.journalBattle(CampaignFleetAPI fleet, com.fs.starfarer.api.campaign.BattleAPI battle, CampaignFleetAPI winner, float lost)` :3113 - A battle one of the expedition's fleets fought:
+- `ThreatPurgeFGI.journalLost(CampaignFleetAPI fleet, Object param)` :3123 - One of the expedition's fleets destroyed:
+- `ThreatPurgeFGI.journalFor(CampaignFleetAPI fleet, String text)` :3133 - A line for the log of the expedition this fleet came with, whatever order it flies under now (ThreatOnward);
+- `ThreatPurgeFGI.fleetHome(CampaignFleetAPI fleet, String homeName, float health)` :3144 - One of the expedition's fleets home and settled (ThreatReturns):
+- `ThreatPurgeFGI.whereText(CampaignFleetAPI fleet)` :3159 - "over Rathon", "in the Harkad star system", "in hyperspace near the Harkad star system".
+- `ThreatPurgeFGI.enemyText(CampaignFleetAPI fleet, com.fs.starfarer.api.campaign.BattleAPI battle, CampaignFleetAPI winner)` :3182 - " against the Threat", " against Hegemony":
+- `ThreatPurgeFGI.ensureLog()` :3209 - Every live fleet of the expedition carries its ExpeditionLog, and no earlier expedition's.
+- `ThreatPurgeFGI.reportBattleOccurred(CampaignFleetAPI fleet, CampaignFleetAPI primaryWinner, com.fs.starfarer.api.campaign.BattleAPI battle)` :3240 - The fleet's points when last counted:
+- `ThreatPurgeFGI.reportFleetDespawnedToListener(CampaignFleetAPI fleet, com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason reason, Object param)` :3254
+- `ThreatPurgeFGI.addJournal(com.fs.starfarer.api.ui.TooltipMakerAPI info, List<String> journal, float opad)` :3268 - The log under the expedition's intel:
+- `ThreatPurgeFGI.createSmallDescription(com.fs.starfarer.api.ui.TooltipMakerAPI info, float width, float height)` :3284
+- `ThreatPurgeFGI.groundRaidInstead(SiegeRaidAction action, CampaignFleetAPI fleet, MarketAPI market)` :3310 - BOMB, THEN RAID, THEN SIEGE - THE WHOLE SYSTEM SUPPRESSED BEFORE ANY LANDING (the user, 2026-12-12:
+- `ThreatPurgeFGI.chooseLanding(SiegeRaidAction action, MarketAPI at, float troops, String ourId)` :3382 - The world the marines will land on:
+- `ThreatPurgeFGI.doneWith(SiegeRaidAction action, MarketAPI m)` :3412 - Whether the stage is done with the world:
+- `ThreatPurgeFGI.raidTroops(CampaignFleetAPI fleet, MarketAPI market)` :3430 - The marines the expedition has for this world:
+- `ThreatPurgeFGI.raidTargets(MarketAPI market)` :3443 - THE PORT FIRST, AND NO MORE THAN STARVES THE CORE (the user, 2026-12-13:
+- `ThreatPurgeFGI.made(Industry ind, String commodityId)` :3478 - Units of the commodity the industry supplies now.
+- `ThreatPurgeFGI.starvesAlone(MarketAPI market, java.util.Collection<Industry> down)` :3489 - Whether the Core starves on what the world makes itself - nothing imported, its port down - with the down industries out as well:
+- `ThreatPurgeFGI.suppressedHere(MarketAPI m, String ourId)` :3510 - Whether this expedition has nothing more to do to the world's surface:
+- `ThreatPurgeFGI.suppressWorlds(SiegeRaidAction action, MarketAPI at)` :3517 - The expedition's hive worlds:
+- `ThreatPurgeFGI.unsuppressed(SiegeRaidAction action, MarketAPI at, String ourId)` :3534 - A world of the expedition, other than this one, that is still to be bombed or raided;
+- `ThreatPurgeFGI.canLand(MarketAPI market, float troops, String ourId)` :3551 - Whether the marines land on the world:
+- `ThreatPurgeFGI.reopen(SiegeRaidAction action, MarketAPI world)` :3560 - Opens a world the expedition was done with again, for the landing:
+- `ThreatPurgeFGI.groundRaid(MarketAPI market, float troops)` :3575 - The raid, for disruption only (the user, 2026-12-12:
 ### THE SPLIT (the user, 2026-12-13: "the fleet should split and raid multiple planets simultaneously (spread the
-- `ThreatPurgeFGI.grouped(MarketAPI m)` :3694 - Whether a task group of this expedition holds the world.
-- `ThreatPurgeFGI.groupsFP()` :3699 - Fleet points of the task groups.
-- `ThreatPurgeFGI.marinesOf(List<CampaignFleetAPI> fleets)` :3707 - Marines aboard the live fleets in the list.
-- `ThreatPurgeFGI.moveMarines(List<CampaignFleetAPI> from, List<CampaignFleetAPI> to, float want)` :3716 - Moves marines between two sets of fleets:
-- `ThreatPurgeFGI.moveArms(List<CampaignFleetAPI> from, List<CampaignFleetAPI> to)` :3737 - Moves every heavy armament off the first set of fleets onto the second, in equal shares.
-- `ThreatPurgeFGI.bodyIn(com.fs.starfarer.api.campaign.LocationAPI where)` :3754 - The expedition's own live fleets in the location;
-- `ThreatPurgeFGI.ungrouped(SiegeRaidAction action, MarketAPI at, String ourId)` :3765 - The worlds still to be suppressed that no group holds, the heaviest budders first;
-- `ThreatPurgeFGI.compare(MarketAPI a, MarketAPI b)` :3774
-- `ThreatPurgeFGI.groupNeed(MarketAPI m)` :3782 - Fleet points a group needs over the world:
-- `ThreatPurgeFGI.pickGroup(List<CampaignFleetAPI> free, float need, float spare)` :3788 - Takes fleets of at least need points off the list, never more than spare and never the last one:
-- `ThreatPurgeFGI.tickSplit(SiegeRaidAction action, float amount)` :3816 - Each half day in the target system:
-- `ThreatPurgeFGI.split(SiegeRaidAction action, String ourId)` :3833 - Divides the expedition over the system's worlds (the block comment above).
-- `ThreatPurgeFGI.compare(MarketAPI a, MarketAPI b)` :3882
-- `ThreatPurgeFGI.sendGroup(List<CampaignFleetAPI> g, MarketAPI world, MarketAPI base)` :3955 - Takes the fleets out of the expedition (or off their last world) and puts them on blockade orders over the world.
-- `ThreatPurgeFGI.tendGroups(SiegeRaidAction action, String ourId)` :3977 - The groups, each half day:
-- `ThreatPurgeFGI.bombsOwed(String beforeId)` :4077 - The fuel the task groups' sat bombs still wait for (satBombGroup):
-- `ThreatPurgeFGI.bombCovers(MarketAPI w, float fp)` :4091 - Whether the group over the world still has its sat bomb to drop and the pool covers it past the groups formed before it (satBombGroup's own test).
-- `ThreatPurgeFGI.satBombGroup(MarketAPI w, float fp)` :4104 - A TASK GROUP'S SAT BOMB (the user, 2026-12-13):
-- `ThreatPurgeFGI.release(SiegeRaidAction action, List<CampaignFleetAPI> g, String fromId, MarketAPI base, String ourId)` :4136 - A group done with its world:
-- `ThreatPurgeFGI.formBlockade(MarketAPI world)` :4193 - THE WORLD TOO STRONG TO RAID IS HELD FROM ORBIT (2026-12-13;
-- `ThreatPurgeFGI.compare(CampaignFleetAPI a, CampaignFleetAPI b)` :4219
-- `ThreatPurgeFGI.loseMarines(MarketAPI market, float share)` :4274 - Takes a share of the marines the expedition has at the world:
-- `ThreatPurgeFGI.liveSlice(CampaignFleetAPI fleet, MarketAPI market)` :4305 - One live slice of the orbital siege by this fleet:
-- `ThreatPurgeFGI.orbitFP(MarketAPI market)` :4356 - The fleet points this expedition bombards the world with:
-- `ThreatPurgeFGI.orbitDoneHere(MarketAPI market)` :4381 - Orbit has nothing more to give this expedition over the world (ThreatGroundFronts.orbitDone):
-- `ThreatPurgeFGI.orbitDoneHere(MarketAPI market, float troops)` :4386 - As above for troops aboard:
-- `ThreatPurgeFGI.fightingFP()` :4403 - What the expedition fights with now:
-- `ThreatPurgeFGI.liveFP()` :4408 - The fleet points the expedition's live fleets hold now, wherever they are - what vanilla weighs against its abort line.
-- `ThreatPurgeFGI.razeReason()` :4419 - The unrest a razing raises is put down to the razer's bombardment, as vanilla names it.
-- `ThreatPurgeFGI.shortOfALevel(MarketAPI market)` :4428 - Whether the razing fuel aboard would not finish even the world's top level (ThreatRazing#shortOfALevel):
-- `ThreatPurgeFGI.razePass(CampaignFleetAPI fleet, MarketAPI market)` :4454 - One pass of the RAZE TASK over a world the expedition razes (IncursionManager.razeWorlds):
-- `ThreatPurgeFGI.squadron(MarketAPI market, String ourId, float orbit)` :4537 - The bombing squadron over this hive, {fleet points sent in, fleet points left}:
-- `ThreatPurgeFGI.abstractRaze(MarketAPI market)` :4558 - An expedition that never spawned razes the world in one go (#razeAbstract), its allotment less route damage standing in for the fleets;
-- `ThreatPurgeFGI.recordRazing(String marketId, String marketName, int sizeBefore, boolean destroyed)` :4586 - The razing, for the sitrep:
-- `ThreatPurgeFGI.razeAbstract(MarketAPI market, float start, float abortFraction, float fuel, String razerFactionId, String reason)` :4615 - A razing that never spawned (vanilla autoresolve) runs in one go:
-- `ThreatPurgeFGI.razeAbstract(MarketAPI market, float start, float abortFraction, float fuel, String razerFactionId, String reason, float downGoal)` :4621 - As above to a saturation days-down goal (downGoal, ThreatGroundFronts.saturationDone;
-- `ThreatPurgeFGI.abstractSiege(MarketAPI market)` :4679 - An expedition that never spawned (vanilla autoresolve) runs its whole siege of a world in one go (ThreatGroundFronts#abstractSiege), its allotted strength less route damage standing in for the fleets 
-- `ThreatPurgeFGI.advanceDaily()` :4738 - Runs the siege days the payload segment owes.
-- `ThreatPurgeFGI.takeDaily(SiegeRaidAction action, RouteSegment seg)` :4766 - Takes the payload for the daily siege, counting from the whole day the segment is at - an expedition in flight when an older save loads never catches up the days already past - and widens the segment 
-- `ThreatPurgeFGI.dailyWorldId()` :4786 - The world this siege is fighting over off-screen today, its fleets unspawned;
-- `ThreatPurgeFGI.dailyWorlds(SiegeRaidAction action)` :4795 - The worlds the daily siege takes in turn:
-- `ThreatPurgeFGI.dailyWorld(SiegeRaidAction action)` :4815 - The world the daily siege is over:
-- `ThreatPurgeFGI.dailyDay(SiegeRaidAction action, RouteSegment seg)` :4855 - One siege day over the world the daily siege is at:
-- `ThreatPurgeFGI.landStaying(SiegeRaidAction action, MarketAPI w, String why)` :5076 - A staying grand fleet's landing:
-- `ThreatPurgeFGI.stayWindow(RouteSegment seg)` :5089 - A staying grand fleet's segment never closes under it:
-- `ThreatPurgeFGI.endWorld(SiegeRaidAction action, MarketAPI w, String why, boolean passes)` :5101 - Ends the daily siege of a world.
-- `ThreatPurgeFGI.dailyDone(SiegeRaidAction action, RouteSegment seg)` :5127 - Every world done with:
-- `ThreatPurgeFGI.dailyAutoresolve(SiegeRaidAction action)` :5142 - Vanilla's autoresolve, for a siege the daily siege has taken - from any of its entries:
-- `ThreatPurgeFGI.dailySummary(String name, int days, String outcome)` :5157 - The one line a world's daily siege ends with.
-- `ThreatPurgeFGI.resetWorld()` :5164
-- `ThreatPurgeFGI.dailyKey(MarketAPI w)` :5172
-- `ThreatPurgeFGI.whereName(SiegeRaidAction action)` :5176
-- `ThreatPurgeFGI.livePoints(List<CampaignFleetAPI> fleets)` :5182 - Fleet points of the fleets in the list still alive.
-- `ThreatPurgeFGI.addRouteLoss(float share)` :5191 - Books a loss of share of the flotilla as route damage, as vanilla's autoresolve does:
-- `ThreatPurgeFGI.abstractTroops(MarketAPI market)` :5200 - The ground strength an unspawned expedition would land:
-- `ThreatPurgeFGI.ourFactionId()` :5206
-- `ThreatPurgeFGI.waitsInOrbit(MarketAPI market)` :5216 - Whether a pass here should wait rather than spend itself:
-- `ThreatPurgeFGI.combinedRaidStr(MarketAPI market, float fallback)` :5230 - The expedition's total ground strength against a market:
-- `ThreatPurgeFGI.raidWeight(String commodityId)` :5272 - What one unit of hive-wide availability of each commodity is worth taking away.
-- `ThreatPurgeFGI.pickRaidTarget(MarketAPI market)` :5303 - The industry whose disruption takes the most from the hive, scored on this world right now - the same reasoning the mission board applies:
-- `ThreatPurgeFGI.raidValue(MarketAPI market, Industry ind)` :5323 - This industry's raid value on this world, 0 for anything not worth a landing.
-- `ThreatPurgeFGI.estimateMarineLosses(MarketAPI market, float raidStr, boolean success)` :5365 - Casualty ESTIMATE for the after-action report - NPC ground actions are abstract (no marines are actually simulated), so this mirrors the shape of the player-side loss math:
-- `ThreatPurgeFGI.notifyActionFinished(com.fs.starfarer.api.impl.campaign.intel.group.FGAction action)` :5386 - The sitrep goes out the moment the siege operations finish - when the payload action completes and the fleets turn for home - not when they arrive weeks later.
-- `ThreatPurgeFGI.notifyEnding()` :5414
-- `ThreatPurgeFGI.postSiegeReport()` :5426 - Posts the after-action sitrep once, however the expedition ended.
+- `ThreatPurgeFGI.grouped(MarketAPI m)` :3704 - Whether a task group of this expedition holds the world.
+- `ThreatPurgeFGI.groupsFP()` :3709 - Fleet points of the task groups.
+- `ThreatPurgeFGI.marinesOf(List<CampaignFleetAPI> fleets)` :3717 - Marines aboard the live fleets in the list.
+- `ThreatPurgeFGI.moveMarines(List<CampaignFleetAPI> from, List<CampaignFleetAPI> to, float want)` :3726 - Moves marines between two sets of fleets:
+- `ThreatPurgeFGI.moveArms(List<CampaignFleetAPI> from, List<CampaignFleetAPI> to)` :3747 - Moves every heavy armament off the first set of fleets onto the second, in equal shares.
+- `ThreatPurgeFGI.bodyIn(com.fs.starfarer.api.campaign.LocationAPI where)` :3764 - The expedition's own live fleets in the location;
+- `ThreatPurgeFGI.ungrouped(SiegeRaidAction action, MarketAPI at, String ourId)` :3775 - The worlds still to be suppressed that no group holds, the heaviest budders first;
+- `ThreatPurgeFGI.compare(MarketAPI a, MarketAPI b)` :3784
+- `ThreatPurgeFGI.groupNeed(MarketAPI m)` :3792 - Fleet points a group needs over the world:
+- `ThreatPurgeFGI.pickGroup(List<CampaignFleetAPI> free, float need, float spare)` :3798 - Takes fleets of at least need points off the list, never more than spare and never the last one:
+- `ThreatPurgeFGI.tickSplit(SiegeRaidAction action, float amount)` :3826 - Each half day in the target system:
+- `ThreatPurgeFGI.split(SiegeRaidAction action, String ourId)` :3843 - Divides the expedition over the system's worlds (the block comment above).
+- `ThreatPurgeFGI.compare(MarketAPI a, MarketAPI b)` :3892
+- `ThreatPurgeFGI.sendGroup(List<CampaignFleetAPI> g, MarketAPI world, MarketAPI base)` :3965 - Takes the fleets out of the expedition (or off their last world) and puts them on blockade orders over the world.
+- `ThreatPurgeFGI.tendGroups(SiegeRaidAction action, String ourId)` :3987 - The groups, each half day:
+- `ThreatPurgeFGI.bombsOwed(String beforeId)` :4087 - The fuel the task groups' sat bombs still wait for (satBombGroup):
+- `ThreatPurgeFGI.bombCovers(MarketAPI w, float fp)` :4101 - Whether the group over the world still has its sat bomb to drop and the pool covers it past the groups formed before it (satBombGroup's own test).
+- `ThreatPurgeFGI.satBombGroup(MarketAPI w, float fp)` :4114 - A TASK GROUP'S SAT BOMB (the user, 2026-12-13):
+- `ThreatPurgeFGI.release(SiegeRaidAction action, List<CampaignFleetAPI> g, String fromId, MarketAPI base, String ourId)` :4146 - A group done with its world:
+- `ThreatPurgeFGI.formBlockade(MarketAPI world)` :4203 - THE WORLD TOO STRONG TO RAID IS HELD FROM ORBIT (2026-12-13;
+- `ThreatPurgeFGI.compare(CampaignFleetAPI a, CampaignFleetAPI b)` :4229
+- `ThreatPurgeFGI.loseMarines(MarketAPI market, float share)` :4284 - Takes a share of the marines the expedition has at the world:
+- `ThreatPurgeFGI.liveSlice(CampaignFleetAPI fleet, MarketAPI market)` :4315 - One live slice of the orbital siege by this fleet:
+- `ThreatPurgeFGI.orbitFP(MarketAPI market)` :4366 - The fleet points this expedition bombards the world with:
+- `ThreatPurgeFGI.orbitDoneHere(MarketAPI market)` :4391 - Orbit has nothing more to give this expedition over the world (ThreatGroundFronts.orbitDone):
+- `ThreatPurgeFGI.orbitDoneHere(MarketAPI market, float troops)` :4396 - As above for troops aboard:
+- `ThreatPurgeFGI.fightingFP()` :4413 - What the expedition fights with now:
+- `ThreatPurgeFGI.liveFP()` :4418 - The fleet points the expedition's live fleets hold now, wherever they are - what vanilla weighs against its abort line.
+- `ThreatPurgeFGI.razeReason()` :4429 - The unrest a razing raises is put down to the razer's bombardment, as vanilla names it.
+- `ThreatPurgeFGI.shortOfALevel(MarketAPI market)` :4438 - Whether the razing fuel aboard would not finish even the world's top level (ThreatRazing#shortOfALevel):
+- `ThreatPurgeFGI.razePass(CampaignFleetAPI fleet, MarketAPI market)` :4464 - One pass of the RAZE TASK over a world the expedition razes (IncursionManager.razeWorlds):
+- `ThreatPurgeFGI.squadron(MarketAPI market, String ourId, float orbit)` :4547 - The bombing squadron over this hive, {fleet points sent in, fleet points left}:
+- `ThreatPurgeFGI.abstractRaze(MarketAPI market)` :4568 - An expedition that never spawned razes the world in one go (#razeAbstract), its allotment less route damage standing in for the fleets;
+- `ThreatPurgeFGI.recordRazing(String marketId, String marketName, int sizeBefore, boolean destroyed)` :4596 - The razing, for the sitrep:
+- `ThreatPurgeFGI.razeAbstract(MarketAPI market, float start, float abortFraction, float fuel, String razerFactionId, String reason)` :4625 - A razing that never spawned (vanilla autoresolve) runs in one go:
+- `ThreatPurgeFGI.razeAbstract(MarketAPI market, float start, float abortFraction, float fuel, String razerFactionId, String reason, float downGoal)` :4631 - As above to a saturation days-down goal (downGoal, ThreatGroundFronts.saturationDone;
+- `ThreatPurgeFGI.abstractSiege(MarketAPI market)` :4689 - An expedition that never spawned (vanilla autoresolve) runs its whole siege of a world in one go (ThreatGroundFronts#abstractSiege), its allotted strength less route damage standing in for the fleets 
+- `ThreatPurgeFGI.advanceDaily()` :4748 - Runs the siege days the payload segment owes.
+- `ThreatPurgeFGI.takeDaily(SiegeRaidAction action, RouteSegment seg)` :4776 - Takes the payload for the daily siege, counting from the whole day the segment is at - an expedition in flight when an older save loads never catches up the days already past - and widens the segment 
+- `ThreatPurgeFGI.dailyWorldId()` :4796 - The world this siege is fighting over off-screen today, its fleets unspawned;
+- `ThreatPurgeFGI.dailyWorlds(SiegeRaidAction action)` :4805 - The worlds the daily siege takes in turn:
+- `ThreatPurgeFGI.dailyWorld(SiegeRaidAction action)` :4825 - The world the daily siege is over:
+- `ThreatPurgeFGI.dailyDay(SiegeRaidAction action, RouteSegment seg)` :4865 - One siege day over the world the daily siege is at:
+- `ThreatPurgeFGI.landStaying(SiegeRaidAction action, MarketAPI w, String why)` :5086 - A staying grand fleet's landing:
+- `ThreatPurgeFGI.stayWindow(RouteSegment seg)` :5099 - A staying grand fleet's segment never closes under it:
+- `ThreatPurgeFGI.endWorld(SiegeRaidAction action, MarketAPI w, String why, boolean passes)` :5111 - Ends the daily siege of a world.
+- `ThreatPurgeFGI.dailyDone(SiegeRaidAction action, RouteSegment seg)` :5137 - Every world done with:
+- `ThreatPurgeFGI.dailyAutoresolve(SiegeRaidAction action)` :5152 - Vanilla's autoresolve, for a siege the daily siege has taken - from any of its entries:
+- `ThreatPurgeFGI.dailySummary(String name, int days, String outcome)` :5167 - The one line a world's daily siege ends with.
+- `ThreatPurgeFGI.resetWorld()` :5174
+- `ThreatPurgeFGI.dailyKey(MarketAPI w)` :5182
+- `ThreatPurgeFGI.whereName(SiegeRaidAction action)` :5186
+- `ThreatPurgeFGI.livePoints(List<CampaignFleetAPI> fleets)` :5192 - Fleet points of the fleets in the list still alive.
+- `ThreatPurgeFGI.addRouteLoss(float share)` :5201 - Books a loss of share of the flotilla as route damage, as vanilla's autoresolve does:
+- `ThreatPurgeFGI.abstractTroops(MarketAPI market)` :5210 - The ground strength an unspawned expedition would land:
+- `ThreatPurgeFGI.ourFactionId()` :5216
+- `ThreatPurgeFGI.waitsInOrbit(MarketAPI market)` :5226 - Whether a pass here should wait rather than spend itself:
+- `ThreatPurgeFGI.combinedRaidStr(MarketAPI market, float fallback)` :5240 - The expedition's total ground strength against a market:
+- `ThreatPurgeFGI.raidWeight(String commodityId)` :5282 - What one unit of hive-wide availability of each commodity is worth taking away.
+- `ThreatPurgeFGI.pickRaidTarget(MarketAPI market)` :5313 - The industry whose disruption takes the most from the hive, scored on this world right now - the same reasoning the mission board applies:
+- `ThreatPurgeFGI.raidValue(MarketAPI market, Industry ind)` :5333 - This industry's raid value on this world, 0 for anything not worth a landing.
+- `ThreatPurgeFGI.estimateMarineLosses(MarketAPI market, float raidStr, boolean success)` :5375 - Casualty ESTIMATE for the after-action report - NPC ground actions are abstract (no marines are actually simulated), so this mirrors the shape of the player-side loss math:
+- `ThreatPurgeFGI.notifyActionFinished(com.fs.starfarer.api.impl.campaign.intel.group.FGAction action)` :5396 - The sitrep goes out the moment the siege operations finish - when the payload action completes and the fleets turn for home - not when they arrive weeks later.
+- `ThreatPurgeFGI.notifyEnding()` :5424
+- `ThreatPurgeFGI.postSiegeReport()` :5436 - Posts the after-action sitrep once, however the expedition ended.
 
 ## ThreatRaiders (372 lines)
 - `ThreatRaiders.homeName()` :60
@@ -5553,24 +5588,24 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatStrikeFGI.createSwarm(int size, float damage)` :2610 - One swarm of an expedition size, at the damage the strike spawns with;
 - `ThreatStrikeFGI.finishFleet(CampaignFleetAPI fleet)` :2622 - A built strike fleet, whole:
 
-## ThreatSuppression (241 lines)
-- `ThreatSuppression.fleetShort()` :79 - Worlds to raid (every world but the landing world with a port still up) and how many the marines cover.
-- `ThreatSuppression.marinesShort()` :80
-- `ThreatSuppression.daysShort()` :81
-- `ThreatSuppression.raidMet()` :83 - The fleet, the term and the marines for every port:
-- `ThreatSuppression.bombingMet()` :85 - The fleet and the fuel for a sat bomb on every world:
-- `ThreatSuppression.raidSome()` :87 - The fleet, the term and the marines for at least one port:
-- `ThreatSuppression.bombSome()` :89 - The fleet and the fuel for at least one sat bomb.
-- `ThreatSuppression.party(MarketAPI market)` :93 - The smallest party that passes vanilla's raid gate at the world:
-- `ThreatSuppression.title(String type)` :99 - "Siege Expedition", "Raid Expedition", "Bombing Expedition".
-- `ThreatSuppression.noun(String type)` :104 - The expedition's noun in a sentence:
-- `ThreatSuppression.standing(StarSystemAPI system)` :109 - Swarm points standing in the system:
-- `ThreatSuppression.assess(StarSystemAPI system, List<MarketAPI> targets, float fleet, float marines, float days)` :124 - The system's hive worlds against a fleet, its marines and its term.
-- `ThreatSuppression.assess(StarSystemAPI system, List<MarketAPI> targets, float fleet, float marines, float days, float ordnance)` :129 - As above with ordnance fuel past the passage:
-- `ThreatSuppression.compare(World a, World b)` :169
-- `ThreatSuppression.compare(World a, World b)` :195
-- `ThreatSuppression.compare(World a, World b)` :207
-- `ThreatSuppression.text(Plan p)` :223 - The plan in one line, for the log.
+## ThreatSuppression (244 lines)
+- `ThreatSuppression.fleetShort()` :81 - Worlds to raid (every world but the landing world with a port still up) and how many the marines cover.
+- `ThreatSuppression.marinesShort()` :82
+- `ThreatSuppression.daysShort()` :83
+- `ThreatSuppression.raidMet()` :85 - The fleet, the term and the marines for every port:
+- `ThreatSuppression.bombingMet()` :87 - The fleet and the fuel for a sat bomb on every world:
+- `ThreatSuppression.raidSome()` :89 - The fleet, the term and the marines for at least one port:
+- `ThreatSuppression.bombSome()` :91 - The fleet and the fuel for at least one sat bomb.
+- `ThreatSuppression.party(MarketAPI market)` :95 - The smallest party that passes vanilla's raid gate at the world:
+- `ThreatSuppression.title(String type)` :101 - "Siege Expedition", "Raid Expedition", "Bombing Expedition".
+- `ThreatSuppression.noun(String type)` :106 - The expedition's noun in a sentence:
+- `ThreatSuppression.standing(StarSystemAPI system)` :111 - Swarm points standing in the system:
+- `ThreatSuppression.assess(StarSystemAPI system, List<MarketAPI> targets, float fleet, float marines, float days)` :126 - The system's hive worlds against a fleet, its marines and its term.
+- `ThreatSuppression.assess(StarSystemAPI system, List<MarketAPI> targets, float fleet, float marines, float days, float ordnance)` :131 - As above with ordnance fuel past the passage:
+- `ThreatSuppression.compare(World a, World b)` :172
+- `ThreatSuppression.compare(World a, World b)` :198
+- `ThreatSuppression.compare(World a, World b)` :210
+- `ThreatSuppression.text(Plan p)` :226 - The plan in one line, for the log.
 
 ## ThreatSwarmBountyIntel (604 lines)
 - `ThreatSwarmBountyIntel.ThreatSwarmBountyIntel(MarketAPI base, StarSystemAPI system, int siegeFP)` :78 - A relief bounty:
@@ -5775,7 +5810,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatUpkeep.charge(CampaignFleetAPI f, long now, Map<String, float[]> tally)` :243
 - `ThreatUpkeep.restockFleet(CampaignFleetAPI f, String factionId)` :316 - Fills a fleet's hold back to its launch load from its faction's bases in its system;
 
-## ThreatWarBoard (3005 lines)
+## ThreatWarBoard (3013 lines)
 - `ThreatWarBoard.isRelevant(String commodityId)` :103
 - `ThreatWarBoard.production(String id)` :121
 - `ThreatWarBoard.demand(String id)` :126
@@ -5822,86 +5857,86 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatWarBoard.heldCell(ThreatGroundFronts.GroundFront f, MarketAPI m)` :1111 - The Held / Strata cell:
 - `ThreatWarBoard.heldLabel(ThreatGroundFronts.GroundFront f, MarketAPI m)` :1122 - heldCell in words:
 - `ThreatWarBoard.addFronts(ThreatIncursionIntel intel, TooltipMakerAPI main, float width, float opad, List<FrontRow> rows, FactionAPI tableFaction)` :1138 - The fronts table:
-- `ThreatWarBoard.isTooltipExpandable(Object tooltipParam)` :1359
-- `ThreatWarBoard.getTooltipWidth(Object tooltipParam)` :1360
-- `ThreatWarBoard.createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam)` :1361
-- `ThreatWarBoard.shortStance(String stance)` :1391 - A stance word short enough for the two-sided Stance cell:
-- `ThreatWarBoard.addFrontTooltip(TooltipMakerAPI tooltip, ThreatGroundFronts.GroundFront f, MarketAPI m)` :1396 - The arithmetic behind a front's row, one line per fact, in the Marines / Swarm words (2026-10-17).
-- `ThreatWarBoard.addFrontButtons(ThreatIncursionIntel intel, TooltipMakerAPI main, Fronts fronts)` :1707 - The fronts table's Actions column (2026-10-30 evening, the user:
-- `ThreatWarBoard.glColor(Color c, float alpha)` :1796
-- `ThreatWarBoard.glBegin()` :1801
-- `ThreatWarBoard.glEnd()` :1808
-- `ThreatWarBoard.quad(float x, float y, float w, float h, Color c, float alpha)` :1813
-- `ThreatWarBoard.outline(float x, float y, float w, float h, Color c, float alpha)` :1823
-- `ThreatWarBoard.hline(float x1, float x2, float y, Color c, float alpha)` :1834
-- `ThreatWarBoard.vline(float x, float y1, float y2, Color c, float alpha)` :1843
-- `ThreatWarBoard.bar(float x, float y, float w, float h, float frac, Color fill, float[] markers, float alpha)` :1853 - A vitality-style bar:
-- `ThreatWarBoard.trend(float cx, float cy, int dir, float alpha)` :1869 - Small triangle:
-- `ThreatWarBoard.sprite(String path)` :1889
-- `ThreatWarBoard.icon(String path, float x, float y, float size, Color tint, float alpha)` :1901 - Draws a sprite scaled into a square, bottom-left at x,y.
-- `ThreatWarBoard.text(CustomPanelAPI panel, float x, float y, float w, String str, Color color, Alignment align, boolean small)` :1917 - A positioned text element inside a custom panel.
-- `ThreatWarBoard.textHl(CustomPanelAPI panel, float x, float y, float w, String format, Color base, Color[] hlColors, String[] hl, Alignment align, boolean small)` :1930 - As #text but with per-highlight colors.
-- `ThreatWarBoard.topY(PositionAPI pos, float fromTop, float h)` :1944 - Y (screen, bottom-left origin) of a box `fromTop` below the panel's top edge.
-- `ThreatWarBoard.addHeader(TooltipMakerAPI main, float width)` :1950
-- `ThreatWarBoard.positionChanged(PositionAPI position)` :1957
-- `ThreatWarBoard.render(float alphaMult)` :1958
-- `ThreatWarBoard.isTooltipExpandable(Object tooltipParam)` :2004
-- `ThreatWarBoard.getTooltipWidth(Object tooltipParam)` :2005
-- `ThreatWarBoard.createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam)` :2006
-- `ThreatWarBoard.addStrip(TooltipMakerAPI main, float width, List<Entry> entries)` :2032 - Returns the strip panel so the faction selector can anchor below it (a sibling).
-- `ThreatWarBoard.positionChanged(PositionAPI position)` :2057
-- `ThreatWarBoard.render(float alphaMult)` :2058
-- `ThreatWarBoard.addLedger(final ThreatIncursionIntel intel, final IntelUIAPI ui, TooltipMakerAPI main, float width, float opad, List<Entry> entries, Entry selected)` :2140
-- `ThreatWarBoard.compare(Entry a, Entry b)` :2169
-- `ThreatWarBoard.isTooltipExpandable(Object tooltipParam)` :2214
-- `ThreatWarBoard.getTooltipWidth(Object tooltipParam)` :2215
-- `ThreatWarBoard.createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam)` :2216
-- `ThreatWarBoard.isTooltipExpandable(Object tooltipParam)` :2308
-- `ThreatWarBoard.getTooltipWidth(Object tooltipParam)` :2309
-- `ThreatWarBoard.createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam)` :2310
-- `ThreatWarBoard.cell(List<Object> cells, Alignment align, Color color, String text)` :2337
-- `ThreatWarBoard.sizeDigits(Entry e, Cols c)` :2344 - "5 4 4 4 4 4", largest first, capped to what the column fits;
-- `ThreatWarBoard.rewardShort(int reward)` :2361
-- `ThreatWarBoard.missionCode(ThreatMissionIntel b)` :2370 - S/I for the board, then the offer's priority on it - or once the player holds it.
-- `ThreatWarBoard.render(float alphaMult)` :2396
-- `ThreatWarBoard.addDetailHeading(TooltipMakerAPI main, float opad, Entry e)` :2463 - The selected system's heading line;
-- `ThreatWarBoard.addDetailBody(TooltipMakerAPI main, float width, float opad, Entry e, List<Object[]> cardsOut)` :2482 - The selected system's colony cards (or the seeding note), after its fronts.
-- `ThreatWarBoard.addNonColonyBlock(TooltipMakerAPI info, float opad, Entry e)` :2492
-- `ThreatWarBoard.addCards(TooltipMakerAPI main, float width, final Entry e, List<Object[]> cardsOut)` :2509 - Cards three across on a wide panel, two on a narrow one;
-- `ThreatWarBoard.organsOf(MarketAPI market)` :2533 - The organ icons a card shows, in a fixed order;
-- `ThreatWarBoard.commodityIcon(String commodityId)` :2550
-- `ThreatWarBoard.iconRow(TooltipMakerAPI tm, List<String> ids, List<Integer> nums, List<IconRenderMode> modes)` :2563 - A vanilla icon group:
-- `ThreatWarBoard.buildCard(TooltipMakerAPI main, final MarketAPI market, float cardW, Entry e)` :2577 - Measured name widths from the last card build, so the Map button can sit right of the name.
-- `ThreatWarBoard.positionChanged(PositionAPI position)` :2591
-- `ThreatWarBoard.render(float alphaMult)` :2592
-- `ThreatWarBoard.industryTooltip(final MarketAPI market, final Industry ind)` :2692 - What vanilla's colony screen says about an industry tile:
-- `ThreatWarBoard.isTooltipExpandable(Object tooltipParam)` :2694
-- `ThreatWarBoard.getTooltipWidth(Object tooltipParam)` :2695
-- `ThreatWarBoard.createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam)` :2696
-- `ThreatWarBoard.forecastParts(MarketAPI market, float health)` :2770 - The size line, right-aligned on the card:
-- `ThreatWarBoard.forecastShort(MarketAPI market, float health)` :2804 - Plain-text form of the size line for tooltips.
-- `ThreatWarBoard.roleLabel(MarketAPI market)` :2809
-- `ThreatWarBoard.commodityName(String commodityId)` :2826
+- `ThreatWarBoard.isTooltipExpandable(Object tooltipParam)` :1360
+- `ThreatWarBoard.getTooltipWidth(Object tooltipParam)` :1361
+- `ThreatWarBoard.createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam)` :1362
+- `ThreatWarBoard.shortStance(String stance)` :1392 - A stance word short enough for the two-sided Stance cell:
+- `ThreatWarBoard.addFrontTooltip(TooltipMakerAPI tooltip, ThreatGroundFronts.GroundFront f, MarketAPI m)` :1397 - The arithmetic behind a front's row, one line per fact, in the Marines / Swarm words (2026-10-17).
+- `ThreatWarBoard.addFrontButtons(ThreatIncursionIntel intel, TooltipMakerAPI main, Fronts fronts)` :1715 - The fronts table's Actions column (2026-10-30 evening, the user:
+- `ThreatWarBoard.glColor(Color c, float alpha)` :1804
+- `ThreatWarBoard.glBegin()` :1809
+- `ThreatWarBoard.glEnd()` :1816
+- `ThreatWarBoard.quad(float x, float y, float w, float h, Color c, float alpha)` :1821
+- `ThreatWarBoard.outline(float x, float y, float w, float h, Color c, float alpha)` :1831
+- `ThreatWarBoard.hline(float x1, float x2, float y, Color c, float alpha)` :1842
+- `ThreatWarBoard.vline(float x, float y1, float y2, Color c, float alpha)` :1851
+- `ThreatWarBoard.bar(float x, float y, float w, float h, float frac, Color fill, float[] markers, float alpha)` :1861 - A vitality-style bar:
+- `ThreatWarBoard.trend(float cx, float cy, int dir, float alpha)` :1877 - Small triangle:
+- `ThreatWarBoard.sprite(String path)` :1897
+- `ThreatWarBoard.icon(String path, float x, float y, float size, Color tint, float alpha)` :1909 - Draws a sprite scaled into a square, bottom-left at x,y.
+- `ThreatWarBoard.text(CustomPanelAPI panel, float x, float y, float w, String str, Color color, Alignment align, boolean small)` :1925 - A positioned text element inside a custom panel.
+- `ThreatWarBoard.textHl(CustomPanelAPI panel, float x, float y, float w, String format, Color base, Color[] hlColors, String[] hl, Alignment align, boolean small)` :1938 - As #text but with per-highlight colors.
+- `ThreatWarBoard.topY(PositionAPI pos, float fromTop, float h)` :1952 - Y (screen, bottom-left origin) of a box `fromTop` below the panel's top edge.
+- `ThreatWarBoard.addHeader(TooltipMakerAPI main, float width)` :1958
+- `ThreatWarBoard.positionChanged(PositionAPI position)` :1965
+- `ThreatWarBoard.render(float alphaMult)` :1966
+- `ThreatWarBoard.isTooltipExpandable(Object tooltipParam)` :2012
+- `ThreatWarBoard.getTooltipWidth(Object tooltipParam)` :2013
+- `ThreatWarBoard.createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam)` :2014
+- `ThreatWarBoard.addStrip(TooltipMakerAPI main, float width, List<Entry> entries)` :2040 - Returns the strip panel so the faction selector can anchor below it (a sibling).
+- `ThreatWarBoard.positionChanged(PositionAPI position)` :2065
+- `ThreatWarBoard.render(float alphaMult)` :2066
+- `ThreatWarBoard.addLedger(final ThreatIncursionIntel intel, final IntelUIAPI ui, TooltipMakerAPI main, float width, float opad, List<Entry> entries, Entry selected)` :2148
+- `ThreatWarBoard.compare(Entry a, Entry b)` :2177
+- `ThreatWarBoard.isTooltipExpandable(Object tooltipParam)` :2222
+- `ThreatWarBoard.getTooltipWidth(Object tooltipParam)` :2223
+- `ThreatWarBoard.createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam)` :2224
+- `ThreatWarBoard.isTooltipExpandable(Object tooltipParam)` :2316
+- `ThreatWarBoard.getTooltipWidth(Object tooltipParam)` :2317
+- `ThreatWarBoard.createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam)` :2318
+- `ThreatWarBoard.cell(List<Object> cells, Alignment align, Color color, String text)` :2345
+- `ThreatWarBoard.sizeDigits(Entry e, Cols c)` :2352 - "5 4 4 4 4 4", largest first, capped to what the column fits;
+- `ThreatWarBoard.rewardShort(int reward)` :2369
+- `ThreatWarBoard.missionCode(ThreatMissionIntel b)` :2378 - S/I for the board, then the offer's priority on it - or once the player holds it.
+- `ThreatWarBoard.render(float alphaMult)` :2404
+- `ThreatWarBoard.addDetailHeading(TooltipMakerAPI main, float opad, Entry e)` :2471 - The selected system's heading line;
+- `ThreatWarBoard.addDetailBody(TooltipMakerAPI main, float width, float opad, Entry e, List<Object[]> cardsOut)` :2490 - The selected system's colony cards (or the seeding note), after its fronts.
+- `ThreatWarBoard.addNonColonyBlock(TooltipMakerAPI info, float opad, Entry e)` :2500
+- `ThreatWarBoard.addCards(TooltipMakerAPI main, float width, final Entry e, List<Object[]> cardsOut)` :2517 - Cards three across on a wide panel, two on a narrow one;
+- `ThreatWarBoard.organsOf(MarketAPI market)` :2541 - The organ icons a card shows, in a fixed order;
+- `ThreatWarBoard.commodityIcon(String commodityId)` :2558
+- `ThreatWarBoard.iconRow(TooltipMakerAPI tm, List<String> ids, List<Integer> nums, List<IconRenderMode> modes)` :2571 - A vanilla icon group:
+- `ThreatWarBoard.buildCard(TooltipMakerAPI main, final MarketAPI market, float cardW, Entry e)` :2585 - Measured name widths from the last card build, so the Map button can sit right of the name.
+- `ThreatWarBoard.positionChanged(PositionAPI position)` :2599
+- `ThreatWarBoard.render(float alphaMult)` :2600
+- `ThreatWarBoard.industryTooltip(final MarketAPI market, final Industry ind)` :2700 - What vanilla's colony screen says about an industry tile:
+- `ThreatWarBoard.isTooltipExpandable(Object tooltipParam)` :2702
+- `ThreatWarBoard.getTooltipWidth(Object tooltipParam)` :2703
+- `ThreatWarBoard.createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam)` :2704
+- `ThreatWarBoard.forecastParts(MarketAPI market, float health)` :2778 - The size line, right-aligned on the card:
+- `ThreatWarBoard.forecastShort(MarketAPI market, float health)` :2812 - Plain-text form of the size line for tooltips.
+- `ThreatWarBoard.roleLabel(MarketAPI market)` :2817
+- `ThreatWarBoard.commodityName(String commodityId)` :2834
 ### helpers
-- `ThreatWarBoard.needLine(ThreatGroundFronts.GroundFront f, MarketAPI m, boolean forLanding, float s, float band, float overrun, boolean pushing, boolean worldPushes, String unit)` :2846 - " Needs 520 troops to push." - the count that side needs for the next tier its way (losing:
-- `ThreatWarBoard.n(float v)` :2874 - A figure with digit grouping, rounded.
-- `ThreatWarBoard.f2(float v)` :2876 - Two decimals.
-- `ThreatWarBoard.f1(float v)` :2878 - One decimal.
-- `ThreatWarBoard.join(List<String> parts)` :2880
-- `ThreatWarBoard.healthColor(float health)` :2890
-- `ThreatWarBoard.fedState(MarketAPI market)` :2906 - A hive world's Fabrication Core state (2026-10-25), on the engine's own clocks:
-- `ThreatWarBoard.fedStateName(int state)` :2912
-- `ThreatWarBoard.stateColor(int state)` :2917 - A Core state in the reserve key's colours:
-- `ThreatWarBoard.fedColor(float fed)` :2928 - A share of the supplies upkeep paid in the reserve key's colours:
-- `ThreatWarBoard.pct(float share)` :2937 - A share as a whole percentage, rounded.
-- `ThreatWarBoard.seenOver(ThreatIntel.Report r, MarketAPI world)` :2946 - A report's view of one world (ThreatIntel):
-- `ThreatWarBoard.grounded(MarketAPI market)` :2951 - Billed reach:
-- `ThreatWarBoard.swarmSource(List<MarketAPI> markets, MarketAPI staging)` :2961 - The world a system's swarm is judged by for billed reach:
-- `ThreatWarBoard.reachText(boolean grounded, String facedFaction, float facedLY)` :2972 - Billed reach's figure:
-- `ThreatWarBoard.reachColor(boolean grounded, String facedFaction)` :2979 - Its colour:
-- `ThreatWarBoard.factionColor(String factionId)` :2985 - A faction's own colour;
-- `ThreatWarBoard.getSystem(String systemId)` :2990
-- `ThreatWarBoard.findMarker(String systemId)` :2998
+- `ThreatWarBoard.needLine(ThreatGroundFronts.GroundFront f, MarketAPI m, boolean forLanding, float s, float band, float overrun, boolean pushing, boolean worldPushes, String unit)` :2854 - " Needs 520 troops to push." - the count that side needs for the next tier its way (losing:
+- `ThreatWarBoard.n(float v)` :2882 - A figure with digit grouping, rounded.
+- `ThreatWarBoard.f2(float v)` :2884 - Two decimals.
+- `ThreatWarBoard.f1(float v)` :2886 - One decimal.
+- `ThreatWarBoard.join(List<String> parts)` :2888
+- `ThreatWarBoard.healthColor(float health)` :2898
+- `ThreatWarBoard.fedState(MarketAPI market)` :2914 - A hive world's Fabrication Core state (2026-10-25), on the engine's own clocks:
+- `ThreatWarBoard.fedStateName(int state)` :2920
+- `ThreatWarBoard.stateColor(int state)` :2925 - A Core state in the reserve key's colours:
+- `ThreatWarBoard.fedColor(float fed)` :2936 - A share of the supplies upkeep paid in the reserve key's colours:
+- `ThreatWarBoard.pct(float share)` :2945 - A share as a whole percentage, rounded.
+- `ThreatWarBoard.seenOver(ThreatIntel.Report r, MarketAPI world)` :2954 - A report's view of one world (ThreatIntel):
+- `ThreatWarBoard.grounded(MarketAPI market)` :2959 - Billed reach:
+- `ThreatWarBoard.swarmSource(List<MarketAPI> markets, MarketAPI staging)` :2969 - The world a system's swarm is judged by for billed reach:
+- `ThreatWarBoard.reachText(boolean grounded, String facedFaction, float facedLY)` :2980 - Billed reach's figure:
+- `ThreatWarBoard.reachColor(boolean grounded, String facedFaction)` :2987 - Its colour:
+- `ThreatWarBoard.factionColor(String factionId)` :2993 - A faction's own colour;
+- `ThreatWarBoard.getSystem(String systemId)` :2998
+- `ThreatWarBoard.findMarker(String systemId)` :3006
 
 ## ThreatWarCouncil (636 lines)
 - `ThreatWarCouncil.inReach()` :96
@@ -5965,7 +6000,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatWarState.hiveInReach(FactionAPI faction)` :317 - Whether any known live hive system lies within expedition range of one of the faction's military worlds.
 - `ThreatWarState.displayName(String factionId)` :337
 
-## ThreatincAidCMD (539 lines)
+## ThreatincAidCMD (543 lines)
 - `ThreatincAidCMD.execute(String ruleId, InteractionDialogAPI dialog, List<Misc.Token> params, Map<String, MemoryAPI> memoryMap)` :68
 - `ThreatincAidCMD.carried(CargoAPI cargo, String commodityId)` :123
 - `ThreatincAidCMD.remove(CargoAPI cargo, String commodityId, int quantity)` :130
@@ -5984,8 +6019,8 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatincAidCMD.military(InteractionDialogAPI dialog, MarketAPI market)` :405 - The player's own colony's military options:
 - `ThreatincAidCMD.toMilitary(InteractionDialogAPI dialog, MarketAPI market, Map<String, MemoryAPI> memoryMap)` :429 - Back to the military options the bombardment was opened from:
 - `ThreatincAidCMD.bombardPrompt(InteractionDialogAPI dialog, MarketAPI market)` :445 - The day before it is flown:
-- `ThreatincAidCMD.bombardConfirm(InteractionDialogAPI dialog, MarketAPI market, Map<String, MemoryAPI> memoryMap)` :478 - Flies the day:
-- `ThreatincAidCMD.deliver(InteractionDialogAPI dialog, MarketAPI market, String commodityId, int tier)` :509
+- `ThreatincAidCMD.bombardConfirm(InteractionDialogAPI dialog, MarketAPI market, Map<String, MemoryAPI> memoryMap)` :482 - Flies the day:
+- `ThreatincAidCMD.deliver(InteractionDialogAPI dialog, MarketAPI market, String commodityId, int tier)` :513
 
 ## ThreatincGateCMD (127 lines)
 - `ThreatincGateCMD.enabled()` :47 - Whether fragments drop:

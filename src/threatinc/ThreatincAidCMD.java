@@ -392,10 +392,10 @@ public class ThreatincAidCMD extends BaseCommandPlugin {
 		return mult > 0f ? ThreatAid.standingFor(market, Commodities.FUEL, fuel) * mult : 0f;
 	}
 
-	/** Why the player's fleet cannot fly a day at the landing now, or null: Threat fleets over the world, the day's lock, the fuel. */
+	/** Why the player's fleet cannot fly a day at the landing now, or null: the Threat holds the space, the day's lock, the fuel. */
 	protected static String bombardBlocked(MarketAPI market, CampaignFleetAPI fleet) {
 		if (!ThreatGroundFronts.landingBombardable(market)) return "No Threat landing stands here.";
-		if (ThreatGroundFronts.threatOverWorld(market)) return "Defending fleets must be dealt with before bombarding.";
+		if (ThreatGroundFronts.threatHoldsSpace(market)) return "The Threat holds the space over this world.";
 		if (ThreatGroundFronts.bombardLocked()) return "Your forces need a day to organize another bombardment.";
 		if (fleet.getCargo().getFuel() < Math.max(1, Math.round(ThreatGroundFronts.fuelPerStratum()))) return "Not enough fuel.";
 		return null;
@@ -453,6 +453,10 @@ public class ThreatincAidCMD extends BaseCommandPlugin {
 		text.addPara("A day of bombardment by your %s fleet points destroys %s of %s Threat troops.", h,
 				Misc.getWithDGS((int) fp), Misc.getWithDGS((int) Math.floor(bombardTroops(market, fleet))),
 				Misc.getWithDGS((int) troops));
+		if (ThreatGroundFronts.underPlayerFire(market, fp)) {
+			text.addPara("The Threat troops go to ground under fire: %s of the losses.", h,
+					Math.round(ThreatIncConfig.groundLossMult() * 100f) + "%");
+		}
 		text.addPara("The bombardment requires %s fuel. You have %s fuel.", h,
 				Misc.getWithDGS(bombardFuel(market, fleet)), Misc.getWithDGS((int) fleet.getCargo().getFuel()));
 		float standing = bombardStanding(market, bombardFuel(market, fleet));

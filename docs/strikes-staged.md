@@ -16,7 +16,7 @@ stay home and nothing is recalled.
   size + 3 - **plus the landing's hulls** (2026-10-25, ships are the soldiers: `IncursionManager.landingPoints`, max(300, the landing that overruns the world - `overrunTroops`, 2026-10-25) troops at 5 a FP, 25 FP a point; the orbit is sized on the points left once they are broken up). The war's OPENING strike - no faction mobilised - sails with at least
   `strikeStagedMinFP` (8,000) so the hive is strong before the first attack wakes the humans
   (the user, 2026-10-06); every later strike is sized to its target. It also waits until the fund
-  holds `strikeStagedOpenFP` (40,000 since 2026-10-10, the user: "raise the minimum strike fp bar so
+  holds `strikeStagedOpenFP` (100,000 since 2026-12-17, 40,000 from 2026-10-10, the user: "raise the minimum strike fp bar so
   it doesn't attack until it has more worlds"; hw143b opened at war day 1,947 with 18 hives and a
   38k navy, found by one faction). The bar holds only while `IncursionManager.openingWaits`: no NPC
   faction mobilised and `ThreatAlarm.npcAlarm` 0 - attacked first means open now (the user,
@@ -34,6 +34,11 @@ stay home and nothing is recalled.
   campaign is the player's worlds alone, and such a strike sweeps no NPC world sharing the system.
   The player's own mobilisation and grudge (`ThreatWarState.npcAtWar`, `ThreatAlarm.npcAlarm`) do not
   open the war on the core. `playerGraceDays` (120) between strikes at the player stays.
+- **Fuel before the opening** (2026-12-17, run in hw392: plants a month from w646, no fuel shortage after either opening; seed e opened 200 days sooner for it and still lost): the planner builds fuel plants, one a 30 days, until they make
+  `warFuelPerFP` (5) x the fund's monthly gain (`ThreatFuel.warFlow`, `shortForWar`; held 240 days past the opening), and no
+  strata are hauled to the front system before the war (`frontShiftAtWar`, `ThreatBudding.shift`); at war such a haul leaves
+  the fuel of the campaign being saved for (`ThreatOffensive.savingFuel`). Before this the war opened on one or two plants
+  and the hauls burnt 210-866k fuel ahead of it (`facts.md`, top).
 - **Paid** from the strike fund (`ThreatColonyManager.strikeFund`): `strikeFundShare` (0.3)
   of every colony's fabrication never reaches its bank. `spendStrikeFund` moves the bill to the
   staging colony, `launchStrike` draws it. With no fund the pooled banks pay.

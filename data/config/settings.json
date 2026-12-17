@@ -164,7 +164,10 @@
 	# decided by how many factions find and press a 15-25k navy ~200-400 days after
 	# the opening salvo at day ~1,300; opened later the swarm meets the answer with
 	# the navy the unpressed games reach, 35-70k - trial hw143)
-	"threatinc_strikeStagedOpenFP": 40000,
+	# 40000 -> 100000 (the user, 2026-12-17): on one sector of the five tested the swarm
+	# opened too thin to regrow under the sieges and was wiped out in every game at 40000;
+	# it lived in both at 100000
+	"threatinc_strikeStagedOpenFP": 100000,
 	# THE OFFENSIVE (the user, 2026-10-07): the hive saves its strike fund and strikes
 	# every known target system at once - one prong a system, sized to the strongest
 	# defence seen there - the campaign being the most valuable set the fund pays by
@@ -423,8 +426,8 @@
 	# swarm mirrors the siege it is subjected to. A strike softens a world's
 	# tactical-bombardment structures, then LANDS a Threat-owned ground front
 	# that pushes the colony's strata; only a ground victory destroys the
-	# colony. Saturation bombardment is off by default - turn it back on to
-	# restore the old "one pass wounds or erases a world" behaviour.
+	# colony. strikeSaturationEnabled no longer does anything (2026-10-27: the
+	# swarm never razes a world from orbit, whatever it is set to).
 	"threatinc_strikeSaturationEnabled": false,
 	"threatinc_strikeGroundFrontsEnabled": true,
 	# SHIPS ARE THE SOLDIERS (2026-10-25): every troop a strike lands is a hull
@@ -784,6 +787,9 @@
 	"threatinc_budOnSiegeSighted": true,
 	"threatinc_holdOnSiegeSighted": true,
 	"threatinc_entryBudMinFP": 100,
+	# a hive's staged points (swarms flown in whole for a strike) stand up in one go for its own defence, in swarms of at
+	# most strikeShiftMaxFP; false: they come at the budding flow, ~80 FP a day
+	"threatinc_stagedDefendsAtOnce": false,
 	# phase D (2026-10-25): bombardment on a hive is a strata exchange - a day by F fleet points razes
 	# bombardStrataPerFPDay x F strata for bombardFuelPerStratum fuel each, no return fire, no
 	# unrest; the one Attack order's Med ladder takes attackMedShare of the base's fuel and marines
@@ -870,6 +876,15 @@
 	# flip wiping the push progress): a stance the doctrine chose holds this many days before it
 	# looks again, a landing's and the defenders' alike; 0 = every tick
 	"threatinc_doctrineDwellDays": 10,
+	# GONE TO GROUND (the user, 2026-12-16: "this can be a generalised response to attrition rates being too
+	# high that only the threat can do"): a Threat landing on a human world losing groundLossShare of its troops
+	# a day or more, from orbit and the ground together, goes to ground when it lasts longer there than standing.
+	# Down there it has no force - it neither pushes nor holds, the world's push meets nothing - and takes
+	# groundLossMult of every loss; it eats nothing and what it was eating rebuilds; it stays until groundDwellDays on end were quiet
+	"threatinc_groundEnabled": true,
+	"threatinc_groundLossMult": 0.1,
+	"threatinc_groundLossShare": 0.05,
+	"threatinc_groundDwellDays": 3,
 	# THE ATTRITION RULE (the user, 2026-10-24): a side loses, a day, its troops /
 	# attritionTroopsPer x (the enemy's force / its own force) x 1 / its own cover
 	# x its veteran factor - both sides alike, forces as the board shows them. No
@@ -945,9 +960,9 @@
 	# hive's strata (fabricateTroopsPerFP a point, smallest first, flagship and last hull spared) - "they can go
 	# with no fuel and just reinforce the front right by breaking up ships"
 	"threatinc_hiveBreakUpEnabled": true,
-	# a relief force holding the orbit over its own invaded world bombards the Threat army while the defenders are
-	# losing (the army pushes, or holds and the next counter-attack would not overrun it), paying fuel from what it
-	# carries above its passage home and then its supply line (2026-10-03, the user). Since 2026-12-09 at the hive's
+	# every fleet under orders over an invaded world (relief alone until 2026-12-16) bombards the Threat army while the
+	# Threat does not hold the space there, paying fuel from what it carries above its passage home, then its supply
+	# line, then the world's own stock if it is its faction's (the user). Since 2026-12-09 at the hive's
 	# rate: bombardStrataPerFPDay troops a fleet point a day, bombardFuelPerStratum fuel each - a troop is a stratum
 	"threatinc_reliefBombardEnabled": true,
 	# relief holds the orbit until the Threat army is gone, or until it is worn below defendMinStrength and the swarm
@@ -1034,6 +1049,13 @@
 	# ...once the hive has this many fuel plants: with one, losing the biggest always runs it dry, and the step put
 	# a fuel plant where a home forge would have stood (2026-10-03, run hw4o, month 24)
 	"threatinc_investFuelMinPlants": 2,
+	# the war's fuel is planned before the war (2026-12-17): until the opening and 240 days past it the hive wants
+	# plants making this much fuel a month per fleet point its strike fund gains a month - what the war's first 300 days
+	# burn. 0: it plans by what it has been burning, and goes to war on one or two plants (hw376e, hw385a: wiped out)
+	"threatinc_warFuelPerFP": 5,
+	# strata are hauled to the front system (stance PRESS) only once the war has opened, and never on the fuel of a
+	# campaign being saved for (2026-12-17); false: before the war too, 210-866k fuel burnt before the first strike
+	"threatinc_frontShiftAtWar": true,
 	# a seeding wave neither founded nor dead this many days (plus 30 a light year) after launch is
 	# re-steered once, then a bootstrap wave is moved to its planet's orbit and a colony's wave lost
 	# (2026-10-06, hw34b: a bootstrap wave stalled ten years and the hive never had volatiles for fuel)

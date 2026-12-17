@@ -545,6 +545,53 @@ public class ThreatFuel {
 		return runsDryWithout(commodityId, 0f);
 	}
 
+	/** When the opening last still waited (warFlow): the war's fuel is planned for WAR_FLOW_DAYS past it. */
+	protected static final String WAITED_AT = "openingWaitedAt";
+	/** Days after the opening the war's expected draw still floors the demand: twice buildDays, by when the trailing demand has seen the war. */
+	protected static final float WAR_FLOW_DAYS = 240f;
+
+	private static float warFlowCache = 0f;
+	private static float warFlowDay = Float.NaN;
+
+	/**
+	 * THE WAR'S FUEL, PLANNED BEFORE THE WAR (the user, 2026-12-17, the wiped-out seed e: "why not fix fuel"): fuel a
+	 * month the war will draw - warFuelPerFP x what the strike fund gains a month (measured over fifteen openings: the
+	 * first 300 days burn about 5 a fleet point). Until then the planner read the trailing demand alone, peacetime's 4k,
+	 * and the hive went to war on one or two plants with the rest a 120-day build away: hw385a and hw376e stood dry for
+	 * 9 and 8 of the war's first 10 months and no reinforcement flew. Held while the opening waits and WAR_FLOW_DAYS
+	 * after, so the first strikes cannot read a plant as surplus; 0 from then on, and with the knob at 0.
+	 */
+	protected static float warFlow(String commodityId) {
+		if (!Commodities.FUEL.equals(commodityId) || ThreatIncConfig.warFuelPerFP() <= 0f) return 0f;
+		float today = ThreatPosture.today();
+		if (today == warFlowDay) return warFlowCache;
+		warFlowDay = today;
+		warFlowCache = 0f;
+		if (IncursionManager.openingWaits()) {
+			data().put(WAITED_AT, Global.getSector().getClock().getTimestamp());
+		} else {
+			Object at = data().get(WAITED_AT);
+			if (!(at instanceof Long) || Global.getSector().getClock().getElapsedDaysSince((Long) at) >= WAR_FLOW_DAYS) return 0f;
+		}
+		warFlowCache = ThreatIncConfig.warFuelPerFP() * ThreatColonyManager.strikeFundPerMonth();
+		return warFlowCache;
+	}
+
+	/** The demand a month the planner builds and retires producers by: the trailing demand, at least the coming war's (warFlow). */
+	public static float plannedDemand(String commodityId) {
+		return plannedDemand(commodityId, false);
+	}
+
+	protected static float plannedDemand(String commodityId, boolean lessFoundings) {
+		return Math.max(demandPerMonth(commodityId, lessFoundings), warFlow(commodityId));
+	}
+
+	/** Whether the plants standing and building make less a month than the coming war draws (warFlow): the stock banked is no answer, the first strikes empty it. Answered one plant a SHORT_DAYS (planHiveEconomy's "war" step). */
+	public static boolean shortForWar(String commodityId) {
+		float want = warFlow(commodityId);
+		return want > 0f && perMonth(commodityId) + comingPerMonth(commodityId) < want;
+	}
+
 	/** runsDry with {@code lost} a month of production gone. */
 	protected static boolean runsDryWithout(String commodityId, float lost) {
 		if (!planned() || !observed(commodityId, SHORT_DAYS)) return false;
@@ -574,7 +621,7 @@ public class ThreatFuel {
 	/** surplus, read against the demand less the held foundings' own bookings when {@code lessFoundings} (canFound, K4). */
 	public static boolean surplus(String commodityId, boolean lessFoundings) {
 		if (!planned() || !observed(commodityId, buildDays(commodityId))) return false;
-		float demand = demandPerMonth(commodityId, lessFoundings);
+		float demand = plannedDemand(commodityId, lessFoundings);
 		return perMonth(commodityId) >= demand && stock(commodityId) >= demand * buildDays(commodityId) / 30f;
 	}
 
@@ -590,7 +637,7 @@ public class ThreatFuel {
 	 */
 	public static boolean surplusProducer(MarketAPI market, String commodityId) {
 		if (!surplus(commodityId)) return false;
-		return perMonth(commodityId) - outputOf(market, commodityId) >= demandPerMonth(commodityId);
+		return perMonth(commodityId) - outputOf(market, commodityId) >= plannedDemand(commodityId);
 	}
 
 	/**
@@ -660,6 +707,7 @@ public class ThreatFuel {
 	/** On load: no unmet bill of the session left behind is booked against the loaded one. */
 	public static void forget() {
 		UNMET.clear();
+		warFlowDay = Float.NaN;
 	}
 
 	/**
@@ -826,9 +874,10 @@ public class ThreatFuel {
 		float stock = stock(commodityId);
 		return "Hive stock plan: " + commodityId + " " + (int) stock + " in stock, demand " + (int) demand
 				+ "/mo trailing over " + (int) buildDays(commodityId) + " d, made " + (int) made + "/mo (+"
-				+ (int) coming + " building), covers " + (demand > 0f ? String.format("%.1f", stock / demand) : "-")
+				+ (int) coming + " building" + (warFlow(commodityId) > 0f ? ", the war wants " + (int) warFlow(commodityId) : "") + "), covers " + (demand > 0f ? String.format("%.1f", stock / demand) : "-")
 				+ " months; " + (runsDry(commodityId) ? "runs dry" : surplus(commodityId) ? "surplus" : "holds")
 				+ (wantsSpare(commodityId) ? ", wants a spare" : "")
+				+ (shortForWar(commodityId) ? ", short for the war" : "")
 				+ (observed(commodityId, buildDays(commodityId)) ? "" : ", still watching");
 	}
 

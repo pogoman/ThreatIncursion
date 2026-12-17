@@ -64,6 +64,8 @@ public class ThreatSuppression {
 		public float fleet, marines, days;
 		/** Swarm points standing in the system, what its worlds bud a day together, and what they bud before they are sealed. */
 		public float standing, budPerDay, budBeforeSealed;
+		/** Of the worlds' staged points, what stands up in one go once they are attacked (ThreatBudding.stagedAtOnce). */
+		public float staged;
 		/** What a siege takes. */
 		public float fleetNeed, marinesNeed, daysNeed;
 		/** The fuel past the passage, what the sat bombs take of it, and how many worlds they cover. */
@@ -148,7 +150,8 @@ public class ThreatSuppression {
 			w.down = ThreatPurgeFGI.raidTargets(m).isEmpty();
 			p.worlds.add(w);
 			p.budPerDay += w.budPerDay;
-			p.budBeforeSealed += Math.min(w.canBud, w.budPerDay * sealDays);
+			p.staged += ThreatBudding.stagedAtOnce(m);
+			p.budBeforeSealed += Math.min(w.canBud, ThreatBudding.stagedAtOnce(m) + w.budPerDay * sealDays);
 			if (ThreatGroundFronts.getFront(m.getId()) == null && (p.landing == null || w.digIn < p.landing.digIn)) p.landing = w;
 		}
 		p.standing = standing(system);

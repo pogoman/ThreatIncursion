@@ -604,6 +604,9 @@ of vitality (`ThreatColonyManager.wornDownFactor`): a disrupted Core runs at `co
 when fresh and at zero once it carries `defenseWearDays`, so a Core hit again and again drags
 vitality below the flat 25 percent it used to floor at.
 
+**Since 2026-12-16 a hive takes no commando raid:** nothing of its own can be disrupted since the strata
+(`FabricationCore.canBeDisrupted`), so `ThreatPurgeFGI.doCustomRaidAction` skips the raid. The doctrine below is history.
+
 **Raid doctrine** (Sept 2026, `ThreatPurgeFGI.pickRaidTarget` / `raidValue`): each commando
 raid lands on the industry worth most on that world right now. Fabrication Core 100 (the kill),
 Swarm Nexus 60, port 12 per growth input the world ships in (the trickle rule starves it), and

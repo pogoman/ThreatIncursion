@@ -290,7 +290,8 @@ alone):
     module `combat.ai.N` raises `BACK_OFF` on its own rules without asking it, and `BasicShipAI`'s
     maneuver picker reads `BACK_OFF` raw. So vanilla's aggro flags cannot close the range alone.
   - `N`'s rules: a ship closer to its target than its allies' strength-weighted mean distance by more
-    than 300 (cautious 100, timid 10; halved with no shield or phase cloak - every Threat hull) backs
+    than 300 (cautious 100, timid 10; halved with no shield or phase cloak -
+    not the Threat: its hulls have shields in `ship_data.csv`, corrected 2026-12-16) backs
     off for a second - the standoff ring, and the whole line walking back as the player advances.
     Aggressive and reckless skip it unless their hull is nearly gone. A second rule backs an idle ship
     (flux ~0) off a target beyond its weapon range and inside 3,000, for 1-6 s, on any personality.

@@ -7168,6 +7168,29 @@ public class IncursionManager implements EveryFrameScript, ColonyDecivListener,
 		}
 	}
 
+	/**
+	 * ENDED STRIKES AND TASK FORCES LEAVE THE SAVE (2026-12-16): the purge list's fix (pruneEndedPurges) left these two
+	 * alone. hw375b at war day 3,802 held 191 strikes, 169 of them ended, and 138 task forces: 4.3 MB of a 29 MB save.
+	 * Every reader of either list skips an ended one. Once a day (ThreatGrandFleets.daily).
+	 */
+	public static void pruneEndedOperations() {
+		pruneEnded(getStrikeList(), "strike(s)", "strikeprune");
+		pruneEnded(getResponseList(), "task force(s)", "responseprune");
+	}
+
+	/** Drops every ended intel from a list of the save's. */
+	protected static void pruneEnded(List<Object> list, String what, String logKey) {
+		int before = list.size();
+		for (java.util.Iterator<Object> it = list.iterator(); it.hasNext();) {
+			Object curr = it.next();
+			if (!(curr instanceof com.fs.starfarer.api.impl.campaign.intel.BaseIntelPlugin)
+					|| ((com.fs.starfarer.api.impl.campaign.intel.BaseIntelPlugin) curr).isEnded()) it.remove();
+		}
+		if (list.size() < before) {
+			ThreatIncConfig.logQuiet(logKey, "Operations: " + (before - list.size()) + " ended " + what + " off the list, " + list.size() + " kept");
+		}
+	}
+
 	public static int countActivePurges() {
 		return countActiveFGIs(getPurgeList());
 	}

@@ -738,3 +738,11 @@ build battlestations and upgrade them all the way through the star fortress".
 Not checked in game: how long vanilla keeps a beaten station disrupted against how soon a district falls (whether
 the swarm ever gets its claim in), a claimed station's card, a station claimed while upgrading, the release of a
 part-eaten station (`releaseClaim` puts it under vanilla's build, which keeps it out of the fight until rebuilt).
+
+## 13. A LANDING GONE TO GROUND EATS NOTHING (2026-12-16, the user; run in hw375b/c)
+
+The user: "they should start rebuilding as the swarm are essentially dormant". While `GroundFront.grounded`
+(`ground-war-orbit-control.md`, "Gone to ground") `ThreatOccupation.tick` releases every claim (`releaseAll`, as section 7
+rebuilds a retaken one) and returns: no claim, no consumption, no budding, no lift-off; vanilla's deciv is still held off.
+The districts stay the swarm's. Coming up, `wake` claims one industry a district held on the `onTake` order, so a
+rebuilding one resumes from what is still eaten. What was consumed whole stays gone.

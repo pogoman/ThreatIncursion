@@ -3115,8 +3115,13 @@ public class ThreatFactionView {
 		if (p == null || p.worlds.isEmpty()) return;
 		Color h = Misc.getHighlightColor();
 		Color neg = Misc.getNegativeHighlightColor();
-		prompt.addPara("Swarm: %s fleet points standing, %s more a day once you enter.", 10f, h,
-				Misc.getWithDGS((int) p.standing), Misc.getWithDGS((int) p.budPerDay));
+		if (p.staged >= 1f) {
+			prompt.addPara("Swarm: %s fleet points standing, %s staged, %s more a day once you enter.", 10f, h,
+					Misc.getWithDGS((int) p.standing), Misc.getWithDGS((int) p.staged), Misc.getWithDGS((int) p.budPerDay));
+		} else {
+			prompt.addPara("Swarm: %s fleet points standing, %s more a day once you enter.", 10f, h,
+					Misc.getWithDGS((int) p.standing), Misc.getWithDGS((int) p.budPerDay));
+		}
 		com.fs.starfarer.api.ui.LabelAPI need = prompt.addPara("A siege takes %s fleet points, %s marines, %s days.", 3f, h,
 				Misc.getWithDGS((int) p.fleetNeed), Misc.getWithDGS((int) p.marinesNeed), "" + (int) p.daysNeed);
 		need.setHighlightColors(p.fleetShort() ? neg : h, p.marinesShort() ? neg : h, p.daysShort() ? neg : h);

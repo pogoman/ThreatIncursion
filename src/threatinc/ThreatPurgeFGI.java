@@ -2820,8 +2820,8 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 			}
 		}
 		if (landingBlocked != null) {
-			ThreatIncConfig.log("Siege pass at " + rec.marketName + ": no landing - "
-					+ landingBlocked + "; raiding instead");
+			ThreatIncConfig.logQuiet("blocked:" + rec.marketId, "Siege pass at " + rec.marketName + ": no landing - "
+					+ landingBlocked);
 		}
 
 		// GROUND FRONT (docs/ground-war.md): with the war-strata softened and
@@ -2880,6 +2880,16 @@ public class ThreatPurgeFGI extends GenericRaidFGI {
 
 		Industry target = pickRaidTarget(market);
 		if (target == null) return;
+		// A RAID THAT CAN BREAK NOTHING IS NOT RUN (2026-12-16, hw376e): nothing of a hive's own is disrupted since the
+		// strata (FabricationCore.canBeDisrupted), and every raid picks the Core - 5,054 of 5,054 over four seeds read
+		// "+0d" or "repulsed". Each still added alarmPerRaid to the swarm's grudge, 14 passes a visit and a visit a day
+		// for a grand fleet that stays over another army's front (56 in one day over Dorus, hegemony's grudge 163: its
+		// worlds weighed x33 as targets), and filled the siege's report with raids that did nothing
+		if (!target.canBeDisrupted()) {
+			ThreatIncConfig.logQuiet("noraid:" + rec.marketId, "Siege pass at " + rec.marketName + ": no commando raid - the "
+					+ target.getCurrentName() + " cannot be disrupted");
+			return;
+		}
 		float before = target.getDisruptedDays();
 		float durMult = Global.getSettings().getFloat("punitiveExpeditionDisruptDurationMult");
 		boolean ok = new MarketCMD(market.getPrimaryEntity())

@@ -948,16 +948,18 @@ public class ThreatColonyManager {
 		// invest step below put a forge in every free slot. Forges never retire: hw4n
 		// sat fuel-starved on 209k supplies with no slot left for a plant. One a
 		// SHORT_DAYS, paced with the shortage answers (ThreatFuel.mayInvest)
+		// ...and, the same pace, while the plants fall short of what the coming war draws (2026-12-17, ThreatFuel.warFlow)
+		boolean forWar = ThreatFuel.shortForWar(Commodities.FUEL);
 		if (ThreatIncConfig.investFuelWhenTight() && ThreatFuel.enabled()
-				&& ThreatFuel.mayInvest(Commodities.FUEL) && ThreatFuel.wantsSpare(Commodities.FUEL)
+				&& ThreatFuel.mayInvest(Commodities.FUEL) && (forWar || ThreatFuel.wantsSpare(Commodities.FUEL))
 				&& canAffordFP(payerOf(market, payerId), structureFP())) {
 			for (int link = 0; link < CHAIN_LINKS.length; link++) {
 				if (!Commodities.FUEL.equals(linkStock(link))) continue;
 				// (2026-10-03, run hw4o: with one plant losing it always runs fuel dry, and
 				// the step took a home world's forge slot at month 24)
-				if (countLink(link) < ThreatIncConfig.investFuelMinPlants()) continue;
+				if (countLink(link) < (forWar ? 1 : ThreatIncConfig.investFuelMinPlants())) continue;
 				boolean placed = !hasLink(market, link);
-				if (tryBuildLink(market, link, "fuel tight", false, payerId)) {
+				if (tryBuildLink(market, link, forWar ? "war" : "fuel tight", false, payerId)) {
 					if (placed && hasLink(market, link)) ThreatFuel.answered(Commodities.FUEL);
 					return;
 				}
@@ -1403,7 +1405,7 @@ public class ThreatColonyManager {
 			}
 		});
 		float stock = ThreatFuel.stock(fuel);
-		float demand = ThreatFuel.demandPerMonth(fuel);
+		float demand = ThreatFuel.plannedDemand(fuel);
 		float made = ThreatFuel.perMonth(fuel);
 		// AS MANY AS THE SURPLUS SPARES (2026-10-07, after hw60: one a month gave five conversions in 77 months
 		// with 2.5M fuel banked at 70-130 months of demand while supplies bound every seeding and campaign):

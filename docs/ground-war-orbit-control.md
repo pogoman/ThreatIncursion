@@ -412,6 +412,25 @@ on the ground-front poll (it was monthly):
   `planRelief` then sends what the swarm there asks. While it holds the orbit nothing comes down: the swarm's
   landings, its guard's bombardment (`supportSlice`) and its break-up (`fabricateTroops`) all refuse a contested
   orbit, as they always did, and the marine convoys get through. Before, relief left after `guardDays` (90).
+- **Gone to ground (the user, 2026-12-16).** A Threat landing on a human world hides from losses it cannot take, from
+  orbit or the ground alike; no other side can. `tickGround` runs first in `tickFront`. Down it goes when standing it
+  loses `groundLossShare` (0.05) of its troops a day or more, it would not take the last district before dying, and it
+  outlasts itself standing: the sooner of its last troop and being thrown off, the world taken to push either way.
+  While `grounded` its force is 0 in the line and the marines' losses (`forceOf`), it holds and cannot push, and it
+  takes `groundLossMult` (0.1) of ground attrition and bombardment (`lossMultOf`). It comes up after `groundDwellDays` (3)
+  on end in which standing would cost under half the share: every poll with something to hide from starts them again, and a
+  fleet sent there counts within its leash, in battle or off station alike (`fireOverFP`); once down, a push closing in does not bring it up. The defenders'
+  doctrine looks again the moment it goes down. `effectiveStrength` / `defenseStrength` still read the real army, so
+  marine asks do not shrink while it hides. It is dormant: every industry it was eating is released and rebuilds from its
+  eaten share, and it claims, eats and buds nothing until it comes up (`ThreatOccupation.tick`, `wake`). Board: Force 0, State "to ground" on the Threat tab, the row tooltip gives
+  the troops and the multiplier. Off: `threatinc_groundEnabled` false.
+  | Sample (arithmetic, not a run) | Before | Marines hold | Marines push |
+  | --- | --- | --- | --- |
+  | 4,200 troops v 1,152, 1,984 FP over, no district held | dead 2.5 d | dead 21 d | thrown off 6 d |
+  | 5,000 v 1,500, 1,000 FP, 2 districts | dead 5 d | - | thrown off 18 d |
+  | 500 v 2,500, no fleet, 2 districts | dead 11.5 d | - | thrown off 18 d |
+
+- **Every fleet bombards, not relief alone (the user, 2026-12-16: "all fleets should be able to bomb threat if they control space").** `reliefBombarding` takes every order over its own world - the player's Deploy, guards, Defends - on station, out of battle, while the Threat does not hold the space (`threatHoldsSpace`, the board's Space column); it no longer needs the orbit clear of every Threat fleet, nor the defenders losing. Past what it carries and its supply line, a fleet over its own faction's world burns that world's spendable fuel (`hostPaysFire`). The entry below describes the rule as first built.
 - **Bombards the army while the defenders are losing (2026-10-03, the user).** Breaking hulls up for troops gives
   up the orbit, and the side that takes it now uses it. `tickReliefBombard`, on the front's tick beside
   `tickSwarmBombard`, uses the hive's rate since 2026-12-09 (`landingRazePerDay`: `bombardStrataPerFPDay` x its FP troops a day, `fuelPerStratum` each, split by fleet points; on/off `reliefBombardEnabled`). Before, the swarm's formula: 0.60 of the army per 30 days, times the

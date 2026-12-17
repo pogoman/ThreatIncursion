@@ -207,6 +207,10 @@ public class ThreatGroundFronts {
 		public boolean occupiedAnnounced;
 		/** CONSUMPTION (the user, 2026-10-28, docs/occupation.md 7): days each claim has been consumed, by industry id; the oldest claims, as many as districts held, advance (ThreatOccupation.active). Null on older saves. */
 		public Map<String, Float> consumeDays;
+		/** GONE TO GROUND (the user, 2026-12-16, {@link #tickGround}): a Threat landing hiding from losses it cannot take - no force in the line, groundLossMult of every loss. False on older saves. */
+		public boolean grounded;
+		/** Days before a landing gone to ground may come up again (groundDwellDays). */
+		public float groundDaysLeft;
 
 		public boolean isPlayerOwned() {
 			return factionId == null || Factions.PLAYER.equals(factionId);
@@ -1191,8 +1195,14 @@ public class ThreatGroundFronts {
 	 * not the current ones, so a prompt can quote what an order would do.
 	 */
 	public static float lineRate(GroundFront front, MarketAPI market, boolean landingPushes, boolean worldPushes) {
+		return lineRate(front, market, landingPushes, worldPushes, front != null && front.grounded);
+	}
+
+	/** As above with the landing gone to ground or standing, whichever it is now: to ground it has no force in the line and pushes nothing ({@link #tickGround}). */
+	protected static float lineRate(GroundFront front, MarketAPI market, boolean landingPushes, boolean worldPushes,
+			boolean grounded) {
 		if (front == null || market == null) return 0f;
-		float a = effectiveStrength(front);
+		float a = grounded ? 0f : effectiveStrength(front);
 		float d;
 		float coverD;
 		if (isHiveTarget(market)) {
@@ -1203,7 +1213,7 @@ public class ThreatGroundFronts {
 			coverD = defenderCoverIfDugIn(front); // cover is by days, whatever the stance (2026-10-24)
 		}
 		float coverA = coverIfDugIn(front); // cover is by days, whatever the stance (2026-10-24)
-		return lineRateOf(a, coverA, d, coverD, defenderPressure(front, market), landingPushes, worldPushes);
+		return lineRateOf(a, coverA, d, coverD, defenderPressure(front, market), landingPushes && !grounded, worldPushes);
 	}
 
 	/**
@@ -1293,7 +1303,7 @@ public class ThreatGroundFronts {
 		String where = change < 0f ? "the line stands" : "next " + layerName(market)
 				+ (rate < 0f ? " back" : " lost") + " in ~" + (int) Math.ceil(change) + " days";
 		return "Marines push with " + Misc.getWithDGS(Math.round(defenderPressure(front, market) * defenderCoverIfDugIn(front)))
-				+ " against the swarm's " + Misc.getWithDGS(Math.round(effectiveStrength(front) * coverMult(front))) + ": " + word
+				+ " against the swarm's " + Misc.getWithDGS(Math.round(forceOf(front))) + ": " + word
 				+ ", " + where + ".";
 	}
 
@@ -1336,6 +1346,7 @@ public class ThreatGroundFronts {
 	 */
 	public static String stateWord(GroundFront front, MarketAPI market, boolean fromLanding) {
 		if (front == null || market == null) return LINE_STALLED;
+		if (fromLanding && front.grounded) return LINE_TO_GROUND;
 		float rate = lineRate(front, market);
 		float r = fromLanding ? rate : -rate;
 		boolean pushes = fromLanding ? STANCE_PUSH.equals(front.stance) : defendersPush(front, market);
@@ -1380,6 +1391,8 @@ public class ThreatGroundFronts {
 	public static final String LINE_ENTRENCHED = "entrenched";
 	public static final String LINE_DUG_IN = "dug in";
 	public static final String LINE_HOLDING = "holding";
+	/** The swarm's alone: its landing has gone to ground ({@link #tickGround}). */
+	public static final String LINE_TO_GROUND = "to ground";
 
 	/** The suppression key the tick writes to front.state from the rate: HOLDING (key structures worn) while the landing gains, GRINDING (defence structures held) inside the band, FOOTHOLD (nothing) while it loses. */
 	public static String lineSuppressionState(float rate) {
@@ -1634,6 +1647,11 @@ public class ThreatGroundFronts {
 	 * front is exposed; consolidating counts as dug in). */
 	public static float defenseStrength(GroundFront front) {
 		return effectiveStrength(front) * coverMult(front);
+	}
+
+	/** What the front fights with now, cover in - the Force column's figure: 0 while it has gone to ground ({@link #tickGround}), {@link #defenseStrength} otherwise. */
+	public static float forceOf(GroundFront front) {
+		return front == null || front.grounded ? 0f : defenseStrength(front);
 	}
 
 	// ------------------------------------------------------------------
@@ -1927,8 +1945,13 @@ public class ThreatGroundFronts {
 		return front.marines <= 0f || front.marines < ThreatIncConfig.frontCollapseTroops();
 	}
 
-	/** The landing's ground losses a day at the given stance ({@link #attritionPerDay}); the tick's own figure. */
+	/** The landing's ground losses a day at the given stance ({@link #attritionPerDay}), cut by groundLossMult while it has gone to ground; the tick's own figure. */
 	public static float landingLossPerDay(GroundFront front, MarketAPI market, boolean pushing) {
+		return standingLossPerDay(front, market) * lossMultOf(front);
+	}
+
+	/** The landing's ground losses a day as it would take them standing, gone to ground or not. */
+	protected static float standingLossPerDay(GroundFront front, MarketAPI market) {
 		if (front == null || market == null) return 0f;
 		float coverA = coverIfDugIn(front); // cover is by days, whatever the stance (2026-10-24)
 		return attritionPerDay(front.marines, defenderStrength(market), effectiveStrength(front) * coverA,
@@ -1945,7 +1968,7 @@ public class ThreatGroundFronts {
 		boolean hive = isHiveTarget(market);
 		float cover = hive ? 1f : defenderCoverMult(front) * defenderOverExtendMult(front);
 		float veteran = hive ? 1f : ThreatMarineXP.lossMult(ThreatMarineXP.colonyLevel(market));
-		return attritionPerDay(troops, effectiveStrength(front) * coverMult(front), defenderStrength(market), cover, veteran);
+		return attritionPerDay(troops, forceOf(front), defenderStrength(market), cover, veteran);
 	}
 
 	/**
@@ -2315,6 +2338,10 @@ public class ThreatGroundFronts {
 		// no notice: a siege announces its landing and its end, nothing between (user, 2026-09-27)
 		}
 
+		// before any of the tick's losses fall: the swarm goes to ground under a rate it cannot take (2026-12-16)
+		tickGround(front, market, elapsedDays);
+		pushing = STANCE_PUSH.equals(front.stance);
+
 		// attrition: THE ATTRITION RULE (attritionPerDay) - the odds, the cover, the men
 		ThreatMarineXP.frontLose(front, landingLossPerDay(front, market, pushing) * elapsedDays);
 		// The defenders bleed too (2026-09-08). Before this the garrison was a
@@ -2471,7 +2498,7 @@ public class ThreatGroundFronts {
 		// every tick at Eldfell - pushing spends the cover that made the push pay, digging in
 		// regrows it): a stance the doctrine chose holds doctrineDwellDays before it looks again
 		if (front.doctrineDaysLeft > 0f) front.doctrineDaysLeft -= elapsedDays;
-		if (!front.isPlayerOwned() && !isDry(front) && !lastStratumProtected(front, market)
+		if (!front.isPlayerOwned() && !front.grounded && !isDry(front) && !lastStratumProtected(front, market)
 				&& front.doctrineDaysLeft <= 0f) {
 			if (STANCE_ENTRENCH.equals(front.stance) && doctrinePushes(front, market)) {
 				orderPush(front);
@@ -2877,31 +2904,65 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 				* ThreatIncConfig.expeditionFuelPerPointLY();
 	}
 
+	/** Whether the Threat holds the space over the world (the board's Space column, {@link #spaceHolder}): no fleet bombards a landing under it. */
+	public static boolean threatHoldsSpace(MarketAPI market) {
+		return Factions.THREAT.equals(spaceHolder(market));
+	}
+
+	/** Whether the world's own stock pays for a fleet's fire on the landing there past its supply line: a world of the fleet's own faction its {@link #ordnanceSources} leave out (a player's guard sent from another colony). */
+	protected static boolean hostPaysFire(CampaignFleetAPI fleet, String factionId, MarketAPI market) {
+		return factionId != null && factionId.equals(market.getFactionId()) && !ordnanceSources(fleet, factionId).contains(market);
+	}
+
+	/** Fuel a fleet could put into its fire on the landing: what it carries above its passage home, its supply line's, the world's own ({@link #hostPaysFire}). */
+	protected static float landingFuelAvailable(CampaignFleetAPI fleet, String factionId, MarketAPI market) {
+		return ordnanceAvailable(fleet, factionId, reliefFuelHome(fleet, market))
+				+ (hostPaysFire(fleet, factionId, market) ? ThreatReserves.spendable(market, Commodities.FUEL) : 0f);
+	}
+
+	/** Pays that fire, in the order {@link #landingFuelAvailable} counts it. Returns the fuel paid. */
+	protected static float payLandingFuel(CampaignFleetAPI fleet, String factionId, MarketAPI market, float fuel) {
+		float paid = payOrdnance(fleet, factionId, fuel, reliefFuelHome(fleet, market));
+		if (paid < fuel && hostPaysFire(fleet, factionId, market)) {
+			paid += ThreatReserves.drawSpendable(market, Commodities.FUEL, fuel - paid);
+		}
+		return paid;
+	}
+
 	/**
-	 * The relief forces that bombard this Threat army now: on station over its
-	 * world, no Threat fleet there to fight first, the defenders losing
-	 * ({@link #defendersLosing}), each with the fuel for {@code days} above
-	 * its passage home ({@link #reliefFuelHome}). Empty otherwise.
+	 * The fleets that bombard this Threat army now: EVERY fleet under orders at its
+	 * world, whoever's and whatever the order (the user, Pelesius, 2026-12-16: "all
+	 * fleets should be able to bomb threat if they control space"; relief alone until
+	 * then) - on station, out of battle, the Threat not holding the space
+	 * ({@link #threatHoldsSpace}), each with the fuel for {@code days}
+	 * ({@link #landingFuelAvailable}). Empty otherwise. The player's own fleet
+	 * bombards from the dock ({@link #bombardLanding}).
 	 */
 	protected static List<ThreatFleetOrders.Order> reliefBombarding(GroundFront front, MarketAPI market, float days) {
+		return reliefBombarding(front, market, days, lossMultOf(front));
+	}
+
+	/** As above with the landing's losses cut by {@code lossMult}: 1 asks who would fire on it standing. */
+	protected static List<ThreatFleetOrders.Order> reliefBombarding(GroundFront front, MarketAPI market, float days, float lossMult) {
 		List<ThreatFleetOrders.Order> out = new ArrayList<ThreatFleetOrders.Order>();
 		if (front == null || market == null || !isThreatOwned(front) || isHiveTarget(market)) return out;
 		if (!ThreatIncConfig.reliefBombardEnabled() || market.getPrimaryEntity() == null) return out;
 		// while it has the fuel, whoever is winning on the ground (the user, 2026-12-09; until then only while
 		// the defenders were losing)
-		if (threatOverWorld(market)) return out;
+		if (threatHoldsSpace(market)) return out;
 		for (ThreatFleetOrders.Order o : ThreatFleetOrders.all()) {
-			if (!o.relief || !market.getId().equals(o.targetId)) continue;
-			if (o.fleet == null || !o.fleet.isAlive() || o.fleet.isExpired()) continue;
+			// a landed strike's fleets stand on orders here too: the swarm never fires on its own
+			if (!market.getId().equals(o.targetId) || Factions.THREAT.equals(o.factionId)) continue;
+			if (o.fleet == null || !o.fleet.isAlive() || o.fleet.isExpired() || o.fleet.getBattle() != null) continue;
 			if (!ThreatFleetOrders.nearPlanet(o.fleet, market.getPrimaryEntity())) continue;
-			float need = landingRazePerDay(front, o.fleet.getFleetPoints()) * fuelPerStratum() * days;
-			if (ordnanceAvailable(o.fleet, o.factionId, reliefFuelHome(o.fleet, market)) < need) continue;
+			float need = landingRazePerDay(front, o.fleet.getFleetPoints(), lossMult) * fuelPerStratum() * days;
+			if (landingFuelAvailable(o.fleet, o.factionId, market) < need) continue;
 			out.add(o);
 		}
 		return out;
 	}
 
-	/** Whether this relief is bombarding the Threat landing on its world now ({@link #reliefBombarding}): on station, the orbit clear, a day's fuel above its passage home. A relief that is does not go home on a quiet system (ThreatFleetOrders.reliefQuiet). */
+	/** Whether this order's fleet is bombarding the Threat landing on its world now ({@link #reliefBombarding}). A relief that is does not go home on a quiet system (ThreatFleetOrders.reliefQuiet). */
 	public static boolean reliefFires(ThreatFleetOrders.Order o) {
 		if (o == null || o.targetId == null) return false;
 		MarketAPI market = Global.getSector().getEconomy().getMarket(o.targetId);
@@ -2910,9 +2971,9 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 	}
 
 	/**
-	 * Troops the relief over the world bombards off this Threat army per 30
-	 * days - the tick's own arithmetic ({@link #tickReliefBombard}); 0 when no
-	 * relief fires. The board quotes it.
+	 * Troops the fleets over the world bombard off this Threat army per 30
+	 * days - the tick's own arithmetic ({@link #tickReliefBombard}); 0 when
+	 * none fires. The board quotes it.
 	 */
 	public static float reliefBombardPer30Days(GroundFront front, MarketAPI market) {
 		float fp = 0f;
@@ -2933,24 +2994,179 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 	 * fp + its defence): 280 FP took 6 of 2,454 troops a day where the same fleet razes 280 strata off a hive.
 	 */
 	public static float landingRazePerDay(GroundFront front, float fp) {
-		if (front == null || fp <= 0f) return 0f;
-		return Math.min(Math.max(0f, front.marines), hiveRazePerDay(fp));
+		return landingRazePerDay(front, fp, lossMultOf(front));
 	}
 
-	/** A poll of the relief over a Threat army ({@link #reliefBombarding}): each firing fleet pays its fuel, the army loses the troops, and one that falls below frontMinMarines is destroyed. */
+	/** As above with the landing's losses cut by {@code lossMult}; the fuel stays fuelPerStratum a troop killed. */
+	protected static float landingRazePerDay(GroundFront front, float fp, float lossMult) {
+		if (front == null || fp <= 0f) return 0f;
+		return Math.min(Math.max(0f, front.marines), hiveRazePerDay(fp) * lossMult);
+	}
+
+	// ------------------------------------------------------------------
+	// GONE TO GROUND (the user, Pelesius 2026-12-16, 4,000 troops bombed away in two days:
+	// "when threat troops are about to be bombarded they go to ground to limit losses. while
+	// they are in this state they cannot attack or defend but their losses are greatly reduced
+	// like 90% ... humans can freely push as though there is 0 force against them ... threat
+	// should only choose to do this if attrition rates are too high ... a generalised response
+	// to attrition rates being too high that only the threat can do")
+	// ------------------------------------------------------------------
+
+	/** The fronts' poll, days: a fleet with the fuel for this much fire is one a landing must reckon with. */
+	protected static final float POLL_DAYS = 0.5f;
+
+	/** The share of its losses a front takes: groundLossMult gone to ground, 1 standing. */
+	public static float lossMultOf(GroundFront front) {
+		return front != null && front.grounded ? Math.max(0f, Math.min(1f, ThreatIncConfig.groundLossMult())) : 1f;
+	}
+
+	/** Days until the world's push throws the landing off at {@code rate}: every district it holds back, then the beachhead; unbounded while the line does not move against it. */
+	protected static float daysToThrownOff(GroundFront front, float rate) {
+		if (rate >= 0f || !lineMoves(rate)) return Float.MAX_VALUE;
+		float base = Math.max(1f, ThreatIncConfig.frontLineBaseDays());
+		return (Math.max(0f, base + front.pushProgress) + Math.max(0, front.strataHeld) * base) / -rate;
+	}
+
+	/**
+	 * Fleet points a landing here must reckon will fire on it: every fleet sent to the world, within its leash and with
+	 * the fuel for a poll's fire on troops standing, the Threat not holding the space. In battle or a step off station
+	 * it still counts ({@link #reliefBombarding} asks who fires this moment): the landings came up the moment the fleet
+	 * over them turned to fight, and went straight back down (the user, 2026-12-16).
+	 */
+	protected static float fireOverFP(MarketAPI market) {
+		if (market == null || market.getPrimaryEntity() == null || !ThreatIncConfig.reliefBombardEnabled()) return 0f;
+		if (threatHoldsSpace(market)) return 0f;
+		GroundFront front = getFront(market.getId());
+		float fp = 0f;
+		for (ThreatFleetOrders.Order o : ThreatFleetOrders.all()) {
+			if (!market.getId().equals(o.targetId) || Factions.THREAT.equals(o.factionId)) continue;
+			if (!ThreatFleetOrders.withinLeash(o.fleet, market.getPrimaryEntity())) continue;
+			float need = landingRazePerDay(front, o.fleet.getFleetPoints(), 1f) * fuelPerStratum() * POLL_DAYS;
+			if (landingFuelAvailable(o.fleet, o.factionId, market) >= need) fp += o.fleet.getFleetPoints();
+		}
+		return fp;
+	}
+
+	/**
+	 * Whether a Threat landing on a human world is better gone to ground, {@code extraLoss} troops a day
+	 * of fire expected on top of the fleets' over it (the player's, {@link #underPlayerFire}). Standing it
+	 * loses groundLossShare of its troops a day or more, it would not win the world first, and it outlasts
+	 * itself standing: the days to its last troop or to being thrown off, the world taken to push either way
+	 * - to ground it meets that push with nothing. One already down stays while standing would still cost it
+	 * half that share.
+	 */
+	protected static boolean betterToGround(GroundFront front, MarketAPI market, float extraLoss) {
+		if (!ThreatIncConfig.groundEnabled() || front == null || market == null) return false;
+		if (!isThreatOwned(front) || isHiveTarget(market) || front.finalPush || front.marines <= 0f) return false;
+		float loss = standingLossPerDay(front, market) + hiveRazePerDay(fireOverFP(market)) + Math.max(0f, extraLoss);
+		float share = Math.max(0f, ThreatIncConfig.groundLossShare()) * (front.grounded ? 0.5f : 1f);
+		if (loss <= 0f || loss < front.marines * share) return false;
+		float stand = front.marines / loss;
+		if (!ThreatOccupation.holdsAll(front, market) && !lastStratumProtected(front, market)) {
+			float win = lineRate(front, market, true, true, false);
+			if (win > 0f && lineMoves(win)) {
+				float base = Math.max(1f, ThreatIncConfig.frontLineBaseDays());
+				float left = Math.max(0f, base - front.pushProgress) + Math.max(0, market.getSize() - front.strataHeld - 1) * base;
+				if (left / win <= stand) return false;
+			}
+		}
+		// once down it stays until the losses ease: coming up as the push closes in only meets the fire standing
+		if (front.grounded) return true;
+		stand = Math.min(stand, daysToThrownOff(front, lineRate(front, market, false, true, false)));
+		float mult = Math.max(0f, Math.min(1f, ThreatIncConfig.groundLossMult()));
+		float down = Math.min(mult > 0f ? front.marines / (loss * mult) : Float.MAX_VALUE,
+				daysToThrownOff(front, lineRate(front, market, false, true, true)));
+		return down > stand;
+	}
+
+	/** Debug log only: every figure {@link #betterToGround} reads, and for each fleet under orders at the world why it does or does not count as firing. */
+	protected static String groundReport(GroundFront front, MarketAPI market) {
+		StringBuilder sb = new StringBuilder(market.getName());
+		sb.append(front.grounded ? " [to ground, " + front.groundDaysLeft + " d dwell]" : " [standing]");
+		sb.append(" troops ").append((int) front.marines).append(", pool ").append((int) front.budPool);
+		sb.append(", districts ").append(front.strataHeld).append("/").append(market.getSize());
+		sb.append(", progress ").append(front.pushProgress).append(", stance ").append(front.stance);
+		sb.append(", final push ").append(front.finalPush);
+		sb.append(", ground loss/d standing ").append(standingLossPerDay(front, market));
+		sb.append(", line if both push ").append(lineRate(front, market, true, true, false));
+		sb.append(", space ").append(spaceHolder(market)).append(", fire over it ").append(fireOverFP(market)).append(" FP, better to ground ").append(betterToGround(front, market, 0f));
+		List<ThreatFleetOrders.Order> standing = reliefBombarding(front, market, POLL_DAYS, 1f);
+		List<ThreatFleetOrders.Order> now = reliefBombarding(front, market, POLL_DAYS);
+		for (ThreatFleetOrders.Order o : ThreatFleetOrders.all()) {
+			if (!market.getId().equals(o.targetId) || o.fleet == null) continue;
+			sb.append(" | ").append(o.fleet.getName()).append(" (").append(o.factionId).append(") ").append(o.fleet.getFleetPoints()).append(" FP");
+			sb.append(standing.contains(o) ? ", fires on it standing" : ", no fire on it standing").append(now.contains(o) ? ", firing now" : ", not firing now");
+			sb.append(", battle ").append(o.fleet.getBattle() != null);
+			sb.append(", on station ").append(market.getPrimaryEntity() != null && ThreatFleetOrders.nearPlanet(o.fleet, market.getPrimaryEntity()));
+			if (Factions.THREAT.equals(o.factionId)) continue;
+			sb.append(", fuel ").append((int) landingFuelAvailable(o.fleet, o.factionId, market)).append(" of ")
+					.append((int) (landingRazePerDay(front, o.fleet.getFleetPoints(), 1f) * fuelPerStratum() * POLL_DAYS)).append(" for a poll standing");
+		}
+		CampaignFleetAPI player = Global.getSector().getPlayerFleet();
+		if (player != null && market.getPrimaryEntity() != null && ThreatFleetOrders.nearPlanet(player, market.getPrimaryEntity())) {
+			sb.append(" | the player's own fleet is here, ").append(player.getFleetPoints()).append(" FP");
+		}
+		return sb.toString();
+	}
+
+	/** The landing goes to ground: its push is off, and the defenders' doctrine looks again at once. */
+	protected static void goToGround(GroundFront front, MarketAPI market, String why) {
+		front.groundDaysLeft = Math.max(0f, ThreatIncConfig.groundDwellDays()); // from the last fire, not the first
+		if (front.grounded) return;
+		front.grounded = true;
+		orderEntrench(front);
+		front.defenderDoctrineDaysLeft = 0f;
+		ThreatIncConfig.log("Threat front at " + market.getName() + " goes to ground: " + why + ", " + (int) front.marines + " troops");
+	}
+
+	/**
+	 * GONE TO GROUND, one tick, before the tick's losses fall. The swarm's answer to losses it cannot take,
+	 * from orbit or the ground alike ({@link #betterToGround}); no other side has it. Down there it has no
+	 * force: it cannot push, the world's push meets nothing and loses nothing, and it takes groundLossMult of
+	 * every loss. It comes up after groundDwellDays on end in which standing would have cost it little. It eats nothing
+	 * down there and what it was eating rebuilds (ThreatOccupation.tick, wake).
+	 */
+	protected static void tickGround(GroundFront front, MarketAPI market, float elapsedDays) {
+		// every poll on the player's own worlds, the switches below anywhere
+		if (ThreatIncConfig.debugLogging() && isThreatOwned(front) && !isHiveTarget(market) && market.isPlayerOwned()) {
+			ThreatIncConfig.log("Ground check " + groundReport(front, market));
+		}
+		if (betterToGround(front, market, 0f)) {
+			goToGround(front, market, perDay(standingLossPerDay(front, market) * 30f) + " a day on the ground and "
+					+ (int) hiveRazePerDay(fireOverFP(market)) + " from orbit");
+		} else if (front.grounded) {
+			// up only after groundDwellDays on end with nothing to hide from
+			front.groundDaysLeft -= elapsedDays;
+			if (front.groundDaysLeft > 0f && ThreatIncConfig.groundEnabled()) return;
+			front.grounded = false;
+			front.groundDaysLeft = 0f;
+			front.doctrineDaysLeft = 0f;
+			ThreatIncConfig.log("Threat front at " + market.getName() + " comes up: " + (int) front.marines + " troops; "
+					+ groundReport(front, market));
+			ThreatOccupation.wake(front, market);
+		}
+	}
+
+	/** Whether the landing would meet a day of the player's fire by fp from the ground: there already, or better there under it. The dock's prompt and the day itself read it alike. */
+	public static boolean underPlayerFire(MarketAPI market, float fp) {
+		GroundFront front = market != null ? getFront(market.getId()) : null;
+		return front != null && (front.grounded || betterToGround(front, market, hiveRazePerDay(fp)));
+	}
+
+	/** A poll of the fleets over a Threat army ({@link #reliefBombarding}): each firing fleet pays its fuel, the army loses the troops, and one that falls below frontMinMarines is destroyed. */
 	protected static void tickReliefBombard(GroundFront front, MarketAPI market, float elapsedDays) {
 		if (elapsedDays <= 0f) return;
 		List<ThreatFleetOrders.Order> firing = reliefBombarding(front, market, elapsedDays);
 		if (firing.isEmpty()) return;
 		float fp = 0f;
 		for (ThreatFleetOrders.Order o : firing) fp += o.fleet.getFleetPoints();
-		float loss = Math.min(Math.max(0f, front.marines), hiveRazePerDay(fp) * elapsedDays);
+		float loss = Math.min(Math.max(0f, front.marines), hiveRazePerDay(fp) * lossMultOf(front) * elapsedDays);
 		if (loss <= 0f) return;
 		// each fleet pays for its share of the troops, fuelPerStratum a troop
 		float fuel = 0f;
 		for (ThreatFleetOrders.Order o : firing) {
 			float share = o.fleet.getFleetPoints() / Math.max(1f, fp);
-			fuel += payOrdnance(o.fleet, o.factionId, loss * share * fuelPerStratum(), reliefFuelHome(o.fleet, market));
+			fuel += payLandingFuel(o.fleet, o.factionId, market, loss * share * fuelPerStratum());
 		}
 		float per30 = loss / elapsedDays * 30f;
 		ThreatMarineXP.frontLose(front, loss);
@@ -2995,7 +3211,7 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 	public static float landingBombardTroops(MarketAPI market, float fp) {
 		GroundFront front = market != null ? getFront(market.getId()) : null;
 		if (!isThreatOwned(front) || isHiveTarget(market)) return 0f;
-		return landingRazePerDay(front, fp);
+		return landingRazePerDay(front, fp, underPlayerFire(market, fp) ? Math.max(0f, Math.min(1f, ThreatIncConfig.groundLossMult())) : 1f);
 	}
 
 	/**
@@ -3009,6 +3225,7 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 		float loss = Math.min(Math.max(0f, troops), landingBombardTroops(market, fp));
 		if (loss <= 0f) return 0f;
 		GroundFront front = getFront(market.getId());
+		if (underPlayerFire(market, fp)) goToGround(front, market, "under the player's " + (int) fp + " FP");
 		ThreatMarineXP.frontLose(front, loss);
 		ThreatIncConfig.log("Player over " + market.getName() + ": " + (int) fp + " FP bombard the Threat army - "
 				+ (int) loss + " troops, " + (int) front.marines + " left");

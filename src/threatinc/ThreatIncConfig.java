@@ -625,6 +625,8 @@ public class ThreatIncConfig {
 	public static boolean budOnSiegeSighted() { return b("threatinc_budOnSiegeSighted", true); }
 	/** Whether a hive with a siege seen bound for its system gives nothing out of it: no strike share, shift, relief swarm or seeding wave (ThreatBudding.holds). */
 	public static boolean holdOnSiegeSighted() { return b("threatinc_holdOnSiegeSighted", true); }
+	/** Whether a hive's staged points (swarms flown in for a strike) stand up in one go for its own defence, not at the budding flow (ThreatBudding.advance). */
+	public static boolean stagedDefendsAtOnce() { return b("threatinc_stagedDefendsAtOnce", false); }
 	/** The smallest swarm a world is ordered to bud against intruders in its system (ThreatBudding.pollEntry), in fleet points. */
 	public static float entryBudMinFP()       { return fd("threatinc_entryBudMinFP", 100f); }
 	/** Strata a day of bombardment by one fleet point razes off a hive (1: 1,000 FP raze a size-5 hive's 6,400 in 7 days). */
@@ -676,6 +678,14 @@ public class ThreatIncConfig {
 	public static float frontGrindBand()      { return f("threatinc_frontGrindBand"); }
 	/** THE DWELL (2026-10-29): days a stance NPC / swarm doctrine chose holds before the doctrine looks again (a landing's and the defenders' alike); 0 = every tick. */
 	public static float doctrineDwellDays()   { return f("threatinc_doctrineDwellDays"); }
+	/** GONE TO GROUND (2026-12-16, the user): whether a Threat landing on a human world hides from losses it cannot take (ThreatGroundFronts.tickGround). */
+	public static boolean groundEnabled()     { return b("threatinc_groundEnabled", true); }
+	/** The share of its losses a landing gone to ground takes, from orbit and on the ground. */
+	public static float groundLossMult()      { return f("threatinc_groundLossMult"); }
+	/** The share of its troops a day a landing must be losing standing before it weighs going to ground (half of it keeps one down there). */
+	public static float groundLossShare()     { return f("threatinc_groundLossShare"); }
+	/** Days on end without losses worth hiding from before a landing gone to ground comes up. */
+	public static float groundDwellDays()     { return f("threatinc_groundDwellDays"); }
 	/** The line's rate past which a side reads overrunning (the other overrun). */
 	public static float frontOverrunRate()    { return f("threatinc_frontOverrunRate"); }
 	/** The rate toward the defenders a colony's marines ask is sized to (ThreatGroundFronts.reliefNeed): push the army back. */
@@ -709,7 +719,7 @@ public class ThreatIncConfig {
 	public static boolean marineFleetXpTransfer() { return b("threatinc_marineFleetXpTransfer", true); }
 	/** Whether a swarm fleet over its own besieged hive breaks up its ships into the hive's ground troops (ThreatGroundFronts.breakUpForHive). */
 	public static boolean hiveBreakUpEnabled() { return fabricateEnabled() && b("threatinc_hiveBreakUpEnabled", true); }
-	/** Whether a relief force over its invaded world bombards the Threat army while the defenders are losing, at the hive's troops-per-FP rate (ThreatGroundFronts.tickReliefBombard). */
+	/** Whether every fleet under orders over an invaded world bombards the Threat army while the Threat does not hold the space, at the hive's troops-per-FP rate (ThreatGroundFronts.tickReliefBombard). */
 	public static boolean reliefBombardEnabled() { return b("threatinc_reliefBombardEnabled", true); }
 	/** Whether a relief force holds its world's orbit until the Threat army there is gone (ThreatFleetOrders.sendRelief); off, guardDays and home. */
 	public static boolean reliefStays() { return b("threatinc_reliefStays", true); }
@@ -838,6 +848,10 @@ public class ThreatIncConfig {
 	public static float hiveSurplusMult() { return f("threatinc_hiveSurplusMult"); }
 	/** Whether idle supplies build a fuel plant instead of a forge while fuel is tight (ThreatColonyManager's invest step, ThreatFuel.wantsSpare). */
 	public static boolean investFuelWhenTight() { return b("threatinc_investFuelWhenTight", true); }
+	/** Fuel a month the planner expects the coming war to draw per fleet point the strike fund gains a month (ThreatFuel.warFlow); 0 plans by the trailing demand alone. */
+	public static float warFuelPerFP() { return fd("threatinc_warFuelPerFP", 5f); }
+	/** Whether strata are hauled to the front system only once the war has opened, above the fuel of the campaign being saved for (ThreatBudding.shift). */
+	public static boolean frontShiftAtWar() { return b("threatinc_frontShiftAtWar", true); }
 	/** The fuel plants the hive needs before investFuelWhenTight applies: with one, ThreatFuel.wantsSpare is always true. */
 	public static int investFuelMinPlants() { return i("threatinc_investFuelMinPlants"); }
 	/** Days a seeding wave may take beyond 30 a light year before it counts as stalled: re-steered once, then moved in (bootstrap) or lost (ThreatColonyManager.checkWaveArrivals). */

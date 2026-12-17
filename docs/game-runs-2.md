@@ -3222,3 +3222,119 @@ Launched on the user's "Yes, run it". HEAD d80d9273, origin/main 0 ahead. 6.5 mi
 - **The trim works.** Without Ilm, x1.02. The three at Ilm stand at 600 FP for shares of 126-131: the flagship, a
   `fabricator_unit`, always stays. No guard came out under 0.8 x its share.
 - The relief count goes the way expected, but hw349b ran the older rules of 2026-12-14 and it is one run: not a measure.
+
+## s119 - 2026-12-16 20:17-21:14: two general seed games, a landing goes to ground (hw375b seed b, hw375c seed c, from day 0, jar 20:07:19)
+
+Launched on the user's "ok run two general seed tests". HEAD 7cd8140c (= origin/main, fetched 20:15) + the day's uncommitted
+work: every fleet bombards, going to ground, dormant while down, up only after 3 quiet days on end. 3,796 / 3,812 days in
+3,103 s side by side (73 / 74 a minute), war day 3,813 / 3,815, 0 exceptions, settings restored, snapshots every 300 days.
+Landings are counted from the logs ("Front deployed ... (threat)"), so they differ from older tables.
+
+| | hw363b | hw375b | hw373c | hw375c |
+|---|---|---|---|---|
+| landings | 171 | 214 | 136 | 92 |
+| destroyed by relief bombardment | 45 | 3 | 46 | 6 |
+| pushed off by the marines | 1 | 62 (56 while down) | 5 | 42 (37 while down) |
+| collapsed | 3 | 2 | 4 | 3 |
+| lifted off, the world eaten | 118 | 139 | 73 | 38 |
+| beaten, of those that ended | 29% | 33% | 43% | 57% |
+| structures eaten | 428 | 432 | 247 | 124 |
+| strikes | 139 | 192 | 92 | 65 |
+| hives at the end | 297 | 388 | 282 | 237 |
+| navies at the end | 27k | 42k | 111k | 129k |
+
+- **Going to ground works as asked**: 109 and 78 times, 2 of them from ground losses alone; median 13 and 7 days down, at most
+  43; 94% / 92% of the troops left on coming up. Bombardment pins, the marines finish.
+- **Dormant works**: 139 / 82 industries sent to rebuild, 75 / 37 claims resumed part eaten.
+- **No flicker**: 10 of the 53 second hidings came within 3 days of coming up. Their causes: every fleet overhead out of fuel,
+  then refuelled (Culann, Coatl); fleets beyond the leash for 3 days and back (Volturn, Yama); a landing that reckoned it
+  would win standing and then did not (Nortia). A fleet in battle on station stood over 1 and 2 of the 48 and 35 ups.
+- Dear when it happens: Culann 11,479 -> 8,205 and Nortia 7,874 -> 6,246 between coming up and going down again.
+- One game a seed, and hw363b is many rules older than hw375b: the wars' totals are not a measure of this rule. Seed c sits inside its
+  earlier four (hives 197-285); seed b's 388 hives is its highest yet, with its largest navy.
+
+## s120 - 2026-12-16 22:18 - 2026-12-17 morning: the overnight seed test before release (hw376-, jar 20:07:19, then the night's builds 23:18, 23:53, 00:12)
+
+Launched on the user's "general seed testing run overnight while i sleep. we are preparing for release so we are looking for bugs and any major/unexpected
+balance issues. please use checkpoint saves". Two new seeds from day 0 (hw376d NoelChristian, hw376e KorshidHobbs: 3,800 days each, 0 exceptions), then every
+question answered from their snapshots. No game of the night threw an exception.
+
+**Bugs found and fixed (in the jar of 00:12, uncommitted):**
+- **Ended strikes and task forces never left the save.** `threatinc_activeStrikes` / `threatinc_activeResponses` kept every ended one with its dead fleets:
+  references to strikes in seed d's snapshots 0 (w968) -> 960 (w3,732); the user's own save held 126 strikes, 120 of them over, and 58 task forces, 50 over.
+  `IncursionManager.pruneEndedOperations`, daily from `ThreatGrandFleets.daily`. The user's save resumed (hw383a): 25.6 -> 24.4 MB in the first days.
+- **Siege raids that could do nothing, 14 at a time, each feeding the swarm's grudge.** Nothing of a hive's own is disrupted since the strata
+  (`FabricationCore.canBeDisrupted` false), and `pickRaidTarget` always picks the Core: 5,054 of 5,054 commando raids over four seeds read "+0d" or
+  "repulsed". A grand fleet that stays over another army's front re-ran vanilla's 14 passes every day (`landStaying`), each +0.5 grudge: 56 in one day over
+  Dorus (hw376e w2,484), Hegemony's grudge 163, so its worlds weighed x33 as strike targets (`ThreatAlarm.targetMult`). `doCustomRaidAction` no longer runs
+  a raid whose target cannot be disrupted.
+
+**BALANCE: seed e's swarm is wiped out with no player** (87 hives at w1,375, 50 at w2,170, 14 at w2,783, 0 from w3,458; navies 284k) - the first unattended
+defeat since the December rules. Seed d: 325 hives at the end, navies 61k. Resumed from seed e's own snapshots, hives at ~w2,600 (from w992) and ~w3,310
+(from w1,646, already beaten down to 67):
+
+| rules | from w992 | from w1,646 |
+|---|---|---|
+| as they are | 18 (the original), 74 (hw378a) | 0 (the original), 0 (hw378b) |
+| staged swarms defend at once | 64 (hw379b) | 1 (hw379a) |
+| no losing hold (`offensiveHoldLosing` 0) | 25 (hw381b) | 0 (hw381a) |
+| **both** | **147 (hw380b), 114 (hw382b)** | **35 (hw380a), 38 (hw382a)** |
+
+From w1,315 (its peak): 119 at w2,634 as they are (hw377a), 107 with a campaign capped at 25% of the standing strata (hw377b; the trial is out of the code): the cap does
+nothing. So a swarm of ~85 hives at the war's opening can go either way, and one beaten under ~65 does not come back on today's rules.
+
+**What stands idle in a losing swarm.** Two stocks; from the checkpoints only freeing both helped, and from day 0 not even that (below):
+1. **Staged swarms defend at the budding pace.** A world's staged points are swarms that flew in whole for a strike; a strike that lapses leaves them there.
+   Its own defence spends them first (`ThreatBudding.take`), but at the flow, ~80-110 FP a day: at w2,127-2,133 Xuthus held 9,079 FP staged and met two 3,000-FP
+   sieges with one swarm of 110 FP a day (hw378b). 14-30k FP stood staged through the whole fall. Switch `threatinc_stagedDefendsAtOnce` (OFF): they stand up in
+   one go, in swarms of at most `strikeShiftMaxFP`; the siege estimate (`ThreatSuppression`, the player's and the NPCs') counts them.
+2. **The losing hold idles the fund.** From losing pressure 0.3 the campaign prices one month's income (~7k FP) and "the rest pays the pressed hives" - which
+   read "0 FP short" (hw146b noted the same at 45k): hw379b sat on 70-98k FP from w1,878 to w2,150 with its best target at 17k. Off alone it is worse
+   (hw381: the strikes drain the hives the staged points do not defend).
+
+**On a healthy swarm (seed d from w1,893, both on: hw383b)**: 228 hives at w2,700 against 249 in the original - no runaway.
+
+**Both rules from day 0 (hw384c seed c, hw384e seed e, 3,800 days, 0 exceptions): the checkpoint gain does not hold up.** Seed e: 106 hives at w1,412,
+92 at w1,870, 44 at w2,943, **1 at w3,800** - lost again, about 500 days later than hw376e. Seed c: 313 hives at w3,795 against 217 at w3,712 in hw375c (one
+game each). Lesson: a rule that rescues a game from its crisis is not shown to win it from the start; run day 0 before calling it a fix.
+
+**Ruled out: strikes staged longer than they can wait.** hw384e opened a 47,703-FP strike on Chicomoztoc at Ogre, read "181 d" to stage against
+`prongStagingDays` 60; 22 worlds flew in, it was dropped at 24,635 FP and 23-45k FP stood at Ogre for 300 days. But over 16 games the losing ones dropped 0-3
+such strikes each, and 35 of 80 read at 91+ days did leave.
+
+**The user's own save, cloned (hw383a, w2,892 -> w4,093): 0 exceptions**, 298 -> 407 hives, its file flat (24.4 -> 24.7 MB over 900 days).
+
+**The raid fix, 15 games: 0 "Siege pass (raid)" lines, 593 passes skipped.**
+
+**Seed e again from day 0 (hw385a today's rules, hw385b both trial rules, 3,000 days):** 0 hives from w2,517, and 10 at w2,970. The defeat is the seed's, not luck.
+
+**WHAT HOLDS SEED E: the war's opening bar (`threatinc_strikeStagedOpenFP`, a trial figure of 2026-10-10).** Every game opens on 40,000 FP in the fund and the
+first human siege lands 120-200 days later. Seed e held when it opened with more behind it (corrected 2026-12-17 morning: its enemies being 3 ly off is not the cause - seed c opens on the same Hegemony worlds - and no hive was known to any faction before any opening). The opening campaign costs 33-42k FP at either bar:
+
+| game | bar | opened | hives then | fund left | first siege | hives at the end |
+|---|---|---|---|---|---|---|
+| hw376e | 40k | w1,095 | 73 | 36k | w1,253 | 0 (w3,458) |
+| hw384e (both trial rules) | 40k | w1,247 | 75 | 9k | w1,412 | 1 (w3,800) |
+| hw385a | 40k | w883 | 54 | 10k | w1,038 | 0 (w2,517) |
+| hw385b (both trial rules) | 40k | w1,035 | 61 | 53k | w1,167 | 10 (w2,970) |
+| hw386a (from w642) | 100k | w1,074 | 67 | 63k | w1,269 | **103 (w3,158)** |
+| hw387a | 100k | w1,095 | 72 | 73k | w1,253 | **101 (w2,974)** |
+| hw386b (from w642) | 150k | w1,224 | 90 | 129k | w1,390 | **118 (w3,154)** |
+| hw387b | 150k | w1,095 | 91 | 111k | w1,254 | **90 (w2,975)** |
+| hw375c (seed c) | 40k | w1,308 | 90 | 41k | w1,440 | 217 |
+| hw376d (seed d) | 40k | w1,246 | 121 | 160k | w1,363 | 325 |
+
+4 of 4 hold on a higher bar, 0 of 4 on 40k. 100k and 150k read alike. The default is unchanged: the figure is the user's.
+
+**The higher bar on the healthy seeds (hw388c / hw388d, 100k, from day 0, 3,800 days, 0 exceptions):** seed c 355 hives at w3,801 (40k: 217 in hw375c, 313 in
+hw384c with both trial rules), seed d 246 at w3,798 (40k: 325 in hw376d). No runaway, one game each. So six games have run on a higher bar
+(100k: seed e twice, c, d; 150k: seed e twice) and the swarm was alive at the end of all six.
+
+**The last build (jar 05:34:01, the campaign cap taken out again, every default unchanged):** hw389b, seed c from w2,875, 359 days, 0 exceptions. hw391a, the user's other save
+cloned, 62 days, 0 exceptions, 114 of 123 strikes and 48 of 58 task forces pruned; stopped there by vanilla popups of its unattended fleet.
+
+**The fuel behind seed e's defeat and seed d's late opening (2026-12-17 morning, logs only, 51 full games):** the war opened before the second fuel plants on hw385a (256 days) and hw376e (159), whose stock then stood under 25k for 9 and 8 of the next 10 months; no other full game has more than 6. Seed d's opening waited because garrison shifts to "the front system" burned 210k (hw388d) and 547k fuel (hw376d) before the war. Sieges by w2,000: median 6 before 12-14 noon, 37 after. Reading and limits in `facts.md`, "WHAT CHANGED THAT LETS A SWARM BE WIPED OUT".
+
+**The two fixes run (hw392, 2026-12-17 08:08-08:40, jar 07:55:04, seeds e and d from the day-642 snapshots of hw376e / hw376d, 2,300 days, 0 exceptions):** the war plants were built before the war (a plant a month from w646) and nothing was hauled to a front before one existed; neither swarm ran short of fuel. Seed e lost all the same: opened w891 with 58 hives (w1,095 with 73 without the fixes), 0 hives from w2,400. Seed d opened w1,040, 216 hives at w2,900 (257 without). The harness died at 08:19 on a Ctrl+C of unknown origin; the games ran on, were stopped by process id at their last day and the settings restored by hand, so the last snapshots are hw392ed1591 and hw392dd1300 and no dumps were digested. Figures in `facts.md`, the 2026-12-17 DECISION entry.
+
+**The 100,000 bar on a new sector (hw393f, 2026-12-17 08:59-09:45, jar 07:55:04 + `strikeStagedOpenFP` 100000, seed f `save_AutumnChase_5191021596082440855`, normal, from day 0, 3,800 days, snapshots every ~300 days, 0 mod exceptions):** opened w972 with 66 hives; 97 hives at +300, 98 at +600, 120 at +900, 134 at +1,500, 220 at w3,802. Saves 10 MB at day 0, 19 MB at w3,211, 18 MB at w3,529. The founders' low was 17 of 105 hives at +540. Human worlds 50 at the start and the end. The pristine save is kept.

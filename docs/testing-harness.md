@@ -305,6 +305,19 @@ probe; the long fog-on run ng2a and its fog-off twin ng3a are called pd2a and pd
 any knob with the game closed, in the LunaLib store if it has a mod-options row, else in `saves/common/threatinc_test.json.data` (2026-12-16; read at launch and at each game load) (`threatinc_swarmFogOfWar false` for a fog-off
 twin); set it back afterwards, the store is global.
 **New-seed sector, 2026-10-09 (the user: "a brand new test with new seed from game start"):** `save_OceanPena_1024894203100914406`, generated 17:13 on the belt-guard build (17ae3681) by the recipe above, laptop panel only at 125% - every ng1-ng4 coordinate held, no `-Game` needed, the map up 20 s after Start game. Run from day 0 with `sbs.ps1 -Tags hw132a,hw132b,hw132c -Base save_OceanPena_1024894203100914406 -Days 4700` (`-Base` gives each game `newgame-prep.ps1`; `-Bases` would clone as is).
+**A player's save whose clock stops a day after loading (2026-12-17, `save_CaseySnowbank_5558478830323378821`, w2,867):** it was saved
+with a course laid to a jump point, and vanilla's "Order a jump to hyperspace / Leave" dialog waits for an answer.
+`debugPlayerIgnored` does not cover it: post key 2 (Leave) to the window once. 60 days later vanilla's "Accident Report"
+popups (the unattended fleet at 0% combat readiness) paused it again and again: use the other save, `..._792120850526323881`, which ran 1,200 days. To see why a game stands still use `gameshot.ps1`
+(the game's own screenshot); PrintWindow and CopyFromScreen both came back white.
+
+**Two more seeds, 2026-12-16 (jar 20:07):** `save_NoelChristian_1145783871889928509` (seed d, a normal game) and
+`save_KorshidHobbs_8973116279633881327` (seed e, the swarm is wiped out: the seed to try a losing-side rule on; use `-Base`,
+day 0 - its checkpoints flattered two rules that failed from the start). Never start a batch before the last one has written
+`done`: the dumps and the settings restore come after its games end, and the two fight (hw383's first launch hung).
+**New game at 1920x1080 (RC10):** New Game (1486,467), Generate (1334,289), Continue (400,768), mercenary (700,884), Normal
+(400,768), Skip tutorial (420,808), Start game (420,462, ~25 s), Esc, Exit (1224,696), OK (954,634).
+
 **Third seed, 2026-10-10 20:14 (the user: "random seed test yep proceed", after hw146 held all three games on OceanPena):** `save_ZhiFarah_3202965389391319559`, generated on the a68a032f build (bar 40000, hold 0.3) with the game pref at 1600x900 windowed on the 1920x1080 panel at 125% - the client came up 1280x768 and the recipe's coordinates missed, so every screen was shot with `step.ps1 -Game` and read by a sonnet agent. Positions that worked at that client (screen px = 2x the 640x384 shot): New Game (1064,330), GENERATE (918,198), Continue (200,552), mercenary start (400,638), Normal (224,552), Skip tutorial (240,582), Start game (242,326); the map was up within 100 s, F5 landed the save at 20:14. First batch hw148 from day 0 (`-Base`, `-Days 3800 -Snapshots 300`, ~55 min).
 **One sector per game (2026-10-11):** `-Base "hw154a=save_OceanPena_...;hw154b=save_ZhiFarah_...;hw154c=save_AphelionDysnomia_..."` gives each game its own pristine save with the new-game prep (`-Bases` still clones in-progress saves as they are); a random-seed batch then covers three sectors in one run.
 
@@ -592,3 +605,7 @@ war day 1,500 and 2,300, files `%TEMP%\threatinc-tests\jfr-<tag>-early|late.jfr`
 (inclusive and self shares; writes `<file>.tsv`), `jfrcmp.pl <early.tsv> <late.tsv> <sec/day early>
 <sec/day late> [regex]` (ms of CPU a game day, biggest growth first). The recorder costs a few percent;
 reading a recording takes seconds. First reading: `facts.md`, "WHY DOES THE GAME SLOW IN THE LATE WAR".
+
+- **Never follow `sbs-status.txt` with `tail -F` (2026-12-17, hw392).** Git Bash's tail held the file and every `Say` of `sbs.ps1` failed (`Add-Content`: used by another process): no status lines, though the games ran. Watch a game's own `_sbs/<tag>/logs/starsector.log` with one-off greps instead. If `sbs.ps1` itself dies mid-run (hw392, Ctrl+C at 08:19, origin unknown) the games fast-forward on with nobody to stop them: stop each by its own process id at its last day, write the `tail-<tag>.stop` files, run `backup-20261002\restore.ps1`, and put the user's `saves\common\threatinc_test.json.data` back (restore deletes it; theirs holds `threatinc_debugLogging` true).
+- **Stopping a Monitor does not stop its Git Bash `tail -F` (2026-12-17, hw393).** The orphaned `tail.exe` held `sbs-status.txt` through the next batch too. After stopping one, look for `tail.exe` / `grep.exe` naming the file and end those processes.
+- **A new sector while the user works (2026-12-17):** a script run by scheduled task waited for 45 s without input (`GetLastInputInfo`), checked no game was open, then `launch-1080.ps1 -MenuOnly` and the 1920x1080 clicks above; the save was there 60 s after the menu, no F5 needed. Wrap a PowerShell function's result in `@()` at the CALL before `.Count`: one CIM object unrolled has none, so "is a game open" read no.

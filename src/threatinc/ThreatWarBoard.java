@@ -1206,7 +1206,8 @@ public class ThreatWarBoard {
 				+ "-> " + side + " attacking, <- the enemy attacking, <-> both, - neither. "
 				+ "A side gains ground by what it outweighs the other's cover by.");
 		main.addTableHeaderTooltip(strengthCol + 1, "State of " + side + " side: pushing - overrunning, gaining, "
-				+ "grinding, stalled, checked; holding - entrenched, dug in, holding; pushed back - breaking, retreating, overrun.");
+				+ "grinding, stalled, checked; holding - entrenched, dug in, holding; pushed back - breaking, retreating, overrun"
+				+ (threatView ? "; to ground - no force, few losses." : "."));
 		main.addTableHeaderTooltip(strengthCol + 2, "Districts or strata: taken by " + side + " landing, "
 				+ "or still standing on " + side + " world.");
 		main.addTableHeaderTooltip(strengthCol + 3, "Stance of " + side + " side: push moves the line, "
@@ -1242,7 +1243,7 @@ public class ThreatWarBoard {
 			// both sides as they fight now, cover included: the world's figure carries
 			// its dug-in cover, so the landing's must too (the user, Volturn 2026-10-24:
 			// 801 <- 441 read as a rout while the marines' push met 661)
-			float eff = ThreatGroundFronts.effectiveStrength(f) * ThreatGroundFronts.coverMult(f);
+			float eff = ThreatGroundFronts.forceOf(f); // 0 gone to ground
 			float defender = ThreatGroundFronts.defenderStrength(m);
 			float ours = weLanded ? eff : defender;
 			float theirs = weLanded ? defender : eff;
@@ -1476,9 +1477,15 @@ public class ThreatWarBoard {
 		String coverA_ = ThreatGroundFronts.coverWord(f.entrenchDays)
 				+ " (" + (int) Math.max(-days, Math.min(days, f.entrenchDays)) + "/" + (int) days + " d)";
 		float sA = moves ? rate : 0f; // the line from the landing's side
-		String needA = needLine(f, m, true, sA, band, overrun, pushing, worldPushes, "troops");
-		tooltip.addPara(Army + " %s = %s troops" + extraA + " x %s " + coverA_ + "." + needA, 4f, text, h,
-				n(forceA), n(f.marines), f2(coverFactorA));
+		if (f.grounded) {
+			// gone to ground (the user, 2026-12-16): no force, whatever stands
+			tooltip.addPara(Army + " %s = %s troops gone to ground; losses x %s, eating nothing.", 4f, text, h,
+					"0", n(f.marines), f2(ThreatGroundFronts.lossMultOf(f)));
+		} else {
+			String needA = needLine(f, m, true, sA, band, overrun, pushing, worldPushes, "troops");
+			tooltip.addPara(Army + " %s = %s troops" + extraA + " x %s " + coverA_ + "." + needA, 4f, text, h,
+					n(forceA), n(f.marines), f2(coverFactorA));
+		}
 
 		// the world: its Force figure
 		float defender = ThreatGroundFronts.defenderStrength(m);
@@ -1487,7 +1494,7 @@ public class ThreatWarBoard {
 		float d;
 		float armed = 0f;
 		float xpLossD = 1f;
-		String needD = needLine(f, m, false, -sA, band, overrun, pushing, worldPushes, hive ? "troops" : "marines");
+		String needD = f.grounded ? "" : needLine(f, m, false, -sA, band, overrun, pushing, worldPushes, hive ? "troops" : "marines");
 		if (hive) {
 			// the strata are the troops (ThreatStrata, 2026-10-24): the defence is the strata standing, multiplied by its structures
 			float strata = ThreatStrata.standing(m);
@@ -1595,9 +1602,10 @@ public class ThreatWarBoard {
 		lossArgs.add(n(defender));
 		lossArgs.add(n(forceA));
 		lossArgs.add(f2(coverFactorA));
+		if (f.grounded) lossArgs.add(f2(ThreatGroundFronts.lossMultOf(f)));
 		if (orbit > 0f) lossArgs.add(ThreatGroundFronts.perDay(orbit));
 		tooltip.addPara(Army + " attrition %s/d = %s size x (" + World + " %s / " + Army + " %s) x 1/%s cover" + vetA
-				+ (orbit > 0f ? " + %s/d from orbit" : "") + ".", 4f, text, h, lossArgs.toArray(new String[0]));
+				+ (f.grounded ? " x %s to ground" : "") + (orbit > 0f ? " + %s/d from orbit" : "") + ".", 4f, text, h, lossArgs.toArray(new String[0]));
 		float feed = ThreatGroundFronts.infestGrowthPerDay(m, f);
 		if (feed > 0f && ThreatIncConfig.occupationConsume() && ThreatOccupation.occupies(f, m)) {
 			// WHAT it is eating, by name and days left (the user, Agiel 2026-12-15: "i have zero defences and nothing to
@@ -1629,7 +1637,7 @@ public class ThreatWarBoard {
 			tooltip.addPara(World + " attrition %s/d = %s size x (" + Army + " %s / " + World
 					+ " %s) x 1/%s cover" + vetD + ".", 4f, text, h,
 					ThreatGroundFronts.perDay(ThreatGroundFronts.worldLossPerDay(m, f, worldTroops) * 30f), f2(worldTroops / per),
-					n(forceA), n(defender), f2(coverFactorD));
+					n(ThreatGroundFronts.forceOf(f)), n(defender), f2(coverFactorD));
 		}
 
 		// Arms

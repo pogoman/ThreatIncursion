@@ -123,6 +123,12 @@ public class ThreatBudding {
 		return Math.max(ThreatIncConfig.strataFlowPerDay(), ThreatIncConfig.strataFlowFractionPerDay() * ThreatStrata.of(market));
 	}
 
+	/** Of the world's staged points, what its own defence raises in one go rather than at the flow (stagedDefendsAtOnce); 0 sealed, or with the rule off. */
+	public static float stagedAtOnce(MarketAPI market) {
+		if (market == null || !ThreatIncConfig.stagedDefendsAtOnce() || sealed(market)) return 0f;
+		return Math.max(0f, ThreatColonyManager.staged(market.getId()));
+	}
+
 	/** {@link #flowPerDay} in fleet points. */
 	public static float flowFP(MarketAPI market) {
 		return ThreatStrata.fpOf(flowPerDay(market));
@@ -660,6 +666,25 @@ public class ThreatBudding {
 						+ " FP of its shift to " + to.getName() + " back, the fuel pays the passage of " + (int) afford + " FP");
 			}
 		}
+		// STAGED SWARMS DEFEND AT ONCE (stagedDefendsAtOnce; 2026-12-16, hw378b): a world's staged points are swarms that
+		// flew in whole for a strike, and its own defence spends them first (take) - but at the budding pace, as if they
+		// had yet to grow: Xuthus held 9,079 FP staged and met two 3,000-FP sieges with one swarm of 110 FP a day
+		// (under a swarm's worth, entryBudMinFP, comes at the flow with the rest: no drip of 7-FP fleets)
+		float least = Math.max(1f, ThreatIncConfig.entryBudMinFP());
+		if (DEFEND.equals(kind) && Math.min(want - pool, stagedAtOnce(market)) >= least) {
+			float most = Math.max(least, ThreatIncConfig.strikeShiftMaxFP());
+			while (Math.min(want - pool, stagedAtOnce(market)) >= least) {
+				float out = take(market, Math.min(most, Math.min(want - pool, stagedAtOnce(market))), true);
+				if (out <= 0.5f) break;
+				want -= out;
+				deploy(market, null, null, out, "its staged swarms", random);
+			}
+			if (want <= 0.5f) {
+				clear(market);
+				return;
+			}
+			mem.set(KEY_WANT, want);
+		}
 		float short_ = want - pool;
 		float took = 0f;
 		if (short_ > 0.5f) {
@@ -726,7 +751,11 @@ public class ThreatBudding {
 		MarketAPI to = SHIFT.equals(kind) ? receiverOf(market) : null;
 		String forStrike = to != null ? mem.getString(KEY_FOR_STRIKE) : null;
 		clear(market);
-		if (poolFP <= 0.5f) return;
+		if (poolFP > 0.5f) deploy(market, to, forStrike, poolFP, why, random);
+	}
+
+	/** Fleet points already budded into a fleet over the world: standing as its defence, or with a receiver sent to it (flagged for its strike). */
+	protected static void deploy(MarketAPI market, MarketAPI to, String forStrike, float poolFP, String why, Random random) {
 		CampaignFleetAPI fleet = ThreatFleetComposer.createSized(ThreatFleetComposer.JOB_GARRISON, poolFP, random, market);
 		if (fleet == null || fleet.getFleetData().getNumMembers() == 0) {
 			ThreatStrata.add(market, ThreatStrata.strataOf(poolFP), "Absorbed into", null);
@@ -1057,7 +1086,8 @@ public class ThreatBudding {
 	 * posture's forceOver less what stands and buds for it); else, while the offensive saves for a
 	 * campaign, the staging system of its prongs most short of its bill (forward staging, the user
 	 * 2026-10-30); else under PRESS the front system - the hive system nearest a human world the swarm
-	 * has seen - and under CONSOLIDATE the densest system (the most strata); under EXPAND nothing
+	 * has seen; none before the war has opened, and never on the fuel of a campaign being saved for
+	 * (frontShiftAtWar) - and under CONSOLIDATE the densest system (the most strata); under EXPAND nothing
 	 * moves. The receiving world is the system's with the most room. The donor: the nearest quiet world
 	 * of another system (never a campaign's staging system) holding a stratum above shiftFloorStrata,
 	 * giving what it has above the floor up to the receiver's room.
@@ -1070,6 +1100,8 @@ public class ThreatBudding {
 		float amount = 0f;
 		String why = null;
 		boolean defence = false;
+		// fuel a front haul leaves in the stock: the trips of the campaign being saved for
+		float keepFuel = 0f;
 		// an attacked world short of an answer
 		for (MarketAPI c : colonies) {
 			if (c.getPrimaryEntity() == null || c.getStarSystem() == null) continue;
@@ -1135,6 +1167,14 @@ public class ThreatBudding {
 			int stance = ThreatStance.stance();
 			StarSystemAPI into = null;
 			if (stance == ThreatStance.PRESS) {
+				if (ThreatIncConfig.frontShiftAtWar()) {
+					// NO FRONT BEFORE THE WAR (the user, 2026-12-17: "why not fix fuel or the garrison issue"): before the
+					// opening this hauled strata ~23 ly to the hive nearest the humans, on the fuel the first campaign was
+					// saving for - 210k in hw388d, 547k in hw376d, 866k in hw340a, the opening months late on it. At war it
+					// goes on, above the fuel of the campaign being saved for
+					if (IncursionManager.openingWaits()) return;
+					keepFuel = ThreatOffensive.savingFuel();
+				}
 				float best = Float.MAX_VALUE;
 				for (String systemId : ThreatIncData.colonyMarkets().keySet()) {
 					if (ThreatIncData.getLiveColonyMarkets(systemId).isEmpty()) continue;
@@ -1185,7 +1225,7 @@ public class ThreatBudding {
 			if (ThreatPosture.underAttack(c.getStarSystem()) || ThreatGroundFronts.hostilePointsNear(Factions.THREAT, c) > 0f) continue;
 			if (holds(c)) continue;
 			// what it can give: its buddable mass, at most the swarm whose passage the fuel pays (fuelAffordFP)
-			float can = Math.min(buddableFP(c, false), fuelAffordFP(c, receiver, 0f));
+			float can = Math.min(buddableFP(c, false), fuelAffordFP(c, receiver, -keepFuel));
 			if (can < min) continue;
 			float ly = ThreatFuel.ly(c.getStarSystem(), receiver.getStarSystem());
 			float gives = Math.min(amount, can);
@@ -1197,7 +1237,7 @@ public class ThreatBudding {
 			}
 		}
 		if (donor == null) return;
-		float give = Math.min(amount, Math.min(buddableFP(donor, false), fuelAffordFP(donor, receiver, 0f)));
+		float give = Math.min(amount, Math.min(buddableFP(donor, false), fuelAffordFP(donor, receiver, -keepFuel)));
 		order(donor, SHIFT, give, receiver, why + ", " + (int) near + " ly");
 	}
 

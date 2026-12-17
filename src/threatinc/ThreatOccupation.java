@@ -569,6 +569,17 @@ public class ThreatOccupation {
 			front.budPool = 0f;
 		}
 		if (!occupies(front, market)) return;
+		// DORMANT (the user, 2026-12-16, on a landing gone to ground: "they should start rebuilding as the swarm
+		// are essentially dormant"): it lets go of every industry, each rebuilding from its eaten share as one
+		// retaken does, and eats, claims, buds and lifts off nothing until it comes up (wake)
+		if (front.grounded) {
+			if (front.claims != null && !front.claims.isEmpty()) {
+				releaseAll(front, market);
+				ThreatGroundFronts.reapply(front.marketId);
+			}
+			holdDeciv(market);
+			return;
+		}
 		boolean changed = false;
 		if (front.claims == null && front.strataHeld > 0) {
 			// a front from before the occupation (the user's save, Arkoman 2026-10-27): the
@@ -635,6 +646,15 @@ public class ThreatOccupation {
 		float grow = ThreatIncConfig.occupationConsume() ? 0f : growthPerDay(front) * elapsedDays;
 		if (grow > 0f) front.marines += Math.min(grow, Math.max(0f, cap(market) - held(front, market)));
 		shift(front, market, elapsedDays);
+	}
+
+	/** A landing up from the ground (ThreatGroundFronts.tickGround) claims an industry for each district it still holds, as a district taken does: one rebuilding resumes from what is still eaten of it. */
+	protected static void wake(GroundFront front, MarketAPI market) {
+		if (!occupies(front, market)) return;
+		int fill = 64;
+		boolean any = false;
+		while (fill-- > 0 && claimOne(front, market, true)) any = true;
+		if (any) ThreatGroundFronts.reapply(front.marketId);
 	}
 
 	/**
@@ -757,7 +777,8 @@ public class ThreatOccupation {
 
 	/**
 	 * The landing is gone while the world stands - bombarded out, ground down, spent, withdrawn: every claim left is
-	 * released, each rebuilt from its eaten share as a district retaken does ({@link #releaseClaim}). Before 2026-12-16
+	 * released, each rebuilt from its eaten share as a district retaken does ({@link #releaseClaim}); so is every claim
+	 * of a landing gone to ground, which keeps its front ({@link #tick}). Before 2026-12-16
 	 * the clocks went with the front and a half-eaten industry stood whole again at once (the user, Herzog). Called
 	 * before the front comes off the map ({@link ThreatGroundFronts#remove}).
 	 */

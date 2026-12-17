@@ -208,9 +208,9 @@ public class ThreatFleetOrders {
 		/** The raid this fleet sails in: every fleet of one dispatchRaid shares it. */
 		public String raidId;
 		/**
-		 * A relief force (sendRelief) over an invaded world: it bombards the Threat
-		 * army there while the defenders are losing (ThreatGroundFronts.tickReliefBombard)
-		 * and, with no term (reliefStays), holds the orbit until the army is gone.
+		 * A relief force (sendRelief) over an invaded world: with no term (reliefStays) it
+		 * holds the orbit until the Threat army there is gone, bombarding it as every fleet
+		 * under orders over it does (ThreatGroundFronts.tickReliefBombard).
 		 */
 		public boolean relief;
 		/**
@@ -239,7 +239,11 @@ public class ThreatFleetOrders {
 		}
 
 		public String task() {
-			if (KIND_GUARD.equals(kind)) return (relief ? "relieving " : "guarding ") + targetName;
+			if (KIND_GUARD.equals(kind)) {
+				// a guard fires on a landing like any fleet over it (2026-12-16); a relief keeps its word, which is also its assignment's
+				if (!relief && ThreatGroundFronts.reliefFires(this)) return "bombarding the landing on " + targetName;
+				return (relief ? "relieving " : "guarding ") + targetName;
+			}
 			if (KIND_INTERCEPT.equals(kind)) return "intercepting at " + targetName;
 			if (KIND_HUNT.equals(kind)) {
 				return (ThreatSoftening.mustering(this) ? "mustering to hunt the swarms over "

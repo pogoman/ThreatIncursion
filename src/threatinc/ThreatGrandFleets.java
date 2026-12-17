@@ -85,6 +85,7 @@ public class ThreatGrandFleets {
 	/** Once a day (ThreatWarCouncil.advance): every NPC faction at war musters or sends its grand fleet. */
 	public static void daily(Random random) {
 		IncursionManager.pruneEndedPurges();
+		IncursionManager.pruneEndedOperations();
 		if (!ThreatIncConfig.npcGrandFleet()) return;
 		for (String fid : new ArrayList<String>(ThreatWarState.warFactionIds())) {
 			FactionAPI faction = Global.getSector().getFaction(fid);
