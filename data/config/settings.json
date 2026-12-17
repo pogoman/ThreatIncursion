@@ -869,8 +869,11 @@
 	# THE BLEED-OUT TEST (the user, 2026-10-28): NPC and swarm doctrine pushes while the push takes
 	# the next district before the force bleeds out at its push losses (days to the district <=
 	# troops / losses a day x this), else digs in for the cover; a push that only slows a loss
-	# digging in would not stop is made regardless
+	# is kept by the next key (a garrison) or while it slows it at all (a landing)
 	"threatinc_doctrinePushBleedMargin": 1.0,
+	# a garrison keeps a push that still loses ground only while it loses it at least
+	# this share slower than holding would; otherwise it digs in (0 = any gain at all)
+	"threatinc_doctrineMinPushGain": 0.1,
 	# THE DWELL (2026-10-29, hw314 / hw316: the doctrine flapped push / dig in every half-day tick
 	# at parity - pushing spends the cover that made the push pay, digging in regrows it - each
 	# flip wiping the push progress): a stance the doctrine chose holds this many days before it

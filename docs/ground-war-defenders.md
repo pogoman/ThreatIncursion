@@ -222,6 +222,10 @@ own colony only). NPC colonies run `tickDefenderStance` each tick: since 2026-10
 user: marines handed to Sindria "to push back" sat dug in for a week) push while pushing moves the
 line toward them past `frontGrindBand`, dig in for the cover while it does not - unless dug in the
 line would move against them while pushing holds it (the mirror of the swarm's `doctrinePushes`).
+Since 2026-12-17 a push that still loses ground is kept only while it loses it at least
+`doctrineMinPushGain` (0.1) slower than holding would (`slowsLoss`; the user: the Independents at
+Cethlenn pushed 48 against 3,380) - about a third of the landing's force at equal cover. Below
+that the garrison holds.
 The player's colonies take the same pick ONCE, on the first tick after the swarm lands while no
 order has been given (`front.defence` null); after that only the player's buttons change it (the
 user, 2026-10-27, Arkoman 183 marines against 1,252 troops "pushing" from the day of the landing:

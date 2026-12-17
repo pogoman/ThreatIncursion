@@ -698,6 +698,8 @@ public class ThreatIncConfig {
 	public static float frontCoverStripMult() { return f("threatinc_frontCoverStripMult"); }
 	/** THE BLEED-OUT TEST (2026-10-28): NPC and swarm doctrine pushes while the next district comes within troops / push losses a day x this (ThreatGroundFronts.pushPaysOff). */
 	public static float doctrinePushBleedMargin() { return f("threatinc_doctrinePushBleedMargin"); }
+	/** THE HOPELESS PUSH (2026-12-17): a garrison keeps a push that still loses ground only while it loses it this much slower than holding (ThreatGroundFronts.slowsLoss). */
+	public static float doctrineMinPushGain() { return f("threatinc_doctrineMinPushGain"); }
 
 	// ---- marines: garrison, casualties and veterancy (docs/ground-war.md) ----
 

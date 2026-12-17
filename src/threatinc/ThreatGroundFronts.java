@@ -1288,6 +1288,16 @@ public class ThreatGroundFronts {
 		return days <= troops / lossPerDay * Math.max(0f, ThreatIncConfig.doctrinePushBleedMargin());
 	}
 
+	/**
+	 * THE HOPELESS PUSH (the user, 2026-12-17: the Independents at Cethlenn pushed 48 against 3,380):
+	 * a push that still loses ground is kept only while it loses it at least doctrineMinPushGain
+	 * slower than holding would, both rates positive toward the landing. At the share rule with
+	 * both at cover 1 the gain is (d / a)^2, so 0.1 asks about a third of the landing's force.
+	 */
+	protected static boolean slowsLoss(float pushRate, float holdRate) {
+		return pushRate < holdRate * (1f - Math.max(0f, ThreatIncConfig.doctrineMinPushGain()));
+	}
+
 	/** The line as the world's marines would push it (an order's quote): the rate at the landing's stance with the defenders pushing. */
 	public static float defenderPushRate(GroundFront front, MarketAPI market) {
 		if (front == null || market == null) return 0f;
@@ -1806,9 +1816,10 @@ public class ThreatGroundFronts {
 					standing(lineRate(front, market, false, false)));
 		}
 		if (pushV >= digV) return false;
-		// pushing slows a loss digging in would not - marines already pushing keep at it; dug in they
-		// do not break cover for a push that takes no ground (hysteresis, 2026-10-28 late, as doctrinePushes)
-		if (pushV >= 0f) return STANCE_PUSH.equals(defenderStance(front));
+		// pushing slows a loss digging in would not - marines already pushing keep at it while it slows
+		// it enough (slowsLoss, 2026-12-17); dug in they do not break cover for a push that takes no
+		// ground (hysteresis, 2026-10-28 late, as doctrinePushes)
+		if (pushV >= 0f) return STANCE_PUSH.equals(defenderStance(front)) && slowsLoss(pushV, digV);
 		// THE BLEED-OUT TEST (2026-10-28), on the marines - a garrison with none pushes for free
 		float armed = ThreatReserves.armedMarines(market);
 		return pushPaysOff(-pushV, -front.pushProgress, armed, armed > 0f ? worldLossPerDay(market, front, armed) : 0f);
