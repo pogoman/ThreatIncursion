@@ -3359,3 +3359,24 @@ at once (worn against its size before the landing). Both fixed and resumed from 
 | industries eaten | 571 | 200 |
 | hives eradicated | 32 | 151 |
 | hives at w1,500 / 2,500 / 3,500 / end | 119 / 223 / 318 / 388 | 147 / 185 / 279 / 305 |
+
+## s122 - 2026-12-18 22:45-23:31: the flagship lands too, the Fable review's fixes (hw396b from hw394b's w1,053 to w3,823, jar 22:45:45)
+
+The user: "yes land it too also fable review then retest". Same save and length as hw395b. 2,764 days in 2,592 s, 0 exceptions.
+
+- **Rise:** 203 rises under bombardment (130 all go up), 413 swarms up, 105 whole, none with 300 troops left, none whole unbombed.
+- **After a whole rise:** 31 land again, 3 with the flagship (Jangala w1,498: 945 FP into 4,725 troops; Tartessus w1,730: 1,955 FP into 9,775, the world eaten by w1,965;
+  Raesvelg w2,321: 1,143 FP into 5,715). 50 fly home short of `relandTroops` with every hull counted: 26 under half their hulls, 24 with half or more, four of them
+  untouched (1,676 FP: 8,380 troops, 9,030 needed) - a fresh landing's bar is above what the landing stood on the ground with.
+- **Checks:** 1 STUCK (Eventide's swarm away from the world for 5 days, landed the next day); 1 "no swarm could be built" (Sindria, 299 troops risen of 300: a poll's rounding, the next poll lifts the last).
+- **Run-to-run spread, same save, near-same code.** s121's table read hw395b as the easier war; hw396b is back at hw375b's. The split opens before w1,500 (eradications 10 / 45 in
+  hw395b's first two 500-day blocks, 1 / 15 here), before any flagship landed: it is the seed's spread, not the rise.
+
+| from w1,060 | hw375b | hw395b | hw396b |
+|---|---|---|---|
+| strikes | 192 | 109 | 168 |
+| landings | 214 | 162 | 276 |
+| lifted off, the world eaten | 139 | 43 | 156 |
+| industries eaten | 571 | 200 | 634 |
+| hives eradicated | 32 | 151 | 36 |
+| hives at w1,500 / 2,500 / 3,500 / end | 119 / 223 / 318 / 388 | 147 / 185 / 279 / 305 | 142 / 231 / 377 / 404 |

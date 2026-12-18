@@ -314,7 +314,7 @@ the claims stay ("so you are saying remove the infestation of individual industr
   `occupationFireRiseDays` (1) rather than at the flow, as one swarm of at least
   `occupationBudFP`, and leaves the rest on the ground only if the rest can hold it (`groundWant`). If not, every troop
   goes up and the front ends; the swarm lands again (`reland`) after `defendLingerDays` with the orbit won, if it still
-  has the hulls to hold the ground (`relandTroops`), and flies to the nearest hive otherwise. It stays up while hostile ships are over the world, its landing standing or not (`contesting`). Merely standing over it still meets "only if enough".
+  has the hulls to hold the ground (`relandTroops`; the flagship lands too when the rest fall short, and nothing is left over them), and flies to the nearest hive otherwise. It stays up while hostile ships are over the world, its landing standing or not (`contesting`). Merely standing over it still meets "only if enough".
 - **Back.** The orbit quiet for `defendLingerDays` (10): the swarms above are absorbed into
   the pool at the flow (`absorb`: the smallest first, a hull at a time, the fleet whole when
   down to the bite). The ground quiet (every district held, both gaps 0): troops beyond the

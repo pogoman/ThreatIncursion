@@ -163,10 +163,15 @@ public class ThreatSwarmDefend {
 				if (!contesting && e.quietDays <= 0f) ThreatOccupation.riseLog(market, null, "orbit won: " + (int) e.fleet.getFleetPoints() + " of "
 						+ (int) e.fp0 + " FP left after " + stood(e) + " d, to land again in " + (int) ThreatIncConfig.defendLingerDays() + " d");
 				e.quietDays = contesting ? 0f : e.quietDays + elapsedDays;
-				if (e.quietDays >= ThreatIncConfig.defendLingerDays() + 5f) ThreatOccupation.riseLog(market, "stuck", "STUCK: " + (int) e.quietDays + " quiet days and not down");
 				if (e.quietDays >= ThreatIncConfig.defendLingerDays() && ThreatOccupation.reland(e.fleet, market)) {
+					if (!e.fleet.isAlive()) { // the flagship landed too: nothing is left over them
+						all.remove(e);
+						continue;
+					}
 					e.quietDays = 0f;
 					e.fp0 = e.fleet.getFleetPoints(); // the hulls landed are not losses: it stands over them, not worn out (Orthrus, hw394b)
+				} else if (e.quietDays >= ThreatIncConfig.defendLingerDays() + 5f) {
+					ThreatOccupation.riseLog(market, "stuck", "STUCK: " + (int) e.quietDays + " quiet days and not down");
 				}
 				holdOrbit(e.fleet, market, "defending the orbit of " + market.getName());
 				ThreatFleetOrders.fightOrbit(e.fleet, true);

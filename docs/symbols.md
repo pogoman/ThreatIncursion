@@ -4122,7 +4122,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatObjectives.what(String industry)` :231
 - `ThreatObjectives.n(float v)` :235
 
-## ThreatOccupation (1894 lines)
+## ThreatOccupation (1919 lines)
 - `ThreatOccupation.aliasPlugins(com.thoughtworks.xstream.XStream x)` :98 - XStream:
 - `ThreatOccupation.ensurePlugins(MarketAPI market, List<String> claims)` :114 - The alias's fallback:
 - `ThreatOccupation.registerPlugins()` :144 - At application load:
@@ -4254,18 +4254,18 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatOccupation.standingFP(MarketAPI market)` :1525 - Fleet points of the swarm's Defend fleets over the world (the Infestation Swarms).
 - `ThreatOccupation.flowPerDay(GroundFront front, MarketAPI market)` :1536 - Strata a day the occupation moves, either way:
 - `ThreatOccupation.groundWant(GroundFront front, MarketAPI market)` :1546 - The troops the ground keeps standing:
-- `ThreatOccupation.risenOver(MarketAPI market)` :1561 - Whether a swarm that left the ground whole is over the world:
-- `ThreatOccupation.relandTroops(MarketAPI market)` :1575 - The fewest troops a swarm that left the ground whole lands again with:
-- `ThreatOccupation.canReland(CampaignFleetAPI fleet, MarketAPI market)` :1580 - Whether a swarm that left the ground whole can land again:
-- `ThreatOccupation.relandBlock(CampaignFleetAPI fleet, MarketAPI market)` :1585 - Why the swarm cannot land again (#canReland), null when it can.
-- `ThreatOccupation.riseLog(MarketAPI market, String key, String what)` :1599 - The rise's own log line, "Rise:
-- `ThreatOccupation.reland(CampaignFleetAPI fleet, MarketAPI market)` :1606 - Lands the swarm again:
-- `ThreatOccupation.budLast(GroundFront front, MarketAPI market)` :1632 - The landing dies under the bombs (ThreatGroundFronts.landingBombardedOut):
-- `ThreatOccupation.contesting(CampaignFleetAPI fleet, MarketAPI market)` :1638 - Whether the fleet is a swarm an occupation raised with hostile ships still over its world:
-- `ThreatOccupation.shift(GroundFront front, MarketAPI market, float elapsedDays)` :1661 - The swarm shifts its strata between the ground and the orbit over time (the user, 2026-10-27:
-- `ThreatOccupation.absorb(GroundFront front, MarketAPI market, float fp)` :1776 - The smallest swarm over the world gives up to fp of its hulls to the pool, smallest first, the whole fleet when it is down to the bite or one ship (the shape of ThreatBudding.absorbHulls);
-- `ThreatOccupation.standDown(GroundFront front, MarketAPI market)` :1824 - A quiet orbit with a full pool (the user, 2026-10-27 23:00):
-- `ThreatOccupation.bud(GroundFront front, MarketAPI market, float against, boolean whole)` :1856 - The strata risen become a swarm over the world, whole:
+- `ThreatOccupation.risenOver(MarketAPI market)` :1564 - Whether a swarm that left the ground whole is over the world:
+- `ThreatOccupation.relandTroops(MarketAPI market)` :1578 - The fewest troops a swarm that left the ground whole lands again with:
+- `ThreatOccupation.canReland(CampaignFleetAPI fleet, MarketAPI market)` :1583 - Whether a swarm that left the ground whole can land again:
+- `ThreatOccupation.relandBlock(CampaignFleetAPI fleet, MarketAPI market)` :1588 - Why the swarm cannot land again (#canReland), null when it can.
+- `ThreatOccupation.riseLog(MarketAPI market, String key, String what)` :1602 - The rise's own log line, "Rise:
+- `ThreatOccupation.reland(CampaignFleetAPI fleet, MarketAPI market)` :1613 - Lands the swarm again:
+- `ThreatOccupation.budLast(GroundFront front, MarketAPI market)` :1654 - The landing dies under the bombs (ThreatGroundFronts.landingBombardedOut):
+- `ThreatOccupation.contesting(CampaignFleetAPI fleet, MarketAPI market)` :1660 - Whether the fleet is a swarm an occupation raised with hostile ships still over its world:
+- `ThreatOccupation.shift(GroundFront front, MarketAPI market, float elapsedDays)` :1683 - The swarm shifts its strata between the ground and the orbit over time (the user, 2026-10-27:
+- `ThreatOccupation.absorb(GroundFront front, MarketAPI market, float fp)` :1800 - The smallest swarm over the world gives up to fp of its hulls to the pool, smallest first, the whole fleet when it is down to the bite or one ship (the shape of ThreatBudding.absorbHulls);
+- `ThreatOccupation.standDown(GroundFront front, MarketAPI market)` :1848 - A quiet orbit with a full pool (the user, 2026-10-27 23:00):
+- `ThreatOccupation.bud(GroundFront front, MarketAPI market, float against, boolean whole)` :1880 - The strata risen become a swarm over the world, whole:
 
 ## ThreatOffensive (1281 lines)
 - `ThreatOffensive.startDay()` :126 - The campaign's start (the last launch), or NaN for none - never -1:
@@ -5671,7 +5671,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatSwarmBountyIntel.addBulletPoints(TooltipMakerAPI info, ListInfoMode mode)` :534
 - `ThreatSwarmBountyIntel.createSmallDescription(TooltipMakerAPI info, float width, float height)` :580
 
-## ThreatSwarmDefend (265 lines)
+## ThreatSwarmDefend (270 lines)
 - `ThreatSwarmDefend.all()` :54
 - `ThreatSwarmDefend.of(CampaignFleetAPI fleet)` :63
 - `ThreatSwarmDefend.attach(CampaignFleetAPI fleet, MarketAPI world, String factionId, MarketAPI home)` :72 - Puts the fleet over the world on Defend;
@@ -5679,9 +5679,9 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatSwarmDefend.holdOrbit(CampaignFleetAPI fleet, MarketAPI world, String text)` :112 - Keeps a defending fleet on its station:
 - `ThreatSwarmDefend.enforceLeash()` :122 - Per frame (IncursionManager.advance):
 - `ThreatSwarmDefend.tick(float elapsedDays)` :135 - Driven from ThreatGroundFronts#poll:
-- `ThreatSwarmDefend.risen(Entry e)` :211 - Whether the entry's fleet is a swarm raised off a landing (ThreatOccupation.BUD_KEY).
-- `ThreatSwarmDefend.stood(Entry e)` :216 - Days the entry's fleet has stood over its world.
-- `ThreatSwarmDefend.sendHome(Entry e)` :229 - The front is gone:
+- `ThreatSwarmDefend.risen(Entry e)` :216 - Whether the entry's fleet is a swarm raised off a landing (ThreatOccupation.BUD_KEY).
+- `ThreatSwarmDefend.stood(Entry e)` :221 - Days the entry's fleet has stood over its world.
+- `ThreatSwarmDefend.sendHome(Entry e)` :234 - The front is gone:
 
 ## ThreatSwarmDoctrine (232 lines)
 - `ThreatSwarmDoctrine.init(CombatEngineAPI engine)` :82

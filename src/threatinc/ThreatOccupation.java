@@ -1554,6 +1554,9 @@ public class ThreatOccupation {
 		return Math.max(floor, Math.max(hold, counter));
 	}
 
+	/** Market memory, expires: a landing here is leaving the ground whole - the rise is finished though the fire stops between two polls (its troops are off the front already). */
+	public static final String RISING_WHOLE_KEY = "$threatinc_occRisingWhole";
+
 	/** On a swarm a landing left the ground whole to raise: it fights for the orbit with no front under it, and lands again once the orbit is won ({@link #reland}). */
 	public static final String WHOLE_KEY = "$threatinc_occWhole";
 
@@ -1576,7 +1579,7 @@ public class ThreatOccupation {
 		return (int) Math.ceil(ThreatGroundFronts.landingFor(market, groundWant(new GroundFront(), market)));
 	}
 
-	/** Whether a swarm that left the ground whole can land again: the orbit its own, the world not eaten bare, and hulls enough for {@link #relandTroops} with the flagship spared. */
+	/** Whether a swarm that left the ground whole can land again: the orbit its own, the world not eaten bare, and hulls enough for {@link #relandTroops} - the flagship's too when the rest fall short. */
 	public static boolean canReland(CampaignFleetAPI fleet, MarketAPI market) {
 		return relandBlock(fleet, market) == null;
 	}
@@ -1589,8 +1592,8 @@ public class ThreatOccupation {
 		if (market.getMemoryWithoutUpdate().getBoolean(GUTTED_KEY)) return "the world is eaten bare";
 		String blocked = ThreatGroundFronts.landingBlocked(Factions.THREAT, market, true);
 		if (blocked != null) return blocked;
-		float spare = fleet.getFleetPoints() - ThreatStrikeFGI.fleetFlagshipFP(fleet);
-		float makes = spare * Math.max(0.01f, ThreatIncConfig.fabricateTroopsPerFP());
+		// every hull counts, the flagship too (the user, 2026-12-18: "yes land it too")
+		float makes = fleet.getFleetPoints() * Math.max(0.01f, ThreatIncConfig.fabricateTroopsPerFP());
 		int want = relandTroops(market);
 		return makes >= want ? null : (int) makes + " troops in its hulls, " + want + " needed";
 	}
@@ -1602,19 +1605,37 @@ public class ThreatOccupation {
 		else ThreatIncConfig.logQuiet("rise-" + key + ":" + (market != null ? market.getId() : "?"), line);
 	}
 
-	/** Lands the swarm again: hulls broken up into {@link #relandTroops}, the rest standing over them as any landing's swarm does. Whether a front stands after. */
+	/**
+	 * Lands the swarm again: hulls broken up into {@link #relandTroops}, the rest standing over them as any landing's swarm does.
+	 * When the hulls beside the flagship fall short of that, the flagship lands too and the fleet is gone (the user, 2026-12-18;
+	 * hw395b: 10 swarms that won the orbit flew home short only by it, one with all 1,280 FP). Whether a front stands after.
+	 */
 	public static boolean reland(CampaignFleetAPI fleet, MarketAPI market) {
 		if (!canReland(fleet, market) || fleet.getBattle() != null || !ThreatGroundFronts.nearWorld(fleet, market)) return false;
 		float perFP = Math.max(0.01f, ThreatIncConfig.fabricateTroopsPerFP());
 		// what overruns the world if its hulls make it, else every hull but the flagship
-		int makes = (int) ((fleet.getFleetPoints() - ThreatStrikeFGI.fleetFlagshipFP(fleet)) * perFP);
-		int want = Math.min(makes, Math.max(relandTroops(market), ThreatGroundFronts.overrunTroops(market)));
-		float removed = ThreatGroundFronts.applyFleetLosses(fleet, want / perFP, null, ThreatGroundFronts.FABRICATE_BANK_KEY);
+		float all = fleet.getFleetPoints();
+		int makes = (int) ((all - ThreatStrikeFGI.fleetFlagshipFP(fleet)) * perFP);
+		int least = relandTroops(market);
+		if (makes < least) {
+			int landed = (int) (all * perFP);
+			if (ThreatGroundFronts.landOrReinforce(market, Factions.THREAT, landed,
+					ThreatGroundFronts.landingSupply(landed, ThreatIncConfig.strikeFrontSupplyDays())) == null) return false;
+			riseLog(market, null, "lands again: " + (int) all + " FP of hulls into " + landed + " troops (" + least + " wanted), the flagship with them, 0 FP over them");
+			ThreatReclaimed.refundAll(market, fleet);
+			ThreatSwarmDefend.release(fleet);
+			fleet.despawn();
+			return true;
+		}
+		int want = Math.min(makes, Math.max(least, ThreatGroundFronts.overrunTroops(market)));
+		// the converted hulls among them give their shapes back to the world's ledger, as an absorbed swarm's do (absorb)
+		List<com.fs.starfarer.api.fleet.FleetMemberAPI> lost = new ArrayList<com.fs.starfarer.api.fleet.FleetMemberAPI>();
+		float removed = ThreatGroundFronts.applyFleetLosses(fleet, want / perFP, lost, ThreatGroundFronts.FABRICATE_BANK_KEY);
 		if ((int) (removed * perFP) < want && fleet.getFleetData().getNumMembers() > 1) {
 			// the break-up stops at the hull the remainder does not buy: one more, the smallest left (ThreatStrikeFGI.embark)
 			for (com.fs.starfarer.api.fleet.FleetMemberAPI m : ThreatGroundFronts.smallestFirst(fleet)) {
 				if (m == fleet.getFlagship()) continue;
-				removed += ThreatGroundFronts.applyFleetLosses(fleet, Math.max(1f, m.getFleetPointCost()), null, ThreatGroundFronts.FABRICATE_BANK_KEY);
+				removed += ThreatGroundFronts.applyFleetLosses(fleet, Math.max(1f, m.getFleetPointCost()), lost, ThreatGroundFronts.FABRICATE_BANK_KEY);
 				break;
 			}
 		}
@@ -1623,6 +1644,7 @@ public class ThreatOccupation {
 		if (ThreatGroundFronts.landOrReinforce(market, Factions.THREAT, troops,
 				ThreatGroundFronts.landingSupply(troops, ThreatIncConfig.strikeFrontSupplyDays())) == null) return false;
 		fleet.getMemoryWithoutUpdate().unset(WHOLE_KEY);
+		ThreatReclaimed.refund(market, lost);
 		riseLog(market, null, "lands again: " + (int) removed + " FP of hulls into " + troops + " troops (" + want + " wanted), "
 				+ (int) fleet.getFleetPoints() + " FP over them");
 		return true;
@@ -1680,7 +1702,7 @@ public class ThreatOccupation {
 			front.orbitQuietDays = 0f;
 			float standing = standingFP(market);
 			float want = hostile * Math.max(1f, ThreatIncConfig.systemDefenceMargin()) - standing;
-			boolean fire = ThreatGroundFronts.underFire(market);
+			boolean fire = ThreatGroundFronts.underFire(market) || market.getMemoryWithoutUpdate().getBoolean(RISING_WHOLE_KEY);
 			if (want <= 0f) {
 				if (fire) riseLog(market, "covered", "bombed, but its swarms overhead suffice: " + (int) standing + " FP against " + (int) hostile);
 				return;
@@ -1704,7 +1726,8 @@ public class ThreatOccupation {
 					// not enough for the orbit and the ground both: all of them go up, no token left for the marines
 					whole = true;
 					spare = Math.max(0f, front.marines);
-					wantStrata = have + spare;
+					wantStrata = have + spare + Math.max(0f, front.budPool); // the pool too: the front goes with them
+					market.getMemoryWithoutUpdate().set(RISING_WHOLE_KEY, true, 3f);
 				} else if (have + spare < wantStrata) {
 					if (fire) riseLog(market, "few", "bombed, but " + (int) (have + army) + " troops are too few for a swarm (" + (int) least + ")");
 					ThreatIncConfig.logQuiet("occshort:" + market.getId(), "Occupation: " + name + " cannot match "
@@ -1752,6 +1775,7 @@ public class ThreatOccupation {
 			riseLog(market, null, "called off, nothing left over the world: " + (int) front.budRising + " troops back on the front");
 			front.marines += front.budRising; // nothing left to rise against: back onto the front
 			front.budRising = 0f;
+			market.getMemoryWithoutUpdate().unset(RISING_WHOLE_KEY);
 		}
 		front.orbitQuietDays += elapsedDays;
 		if (front.orbitQuietDays >= ThreatIncConfig.defendLingerDays()) {
@@ -1867,6 +1891,7 @@ public class ThreatOccupation {
 		fleet.setName("Infestation Swarm");
 		fleet.getMemoryWithoutUpdate().set(BUD_KEY, true);
 		if (whole) fleet.getMemoryWithoutUpdate().set(WHOLE_KEY, true);
+		market.getMemoryWithoutUpdate().unset(RISING_WHOLE_KEY); // the rise is done, whole or not
 		ThreatColonyManager.makeDetectable(fleet);
 		planet.getContainingLocation().addEntity(fleet);
 		fleet.setLocation(planet.getLocation().x, planet.getLocation().y);
