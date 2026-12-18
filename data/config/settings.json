@@ -580,6 +580,9 @@
 	# UNDER BOMBARDMENT (the user, 2026-12-18: "they obvious bud and meet the ships in space"): the landing raises
 	# its swarm in this many days instead of at the strata flow, and every troop when what stayed could not hold the ground ("if that means losing districts so be it")
 	"threatinc_occupationFireRiseDays": 1,
+	# A swarm that won the orbit lands again though short of the troops to hold, if it kept this share of the fleet points it rose with
+	# (the user, 2026-12-18: "Land if half left"). 0 = only with the troops to hold
+	"threatinc_occupationRelandKept": 0.5,
 	# CONSUMPTION (the user, 2026-10-28, docs/occupation.md 7): a claimed industry is CONSUMED over its vanilla
 	# build time x occupationConsumeMult - as many at once as districts held, the oldest claims first, the
 	# military structures last (occupationConsumeMilitary) - and removed from the world. THE LUMP (the user, 12:50):

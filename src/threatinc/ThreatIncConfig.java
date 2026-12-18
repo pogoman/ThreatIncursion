@@ -492,6 +492,8 @@ public class ThreatIncConfig {
 	public static float occupationBudFP()     { return f("threatinc_occupationBudFP"); }
 	/** Days a Threat landing under bombardment takes to raise its swarm against the ships (ThreatOccupation.shift). */
 	public static float occupationFireRiseDays() { return f("threatinc_occupationFireRiseDays"); }
+	/** The share of the fleet points it rose with that lets a swarm which won the orbit land again though short of the troops to hold (ThreatOccupation.keptEnough); 0 = never short. */
+	public static float occupationRelandKept() { return f("threatinc_occupationRelandKept"); }
 	/** CONSUMPTION (the user, 2026-10-28, docs/occupation.md 7): a claimed industry is consumed over its build time x occupationConsumeMult and removed; a world with nothing left is left. */
 	public static boolean occupationConsume() { return b("threatinc_occupationConsume", true); }
 	public static float occupationConsumeMult() { return f("threatinc_occupationConsumeMult"); }

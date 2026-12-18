@@ -1579,7 +1579,7 @@ public class ThreatOccupation {
 		return (int) Math.ceil(ThreatGroundFronts.landingFor(market, groundWant(new GroundFront(), market)));
 	}
 
-	/** Whether a swarm that left the ground whole can land again: the orbit its own, the world not eaten bare, and hulls enough for {@link #relandTroops} - the flagship's too when the rest fall short. */
+	/** Whether a swarm that left the ground whole can land again: the orbit its own, the world not eaten bare, and hulls enough for {@link #relandTroops} - the flagship's too when the rest fall short - or half of what it rose with ({@link #keptEnough}). */
 	public static boolean canReland(CampaignFleetAPI fleet, MarketAPI market) {
 		return relandBlock(fleet, market) == null;
 	}
@@ -1595,7 +1595,19 @@ public class ThreatOccupation {
 		// every hull counts, the flagship too (the user, 2026-12-18: "yes land it too")
 		float makes = fleet.getFleetPoints() * Math.max(0.01f, ThreatIncConfig.fabricateTroopsPerFP());
 		int want = relandTroops(market);
-		return makes >= want ? null : (int) makes + " troops in its hulls, " + want + " needed";
+		if (makes >= want || (keptEnough(fleet) && makes >= ThreatIncConfig.frontMinMarines())) return null;
+		return (int) makes + " troops in its hulls, " + want + " needed, and under " + Math.round(ThreatIncConfig.occupationRelandKept() * 100f) + "% of its hulls left";
+	}
+
+	/**
+	 * Whether the swarm still has occupationRelandKept of the fleet points it rose with: it won the orbit, so it lands
+	 * again though short of the bar (the user, 2026-12-18: "Land if half left"; hw396b: 24 winners with half their hulls
+	 * or more flew home, four untouched - bombard, lose the orbit, and the invasion still ended).
+	 */
+	protected static boolean keptEnough(CampaignFleetAPI fleet) {
+		float share = ThreatIncConfig.occupationRelandKept();
+		ThreatSwarmDefend.Entry e = ThreatSwarmDefend.of(fleet);
+		return share > 0f && e != null && e.fp0 > 0f && fleet.getFleetPoints() >= e.fp0 * share;
 	}
 
 	/** The rise's own log line, "Rise: world | what" - one a step, so a run can be checked by grep (the user, 2026-12-18). {@code key} not null: a line a poll repeats ({@link ThreatIncConfig#logQuiet}). */
@@ -1621,7 +1633,8 @@ public class ThreatOccupation {
 			int landed = (int) (all * perFP);
 			if (ThreatGroundFronts.landOrReinforce(market, Factions.THREAT, landed,
 					ThreatGroundFronts.landingSupply(landed, ThreatIncConfig.strikeFrontSupplyDays())) == null) return false;
-			riseLog(market, null, "lands again: " + (int) all + " FP of hulls into " + landed + " troops (" + least + " wanted), the flagship with them, 0 FP over them");
+			riseLog(market, null, "lands again: " + (int) all + " FP of hulls into " + landed + " troops (" + least + " wanted), the flagship with them, 0 FP over them"
+					+ (landed < least ? ", short of the bar but most of its hulls kept" : ""));
 			ThreatReclaimed.refundAll(market, fleet);
 			ThreatSwarmDefend.release(fleet);
 			fleet.despawn();

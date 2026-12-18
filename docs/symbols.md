@@ -3008,7 +3008,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatIncCampaignPlugin.pickInteractionDialogPlugin(SectorEntityToken target)` :31
 - `ThreatIncCampaignPlugin.pickInteractionDialogPlugin(Object param, SectorEntityToken target)` :41 - A notice's click asks through this overload, with a null param (ThreatNoticeClickDialog).
 
-## ThreatIncConfig (1524 lines)
+## ThreatIncConfig (1526 lines)
 - `ThreatIncConfig.lunaAvailable()` :15
 - `ThreatIncConfig.luna(String key)` :29 - Whether LunaLib holds this knob:
 - `ThreatIncConfig.loadTestSettings()` :53 - Reads #TEST_FILE afresh - at the first knob asked for and at every game load - and logs what it sets.
@@ -3189,494 +3189,495 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatIncConfig.occupationRateMult()` :490 - The hive pool's growth as a share of a hive's rate for the world's size (1 = a hive's;
 - `ThreatIncConfig.occupationBudFP()` :492 - The least swarm an occupied world's pool buds against a force over it;
 - `ThreatIncConfig.occupationFireRiseDays()` :494 - Days a Threat landing under bombardment takes to raise its swarm against the ships (ThreatOccupation.shift).
-- `ThreatIncConfig.occupationConsume()` :496 - CONSUMPTION (the user, 2026-10-28, docs/occupation.md 7):
-- `ThreatIncConfig.occupationConsumeMult()` :497
-- `ThreatIncConfig.occupationConsumeMilitary()` :499 - The military structures are consumed too, after every producer.
-- `ThreatIncConfig.occupationDefenceFirst()` :501 - The swarm claims the structure that raises the world's ground defence most first (ThreatOccupation.next, defenceBonus), then the rest easiest first;
-- `ThreatIncConfig.occupationYardsNext()` :503 - With occupationDefenceFirst, the swarm claims the shipyards (Heavy Industry, Orbital Works) straight after the military structures, ahead of every other producer (ThreatOccupation.claimRank).
-- `ThreatIncConfig.occupationConsumeDefences()` :505 - The swarm also claims and consumes any other structure that raises the world's ground defence, a Planetary Shield (ThreatOccupation.military);
-- `ThreatIncConfig.occupationConsumeStations()` :507 - With occupationConsumeDefences, the orbital station is consumed too, while it cannot fight (ThreatOccupation.stationFights);
-- `ThreatIncConfig.coreStationLadder()` :509 - An NPC core colony upgrades its station to a star fortress whatever its size, after every other build of the pass (ThreatCoreBuild.stationStep);
-- `ThreatIncConfig.occupationHoldsStationDown()` :511 - A station the swarm has claimed stays disrupted until the claim is released (ThreatOccupation.holdDown);
-- `ThreatIncConfig.occupationGuttedDays()` :513 - Days a gutted world is no strike's target and vanilla's deciv is held off after the swarm lifts off.
-- `ThreatIncConfig.noticeIntelDays()` :515 - Days a notice stays in the Intel tab after it is posted (ThreatNotice.send, pruned daily by ThreatNotice.pruneExpired);
-- `ThreatIncConfig.colonyMaxSize()` :516
-- `ThreatIncConfig.strataSizeBase()` :523 - Strata a size-1 hive begins at, and the stratum a ground front holds (ThreatStrata.sizeAt / perSize).
-- `ThreatIncConfig.strataSizeRatio()` :525 - The size table's ratio:
-- `ThreatIncConfig.strataPerFP()` :527 - Strata a fleet point (3;
-- `ThreatIncConfig.coreStrataPerSizeMonth()` :529 - Strata a month a size the Fabrication Core grows a world fed in full (ThreatColonyManager.coreState).
-- `ThreatIncConfig.coreInputPerSize()` :531 - Scale on the Core's demand:
-- `ThreatIncConfig.hiveOutputOffset()` :533 - Units added to a hive Mining's and Fuel Production's supply and taken off Refining's demand, so a hive industry produces at its size (ThreatColonyManager.applyHiveOutput).
-- `ThreatIncConfig.starveMinDays()` :535 - The fastest a starving world loses a size, in days (starveDaysPerSize / (units short - 1), never under this).
-- `ThreatIncConfig.densityLY()` :537 - Strata density:
-- `ThreatIncConfig.densityRangeLY()` :539 - Strata density:
-- `ThreatIncConfig.densityRef()` :541 - Strata density:
-- `ThreatIncConfig.densityRefMedianMult()` :543 - Strata density:
-- `ThreatIncConfig.densityByShipping()` :545 - Strata density:
-- `ThreatIncConfig.groundRaidsEnabled()` :547 - Ground raids:
-- `ThreatIncConfig.raidGateParty()` :549 - Whether a raid sends the smallest party that passes vanilla's 25% gate and loses marines from that party alone (ThreatPurgeFGI.groundRaid).
-- `ThreatIncConfig.raidPortFirst()` :551 - Whether a raid takes the port and only what would feed the world's Core with the port down (ThreatPurgeFGI.raidTargets).
-- `ThreatIncConfig.reRaidDays()` :553 - Days of disruption left at which an industry counts as about to work again:
-- `ThreatIncConfig.blockadeGroupEnabled()` :555 - Whether an expedition leaves fleets to hold the orbit of a hive its marines cannot raid (ThreatPurgeFGI.formBlockade).
-- `ThreatIncConfig.splitEnabled()` :557 - Whether an expedition with marines divides into task groups in the target system (ThreatPurgeFGI.split).
-- `ThreatIncConfig.splitGroupMargin()` :559 - A task group's fleet points as a multiple of the swarm over its world;
-- `ThreatIncConfig.splitGroupMinFP()` :561 - The smallest task group, fleet points.
-- `ThreatIncConfig.splitBodyShare()` :563 - The share of the expedition's fleet points the body keeps when it divides.
-- `ThreatIncConfig.splitFallback()` :565 - A task group falls back when its fleet points are under this share of the swarm over its world.
-- `ThreatIncConfig.expeditionGoesOn()` :567 - A front that eradicates a hive goes on to the system's next world with the fleets over it (ThreatOnward).
-- `ThreatIncConfig.onwardOrbitMargin()` :569 - Going on, the fleets must outweigh the swarms over the next world by this.
-- `ThreatIncConfig.onwardDays()` :571 - Going on, the days the fleets have to take the next world's orbit before the survivors go home.
-- `ThreatIncConfig.onwardCoverDays()` :573 - Off screen, the days a landing force takes between two worlds of a system (ThreatOnward, an expedition that never spawned).
-- `ThreatIncConfig.npcNavyDoctrine()` :575 - An NPC navy's offence is a typed expedition (siege, raid, bombing - ThreatSuppression) in place of the grand fleet.
-- `ThreatIncConfig.navyStagesAlone()` :577 - Only the navy's muster base stocks for a mission;
-- `ThreatIncConfig.npcPartMissions()` :579 - OFF (tried and failed, hw365c 2026-12-15:
-- `ThreatIncConfig.reserveFuelByFooting()` :581 - Fuel banks by the War footing:
-- `ThreatIncConfig.navyExpeditionsAtOnce()` :583 - The most expeditions an NPC navy has out at once (ThreatGrandFleets.musterDoctrine);
-- `ThreatIncConfig.prongStagingDays()` :585 - Days a prong of the offensive waits for its staging colony to hold its bill before it is dropped (ThreatOffensive.poll);
-- `ThreatIncConfig.npcMissionWaitShare()` :587 - A navy that has this share of the marines a higher mission takes waits for it instead of launching a lower one.
-- `ThreatIncConfig.npcMissionWaitDays()` :589 - ...
-- `ThreatIncConfig.splitSatBomb()` :591 - A task group sat bombs its world from the expedition's fuel when that covers it, and raids where it does not.
-- `ThreatIncConfig.splitBombFP()` :593 - The weight of a task group's sat bomb in fleet points (its price and its strata), never more than the group has over the world.
-- `ThreatIncConfig.splitMarineReserve()` :595 - A task group carries its world's raid party times this.
-- `ThreatIncConfig.splitLandReserve()` :597 - The body keeps the landing world's dig-in times this in marines when the parties are dealt.
-- `ThreatIncConfig.suppressSealDays()` :599 - Days a hive system buds before its worlds are sealed, in the fleet a siege is said to take (ThreatSuppression.assess).
-- `ThreatIncConfig.suppressDays()` :601 - Days in the system a siege is said to take:
-- `ThreatIncConfig.densityAccessPerDoubling()` :603 - Strata density:
-- `ThreatIncConfig.densityAccessMin()` :604
-- `ThreatIncConfig.densityAccessMax()` :605
-- `ThreatIncConfig.densitySelfWeight()` :607 - Strata density:
-- `ThreatIncConfig.shiftFloorStrata()` :609 - Strata a world keeps from the hive's strikes and shifts (800:
-- `ThreatIncConfig.structureStrata()` :611 - Strata a structure the hive planner builds costs the building world (750:
-- `ThreatIncConfig.seedStrata()` :613 - Strata a seed is founded with, paid by its source beyond the Seeding Swarm's hulls (400:
-- `ThreatIncConfig.arrivalFuel()` :615 - Fuel the swarm arrives with, banked once when its home chain is launched (ThreatFuel.grantArrival;
-- `ThreatIncConfig.strataFlowPerDay()` :617 - Strata a hive world moves a day, budding or absorbing, at least (400:
-- `ThreatIncConfig.strataFlowFractionPerDay()` :619 - The flow as a fraction of the world's strata a day (0.02:
-- `ThreatIncConfig.defendLingerDays()` :621 - Days a Defend fleet lingers over its world after the last hostile left the orbit before it is absorbed.
-- `ThreatIncConfig.fleetsNeedPort()` :623 - Whether a hive world needs a working port and an unblockaded orbit to bud, absorb or break up a swarm (ThreatBudding.sealed).
-- `ThreatIncConfig.budOnSystemEntry()` :625 - Whether a hive system buds its defence when a hostile warfleet enters it, not when one stands over a world (ThreatBudding.pollEntry).
-- `ThreatIncConfig.budOnSiegeSighted()` :627 - Whether a siege the swarm has seen bound for a hive system weighs as one in it:
-- `ThreatIncConfig.holdOnSiegeSighted()` :629 - Whether a hive with a siege seen bound for its system gives nothing out of it:
-- `ThreatIncConfig.stagedDefendsAtOnce()` :631 - Whether a hive's staged points (swarms flown in for a strike) stand up in one go for its own defence, not at the budding flow (ThreatBudding.advance).
-- `ThreatIncConfig.entryBudMinFP()` :633 - The smallest swarm a world is ordered to bud against intruders in its system (ThreatBudding.pollEntry), in fleet points.
-- `ThreatIncConfig.bombardStrataPerFPDay()` :635 - Strata a day of bombardment by one fleet point razes off a hive (1:
-- `ThreatIncConfig.bombardFuelPerStratum()` :637 - Fuel a stratum razed burns (2:
-- `ThreatIncConfig.finalBlowDays()` :639 - Days after a bombardment of the player's that its next one on the same hive is still the final blow (ThreatGroundFronts.finalBlow);
-- `ThreatIncConfig.siegeStabilityDays()` :641 - Days of a Threat landing on a human world per point of stability it costs (ThreatSiegeMalus.siegeStabilityPenalty);
-- `ThreatIncConfig.satBombEnabled()` :643 - THE SAT BOMB (the user, 2026-10-27, docs/suppression-balance.md 10):
-- `ThreatIncConfig.satBombFuelMult()` :645 - The sat bomb's fuel:
-- `ThreatIncConfig.satBombStrataDays()` :647 - Days of the tac raze the sat bomb delivers at a stroke.
-- `ThreatIncConfig.satBombDisruptDays()` :649 - Days the sat bomb disrupts the hive's industries for (never the Fabrication Core).
-- `ThreatIncConfig.attackMedShare()` :651 - The Attack's Med share of the staging colony's fuel above the passage and of its marines (0.5).
-- `ThreatIncConfig.defenseWearDays()` :653 - Disruption days on a structure's clock at which its bonus has worn to nothing (0 = no wear);
-- `ThreatIncConfig.hiveMarineLossMult()` :655 - Marine-loss multiplier when raiding hive worlds.
-- `ThreatIncConfig.frontsEnabled()` :660 - Master switch for the ground-front siege mechanic.
-- `ThreatIncConfig.frontAutoPush()` :662 - Troops that land push:
-- `ThreatIncConfig.attritionTroopsPer()` :664 - THE ATTRITION RULE's one knob (ThreatGroundFronts.attritionPerDay):
-- `ThreatIncConfig.frontArmamentsPerMarinePer30Days()` :666 - Heavy armaments consumed per marine per 30 days - the front's upkeep.
-- `ThreatIncConfig.frontEntrenchDays()` :668 - Days of entrenchment to reach the full effectiveness multiplier.
-- `ThreatIncConfig.frontEntrenchMaxMult()` :670 - Effectiveness multiplier of a fully entrenched front.
-- `ThreatIncConfig.frontLandingMult()` :672 - Effectiveness multiplier of a fresh landing, before any entrenchment.
-- `ThreatIncConfig.frontMinMarines()` :674 - Troops under which a landing is not attempted, a raid not crewed, a drop not worth making.
-- `ThreatIncConfig.frontCollapseTroops()` :676 - Troops below which a standing front is ground down and removed;
-- `ThreatIncConfig.frontLineBaseDays()` :678 - THE LINE (2026-10-23, the user):
-- `ThreatIncConfig.frontGrindBand()` :680 - The line's rate inside which the front reads grinding (both pushing) or stalled, and the landing holds the defence structures rather than wearing everything.
-- `ThreatIncConfig.doctrineDwellDays()` :682 - THE DWELL (2026-10-29):
-- `ThreatIncConfig.groundEnabled()` :684 - GONE TO GROUND (2026-12-16, the user):
-- `ThreatIncConfig.groundLossMult()` :686 - The share of its losses a landing gone to ground takes, from orbit and on the ground.
-- `ThreatIncConfig.groundLossShare()` :688 - The share of its troops a day a landing must be losing standing before it weighs going to ground (half of it keeps one down there).
-- `ThreatIncConfig.groundDwellDays()` :690 - Days on end without losses worth hiding from before a landing gone to ground comes up.
-- `ThreatIncConfig.frontOverrunRate()` :692 - The line's rate past which a side reads overrunning (the other overrun).
-- `ThreatIncConfig.frontPushBackRate()` :694 - The rate toward the defenders a colony's marines ask is sized to (ThreatGroundFronts.reliefNeed):
-- `ThreatIncConfig.frontBreakRate()` :696 - THE STATE WORD (2026-10-28):
-- `ThreatIncConfig.frontPushShareExponent()` :698 - THE SHARE RULE (2026-10-28):
-- `ThreatIncConfig.frontCoverStripMult()` :700 - PRESSURE BREAKS COVER (2026-10-28):
-- `ThreatIncConfig.doctrinePushBleedMargin()` :702 - THE BLEED-OUT TEST (2026-10-28):
-- `ThreatIncConfig.doctrineMinPushGain()` :704 - THE HOPELESS PUSH (2026-12-17):
-- `ThreatIncConfig.marineCounterAttackMult()` :709 - Weight the colony's stockpiled marines enter a COUNTER-ATTACK at;
-- `ThreatIncConfig.marineArmingDays()` :711 - Days a colony takes to call up, arm and post its whole marine stockpile;
-- `ThreatIncConfig.defenderArmsEnabled()` :713 - Whether a colony's armed marines burn heavy armaments from its stockpile while an army stands on it (frontArmamentsPerMarinePer30Days per engaged marine), fighting at frontDryEffectivenessMult with no
-- `ThreatIncConfig.marineVeterancyEffectMax()` :715 - Strength bonus of a fully elite pool (vanilla's own figure is 1.0, ie +100%).
-- `ThreatIncConfig.marineVeterancyLossReduction()` :717 - Casualty reduction of a fully elite pool (vanilla's own figure is 0.5, ie half losses).
-- `ThreatIncConfig.marineXpPerBattle()` :719 - Experience multiplier per ground action, on vanilla's raid figure - what a fight teaches the side that was outmatched.
-- `ThreatIncConfig.npcLandingVeterancy()` :721 - Veterancy level an NPC or Threat landing musters at (0 = raw, 1 = elite).
-- `ThreatIncConfig.marineFleetXpTransfer()` :723 - Whether landings inherit the player fleet's marine rank, write it back on withdrawal, and read the ground skills.
-- `ThreatIncConfig.hiveBreakUpEnabled()` :725 - Whether a swarm fleet over its own besieged hive breaks up its ships into the hive's ground troops (ThreatGroundFronts.breakUpForHive).
-- `ThreatIncConfig.reliefBombardEnabled()` :727 - Whether every fleet under orders over an invaded world bombards the Threat army while the Threat does not hold the space, at the hive's troops-per-FP rate (ThreatGroundFronts.tickReliefBombard).
-- `ThreatIncConfig.reliefStays()` :729 - Whether a relief force holds its world's orbit until the Threat army there is gone (ThreatFleetOrders.sendRelief);
-- `ThreatIncConfig.swarmOrbitMinFleetFP()` :731 - Minimum total Threat fleet points in orbit for the swarm to hold it (a bombardment is a fleet operation, not a lone frigate).
-- `ThreatIncConfig.frontPushUpkeepMult()` :736 - Armaments-upkeep multiplier while pushing.
-- `ThreatIncConfig.frontDryEffectivenessMult()` :738 - Effectiveness multiplier of a dry (no armaments) front.
-- `ThreatIncConfig.threatFrontNeedsArms()` :740 - Whether the SWARM's own ground fronts burn heavy armaments and take the dry penalties.
-- `ThreatIncConfig.frontEntrenchDefenseBonus()` :742 - Defense multiplier of an entrenched (non-pushing) front against counter-attacks.
-- `ThreatIncConfig.frontCheckpointDays()` :744 - Days a front regroups after each district taken before the doctrine picks its stance;
-- `ThreatIncConfig.npcFrontSupplyDays()` :746 - Days of armaments supply an NPC expedition's landing force carries.
-- `ThreatIncConfig.playerFrontSupplyDays()` :748 - Days of armaments the player's landings and transfers size their heavy armaments to, for the army then on the ground (ThreatincMarketCMD.armsToLand).
-- `ThreatIncConfig.coreDownFactor()` :753 - Fabrication factor while the Core is disrupted (weakens the colony;
-- `ThreatIncConfig.growthStallHealth()` :755 - Health at or below which growth stops entirely.
-- `ThreatIncConfig.growthFullHealth()` :757 - Health at or above which the colony grows at full pace.
-- `ThreatIncConfig.phase3Enabled()` :761
-- `ThreatIncConfig.strikeLYPerFuel()` :765
-- `ThreatIncConfig.reachFuelCarry()` :767 - Fuel units an expedition carries at a fleet-size figure of 100 percent (vanilla's Fleets figure;
-- `ThreatIncConfig.strikeMinSize()` :768
-- `ThreatIncConfig.strikeStrengthMult()` :769
-- `ThreatIncConfig.fleetArchetypes()` :770
-- `ThreatIncConfig.convertedHulls()` :772 - Converted vanilla hulls (Threat skins, tools/converted-hulls/gen.py) in the archetypes' mixes.
-- `ThreatIncConfig.fabricatorPerFP()` :774 - A budded fleet carries a fabricator (600 FP) per this many fleet points of its budget;
-- `ThreatIncConfig.fabricatorsMax()` :776 - The most fabricators one budded fleet carries.
-- `ThreatIncConfig.fabricatorsLast()` :778 - A Threat fleet in battle deploys its fabricators after every other reserve (ThreatFabricatorsLast).
-- `ThreatIncConfig.swarmDoctrine()` :780 - Threat fleets with no fabricator or hive deployed fight as a swarm in battle (ThreatSwarmDoctrine).
-- `ThreatIncConfig.swarmDoctrinePersonality()` :782 - The swarm doctrine's ship personality id:
-- `ThreatIncConfig.swarmDoctrineNoVent()` :784 - Swarm-doctrine ships never pull out of the fight to vent (vanilla's aggro recipe);
-- `ThreatIncConfig.swarmDoctrineRange()` :786 - Range in units a swarm-doctrine ship holds from its target;
-- `ThreatIncConfig.swarmDoctrineFullAssault()` :788 - A swarming fleet's task manager is put in full assault - the engine then treats every ship of it as reckless.
-- `ThreatIncConfig.reclaimStrataShare()` :790 - Strata a wreck the swarm claims adds, as a share of the hull's fleet points (ThreatReclaimed.strata).
-- `ThreatIncConfig.reclaimBackfillShapes()` :792 - Shapes each hive world of reclaimBackfillMinSize+ gets once, the first time a mid-war save loads with converted hulls (ThreatReclaimed.backfillOnLoad).
-- `ThreatIncConfig.reclaimBackfillMinSize()` :793
-- `ThreatIncConfig.playerGraceDays()` :794
-- `ThreatIncConfig.responseEnabled()` :798
-- `ThreatIncConfig.responseMinDifficulty()` :799
-- `ThreatIncConfig.responseStrengthDivisor()` :800
-- `ThreatIncConfig.responsePurgeEnabled()` :801
-- `ThreatIncConfig.purgeCooldownDays()` :802
-- `ThreatIncConfig.purgePreemptMaxSize()` :804 - Max colony size navies preemptively purge while its garrison still lives;
-- `ThreatIncConfig.purgeDefendedCooldownMult()` :806 - Cooldown multiplier for full assaults on defended entrenched colonies (rarer).
-- `ThreatIncConfig.purgeFollowUpDays()` :808 - Short cooldown for follow-up expeditions against wounded colonies.
-- `ThreatIncConfig.remnantResists()` :817 - Whether a wave must destroy a system's live Remnant Nexus before anything is founded there (ThreatColonyManager.assaultNexus).
-- `ThreatIncConfig.gateFragments()` :822 - Whether a Remnant Nexus the player destroys leaves a Gate Control Fragment in the salvage (ThreatincGateCMD).
-- `ThreatIncConfig.strategyEnabled()` :827 - Master switch for war mode, per-colony reserves, convoys and fleet orders.
-- `ThreatIncConfig.warModeStandDownDays()` :829 - Days after its last strike a faction stands down (if no hive is in reach);
-- `ThreatIncConfig.warStandDownOnEradication()` :831 - Every mobilised NPC faction stands down once the swarm is eradicated (ThreatIncursionIntel.isEradicated);
-- `ThreatIncConfig.warExcludedFactions()` :838 - Faction ids that never mobilise (comma-separated;
-- `ThreatIncConfig.mobiliseAtPhase()` :847 - Every faction not excluded mobilises once IncursionManager.getPhase reaches this, struck or not (IncursionManager.mobiliseAtPhase);
-- `ThreatIncConfig.reserveSurplusMult()` :849 - Reserve banked per 30 days per unit of vanilla SURPLUS (availability above demand):
-- `ThreatIncConfig.reserveTroopSurplusMult()` :850
-- `ThreatIncConfig.hiveSurplusMult()` :852 - The hive's banking rate per unit its plants and forges make (ThreatFuel.perMonth, ThreatColonyUpkeep):
-- `ThreatIncConfig.investFuelWhenTight()` :854 - Whether idle supplies build a fuel plant instead of a forge while fuel is tight (ThreatColonyManager's invest step, ThreatFuel.wantsSpare).
-- `ThreatIncConfig.warFuelPerFP()` :856 - Fuel a month the planner expects the coming war to draw per fleet point the strike fund gains a month (ThreatFuel.warFlow);
-- `ThreatIncConfig.frontShiftAtWar()` :858 - Whether strata are hauled to the front system only once the war has opened, above the fuel of the campaign being saved for (ThreatBudding.shift).
-- `ThreatIncConfig.investFuelMinPlants()` :860 - The fuel plants the hive needs before investFuelWhenTight applies:
-- `ThreatIncConfig.seedingWaveStallDays()` :862 - Days a seeding wave may take beyond 30 a light year before it counts as stalled:
-- `ThreatIncConfig.strikeWaitBooksFuel()` :864 - A strike muster every world in reach of which waits on fuel books what the stock is short of the cheapest passage as demand (IncursionManager.pickStrikeTarget, ThreatFuel.heldShort).
-- `ThreatIncConfig.frontlineGarrisonEnabled()` :866 - A frontline link is founded only with a garrison to hold it, which stays as long as the link stands.
-- `ThreatIncConfig.frontlineHeavyIndustry()` :867
-- `ThreatIncConfig.coreBuild()` :869 - The core builds up (2026-10-18, replaces yards at home):
-- `ThreatIncConfig.yardsFirst()` :871 - YARDS FIRST (the user, 2026-10-19):
-- `ThreatIncConfig.marineStep()` :872
-- `ThreatIncConfig.warWants()` :874 - WAR WANTS (2026-10-20):
-- `ThreatIncConfig.convertSurplusHuman()` :876 - A human faction converts a surplus Fuel Production to the producer of its short stock (ThreatCoreBuild.convertStep).
-- `ThreatIncConfig.scrapIdleHulls()` :878 - Idle built hulls the supplies cannot keep are scrapped into supplies while a supplies want stands (ThreatHulls.scrapIdle).
-- `ThreatIncConfig.marineLevy()` :880 - MARINES FOLLOW THE WAR FOOTING (the user, 2026-10-19 18:50):
-- `ThreatIncConfig.marineLevySuppliesEach()` :882 - Supplies one levied marine costs (vanilla:
-- `ThreatIncConfig.marineLevyDays()` :884 - Days a levy trains before its marines stand at the colonies that paid.
-- `ThreatIncConfig.homeFirst()` :886 - HOME FIRST (2026-10-20):
-- `ThreatIncConfig.homeFirstMaxDays()` :888 - Days after which an unfinished HOME FIRST hold ends anyway (0 = never):
-- `ThreatIncConfig.homeUnderAttack()` :890 - HOME UNDER ATTACK (2026-10-20):
-- `ThreatIncConfig.recallSiegeMaxProgress()` :892 - A siege this far (0-1) along its voyage from base to target commits when home comes under attack;
-- `ThreatIncConfig.reliefOnlyIfEnough()` :894 - A marine relief sails only when the donors in reach can meet the world's whole need in one body this pass (hw66's rule for hulls;
-- `ThreatIncConfig.reliefBringsAll()` :896 - THE DRIBBLE (the user, 2026-10-28):
-- `ThreatIncConfig.alliedStaging()` :897
-- `ThreatIncConfig.invadeStaging()` :898
-- `ThreatIncConfig.invadeStagingMax()` :900 - S1 (the user, 2026-10-19 15:30):
-- `ThreatIncConfig.stagingCommitment()` :902 - S1:
-- `ThreatIncConfig.stagingCommitDays()` :903
-- `ThreatIncConfig.councilWaitWhileRising()` :905 - S1:
-- `ThreatIncConfig.frontlineFuelProduction()` :906
-- `ThreatIncConfig.frontlineGarrisonFP()` :908 - Smallest garrison a link gets, in fleet points, whatever the strikes in reach.
-- `ThreatIncConfig.frontlineGarrisonMargin()` :910 - Garrison plus station must weigh this times the strongest Threat strike in reach (vanilla's raid strength).
-- `ThreatIncConfig.frontlineUpkeepStockMonths()` :911
-- `ThreatIncConfig.reserveBankFromProduction()` :913 - A faction banks at most what its own markets produce above their own demand, shared across its markets (ThreatReserves.productionShare).
-- `ThreatIncConfig.reserveBankImportsMult()` :915 - With banking by production:
-- `ThreatIncConfig.reserveWartimeFuel()` :916
-- `ThreatIncConfig.reserveWartimeSuppliesShare()` :918 - The share of a colony's peacetime supplies demand that banks on top of its surplus in wartime:
-- `ThreatIncConfig.warFootingDemandUnits()` :920 - Vanilla demand units the War footing condition adds at colony size 5 (scaled by size / 5, rounded up);
-- `ThreatIncConfig.reserveShortageCoverFraction()` :922 - Most of the stock at hand the depot spends per issue covering the colony's own shortage (rule 3).
-- `ThreatIncConfig.reserveShortageCoverDays()` :924 - Days one issue from the depot holds the colony's availability up;
-- `ThreatIncConfig.reserveShortageCoverFuel()` :926 - Whether a depot issues FUEL to cover its colony's fuel shortage (ThreatReserves.coverShortage);
-- `ThreatIncConfig.navySavesThenSends()` :928 - SAVE, THEN SEND (the user, 2026-12-15;
-- `ThreatIncConfig.navyStageMargin()` :930 - What a funded mission's muster base is stocked to, as a multiple of the mission's needs (ThreatConvoys.stageForNavy).
-- `ThreatIncConfig.navyHoldShare()` :932 - The share of a mission's needs at which a saving navy holds its faction's other spending (ThreatGrandFleets.holding);
-- `ThreatIncConfig.navyHoldDays()` :934 - The most days a navy holds its faction's other spending on one stretch;
-- `ThreatIncConfig.navyDefendsHome()` :936 - DEFENCE FIRST, FOR THE WORLDS THAT MATTER (the user, 2026-12-15):
-- `ThreatIncConfig.navyHomeGuardShare()` :938 - THE HOME GUARD:
-- `ThreatIncConfig.navyLoadBombardDays()` :940 - Days of tactical bombardment over the landing world an NPC navy's expedition loads fuel for, past its passage and planned sat bombs (ThreatGrandFleets.fuelLoad);
-- `ThreatIncConfig.reserveCapMonths()` :942 - Months of its own production a colony's floor and donor keep are measured against - not a ceiling (2026-09-29).
-- `ThreatIncConfig.reserveInitialMonths()` :944 - Months of production each colony holds the moment its faction mobilises.
-- `ThreatIncConfig.reserveFloorFraction()` :946 - Fraction of an NPC colony's cap that expeditions and sorties never draw it below (the home garrison's stock).
-- `ThreatIncConfig.playerReserveFloorFraction()` :948 - The same floor for the player's own colonies;
-- `ThreatIncConfig.reserveBaselinePerSize()` :950 - Militia marines every colony accrues per size per 30 days, regardless of industry.
-- `ThreatIncConfig.baseRequiresWaystation()` :952 - A base needs a functional Waystation (a hive world its Swarm Nexus) to stage, sail, send or receive.
-- `ThreatIncConfig.mobilisationBuildsWaystation()` :954 - An NPC faction's mobilisation builds a Waystation at every military world with a spaceport.
-- `ThreatIncConfig.humansRebuildOnly()` :963 - REBUILD ONLY, a trial switch (the user, 2026-12-14):
-- `ThreatIncConfig.lateWarFromDay()` :965 - The day on the war clock a war usually opens by;
-- `ThreatIncConfig.lateWarBoostMult()` :967 - Months of banking and of yard output a mobilising faction starts with for each month the war opened late;
-- `ThreatIncConfig.lateWarMaxMonths()` :969 - The most months the late war's head start counts.
-- `ThreatIncConfig.groundStrengthExponent()` :971 - Exponent on every ground-war strength ratio:
-- `ThreatIncConfig.expeditionMinMarinesFraction()` :973 - Fraction of the marines an expedition wants that its base must hold, or it waits.
-- `ThreatIncConfig.expeditionMinProvisionsFraction()` :975 - An NPC siege waits unless its base can pay this fraction of the fuel and supplies its flotilla burns.
-- `ThreatIncConfig.expeditionFuelPerPointLY()` :977 - Fuel an expedition draws per fleet point per light-year.
-- `ThreatIncConfig.threatPaysPassage()` :978
-- `ThreatIncConfig.billedReach()` :980 - The hive's fleets go any distance whose trip it can pay (ThreatReach);
-- `ThreatIncConfig.humanBilledReach()` :982 - The factions' reach is their bill too:
-- `ThreatIncConfig.factionStanceEnabled()` :984 - Each mobilised faction keeps its own stance - PRESS, EXPAND, CONSOLIDATE - as the hive does (ThreatFactionStance).
-- `ThreatIncConfig.standingUpkeepMult()` :986 - Standing upkeep (the user, 2026-10-06):
-- `ThreatIncConfig.structuresCostSupplies()` :987
-- `ThreatIncConfig.structureSuppliesMult()` :988
-- `ThreatIncConfig.hiveConvertSurplus()` :990 - The hive planner turns a fuel plant its stock can spare into what it lacks, one a month (ThreatColonyManager.convertSurplus).
-- `ThreatIncConfig.sizeUpkeep()` :992 - The factions' forward bases pay a supplies upkeep by size (ThreatColonyUpkeep);
-- `ThreatIncConfig.sizeUpkeepAt3()` :993
-- `ThreatIncConfig.sizeUpkeepRatio()` :994
-- `ThreatIncConfig.upkeepBreakEven()` :995
-- `ThreatIncConfig.starveDaysPerSize()` :996
-- `ThreatIncConfig.feedConvoys()` :998 - TANGIBLE FEEDING (the user, 2026-10-18):
-- `ThreatIncConfig.feedConvoyLoadMonths()` :1000 - Months of a world's imported bill one feeding sailing carries.
-- `ThreatIncConfig.feedConvoyReserveMonths()` :1002 - A feeding sailing is called when the larder (and what is at sea to it) holds under this many months of the bill.
-- `ThreatIncConfig.coreSizeUpkeep()` :1004 - Size upkeep on the humans' core colonies (2026-10-18):
-- `ThreatIncConfig.coreSizeUpkeepPlayer()` :1006 - Whether the player's own colonies pay it too.
-- `ThreatIncConfig.expeditionSuppliesPerPoint()` :1008 - Supplies an expedition draws per fleet point.
-- `ThreatIncConfig.fleetUpkeep()` :1009
-- `ThreatIncConfig.sortieStayDays()` :1011 - Days of its ships' maintenance a task force, hunt or raid carries at launch beside the voyage (docs/fleet-provisions.md).
-- `ThreatIncConfig.siegeHoldDays()` :1013 - Days at the target the player's siege carries its ships' maintenance for beyond the voyage (the user, 2026-10-12:
-- `ThreatIncConfig.sortieHomeStayDays()` :1015 - Days of upkeep a task force carries to a world in its base's own system, where it restocks from the base (the user, 2026-10-11:
-- `ThreatIncConfig.fleetResupply()` :1017 - Whether a fleet low on supplies restocks from a base of its faction in its system before turning home.
-- `ThreatIncConfig.expeditionTransportMult()` :1019 - Troop-transport share of a cargo-carrying expedition fleet (vanilla composition multiplier).
-- `ThreatIncConfig.convoyEnabled()` :1021 - Whether mobilised factions run supply convoys between their colonies.
-- `ThreatIncConfig.playerAutoConvoys()` :1023 - Whether the player's colonies run their own convoys unordered - staging stock, relief, front runs, outpost returns (the user, 2026-10-30:
-- `ThreatIncConfig.convoyMarineCapacity()` :1025 - The reference marine load a worthwhile sailing is measured in, and a pooled haul billed per (ThreatConvoys.haulPerUnit) - not a cap (2026-09-29).
-- `ThreatIncConfig.convoyCargoCapacity()` :1027 - The reference cargo load (armaments, fuel, supplies) a worthwhile sailing is measured in, and a pooled haul billed per - not a cap (2026-09-29).
-- `ThreatIncConfig.convoyExtraLoadFactor()` :1029 - Load the board's "Med" tier asks for, as a multiple of what the front or colony is short of.
-- `ThreatIncConfig.convoyEscortFP()` :1031 - Base combat fleet points escorting a convoy.
-- `ThreatIncConfig.convoyEscortPerThousand()` :1033 - Extra escort fleet points per 1,000 of cargo value (marines 1, armaments 0.5, fuel/supplies 0.1).
-- `ThreatIncConfig.raiderEnabled()` :1035 - Whether hive colonies detach Defense Swarms to hunt convoys passing near them.
-- `ThreatIncConfig.raiderRangeLY()` :1037 - Light-years from a convoy route's midpoint within which a hive may send a raider.
-- `ThreatIncConfig.raiderChance()` :1039 - Chance each eligible hive colony detaches a raider at a convoy (nearest rolls first, one raider per convoy).
-- `ThreatIncConfig.raiderDays()` :1041 - Days a raider hunts before turning home.
-- `ThreatIncConfig.raiderMargin()` :1043 - Hives detach swarms at a convoy until the pack's fleet points reach the convoy's times this (ThreatRaiders.consider;
-- `ThreatIncConfig.hiveFogOfWar()` :1045 - Strikes hide their origin;
-- `ThreatIncConfig.scoutLeadRadiusLY()` :1047 - Light-years around a strike's origin a struck faction's scouts sweep.
-- `ThreatIncConfig.scoutRangeLY()` :1049 - Light-years around a military world a mobilised faction's routine sweep covers.
-- `ThreatIncConfig.scoutIntervalDays()` :1051 - Days between a mobilised faction's routine sweeps (while it has no lead).
-- `ThreatIncConfig.scoutStayDays()` :1053 - Days a scout sweeps an empty system before moving on.
-- `ThreatIncConfig.scoutLegMaxDays()` :1055 - Days a scout may spend reaching one stop before it skips it.
-- `ThreatIncConfig.scoutMemoryDays()` :1057 - Days a system swept clear is left alone by routine sweeps.
-- `ThreatIncConfig.scoutFleetPoints()` :1059 - Combat fleet points of a scouting party.
-- `ThreatIncConfig.intelFogOfWar()` :1061 - Fog of war on the swarm:
-- `ThreatIncConfig.intelHalfLifeDays()` :1063 - Days in which a report's trust halves.
-- `ThreatIncConfig.responseKeep()` :1065 - How much of the earlier strikes' met-over-sized sums each new strike leaves (ThreatSwarmIntel.noteMet;
-- `ThreatIncConfig.responseRatioMax()` :1067 - The most the learned answer multiplies a strike's expected defence by (ThreatSwarmIntel.responseRatio;
-- `ThreatIncConfig.swarmNavyOncePerSystem()` :1069 - The swarm's figure for a faction's navy (ThreatSwarmIntel.knownNavyFP) counts a system's fleets once, not once a world of it (the user, 2026-12-15).
-- `ThreatIncConfig.swarmNavyLessAttacks()` :1071 - ...
-- `ThreatIncConfig.swarmFogOfWar()` :1073 - The swarm's own fog of war:
-- `ThreatIncConfig.swarmContactDays()` :1075 - Days a sighted human attack still counts toward a hive system's pressure after it was last seen.
-- `ThreatIncConfig.swarmPicketLY()` :1077 - Hyperspace range (LY) at which a live hive sees a human attack force in flight (ThreatSwarmIntel.sees);
-- `ThreatIncConfig.attackPlanner()` :1079 - Mobilised factions plan sieges, raids and recon (ThreatAttackPlanner);
-- `ThreatIncConfig.warCouncil()` :1081 - Mobilised factions hold a strategy and run plays (ThreatWarCouncil, docs/war-council.md);
-- `ThreatIncConfig.councilAssessDays()` :1083 - Days between a council's assessments of what it knows.
-- `ThreatIncConfig.councilReviewDays()` :1085 - Days a council holds its strategy before it reviews it (jittered).
-- `ThreatIncConfig.councilTemperature()` :1087 - How random a council's choices are:
-- `ThreatIncConfig.councilSwitchMargin()` :1089 - A challenger strategy must outscore the held one by this share.
-- `ThreatIncConfig.councilEvenRatio()` :1091 - Our weight over the known swarm's at which a council reads the war as even.
-- `ThreatIncConfig.councilAheadRatio()` :1093 - Our weight over the known swarm's at which a council reads itself ahead.
-- `ThreatIncConfig.councilBandHysteresis()` :1095 - The band changes only once the ratio is past its edge by this share.
-- `ThreatIncConfig.councilThreatLY()` :1097 - Light-years within which a known hive threatens a colony.
-- `ThreatIncConfig.councilJitter()` :1099 - Phase and review timings vary by up to this share either way.
-- `ThreatIncConfig.councilLearning()` :1101 - Factions learn which plays work (weights x1.25 on success, x0.8 on failure).
-- `ThreatIncConfig.councilHammerShare()` :1103 - Share of the faction's means a hammer musters.
-- `ThreatIncConfig.councilMusterFloor()` :1105 - A play's muster below this share of what it was sent with disbands instead of going in.
-- `ThreatIncConfig.councilStarveShare()` :1108 - Share of the faction's fuel a bombing campaign may burn.
-- `ThreatIncConfig.councilFeintShare()` :1110 - Share of the faction's means a feint sails with.
-- `ThreatIncConfig.councilOpportunityShare()` :1112 - Share of the faction's fuel bombers of opportunity may burn a month.
-- `ThreatIncConfig.councilSquadronFP()` :1114 - Fleet points of a doctrine bombing squadron.
-- `ThreatIncConfig.councilEscortMargin()` :1116 - A play's escort:
-- `ThreatIncConfig.councilInvadeDays()` :1118 - Days between a faction's invasion passes (ThreatPlays.invade).
-- `ThreatIncConfig.councilStrikeWaitDays()` :1120 - Days a strike short of stock for any siege waits past its day before the play fails.
-- `ThreatIncConfig.councilPrepareDays()` :1122 - Days a play stages and scouts before it musters.
-- `ThreatIncConfig.councilExploitDays()` :1124 - Days after the strike a play judges the damage done.
-- `ThreatIncConfig.councilStarveCheckDays()` :1126 - Days between a bombing campaign's checks.
-- `ThreatIncConfig.councilStarveAbortRaids()` :1128 - Raids driven off in a row that end a bombing campaign.
-- `ThreatIncConfig.councilInvadeNexusDays()` :1130 - Days a target's Nexus must be down before a bombing campaign hands over to an invasion.
-- `ThreatIncConfig.councilFeintWatchDays()` :1132 - Days a feint has to draw the swarm before the strike goes anyway.
-- `ThreatIncConfig.councilStrikeMaxDays()` :1134 - Most days' sail from a feint's striking base to its target.
-- `ThreatIncConfig.planIntervalDays()` :1136 - Days between a faction's plans, besides re-plans on news.
-- `ThreatIncConfig.planConfidence()` :1138 - The chance that at least one prong lands, reached by adding prongs.
-- `ThreatIncConfig.raidLossFraction()` :1140 - A raid goes home once it has lost this share of the fleet points it arrived with.
-- `ThreatIncConfig.threatSeesBookedSieges()` :1142 - The swarm counts a booked siege as an attack from dispatch, its fleets spawned or not (ThreatPosture.attacksBySystem).
-- `ThreatIncConfig.npcSiegeFullStrength()` :1144 - NPC sieges sail only with the marines and fleets their target needs;
-- `ThreatIncConfig.npcSiegeOrbitGate()` :1146 - NPC sieges sail only when their flotilla outweighs the target system's Defense Swarms;
-- `ThreatIncConfig.npcSiegeOrbitMargin()` :1148 - Fleet points an NPC flotilla brings per point of Defense Swarm its faction last saw over the strongest world it takes.
-- `ThreatIncConfig.siegeBreakOffRatio()` :1150 - An NPC siege not yet landed turns home when hostile fleets over a world it is taking reach this x its own (0:
-- `ThreatIncConfig.abstractDefendersFight()` :1152 - An off-screen fight costs the defending fleets too:
-- `ThreatIncConfig.siegeOutpostKeepMonths()` :1154 - Months of its garrison's supply upkeep a forward base keeps back when a sibling's siege pools its stock.
-- `ThreatIncConfig.npcSiegeOrbitSystem()` :1156 - The orbit gate also weighs every Defense Swarm reported in the target system (off:
-- `ThreatIncConfig.strikeReliefFirst()` :1158 - A Threat strike relieves a front of its own that is losing ground, in reach, before it opens a new one.
-- `ThreatIncConfig.defenceFirst()` :1160 - DEFENCE FIRST (the user, 2026-10-10, C1):
-- `ThreatIncConfig.abstractResolveOnArrival()` :1162 - An unspawned expedition resolves a day after reaching its target, not at the end of vanilla's payload segment.
-- `ThreatIncConfig.strikeDefenceGate()` :1164 - The swarm passes over a world whose system's defence outweighs the strike it can muster.
-- `ThreatIncConfig.npcSiegeOrbitPerWorld()` :1166 - The orbit gate weighs the strongest single world's swarms, not the whole system's.
-- `ThreatIncConfig.swarmBountiesEnabled()` :1168 - Whether an outweighed NPC siege posts a bounty on the hive system's swarms.
-- `ThreatIncConfig.swarmBountyPerFrigate()` :1170 - Credits a swarm bounty pays per frigate destroyed (destroyer x2, cruiser x3, capital x5, vanilla's).
-- `ThreatIncConfig.swarmBountyDays()` :1172 - Days a swarm bounty runs.
-- `ThreatIncConfig.softenEnabled()` :1174 - Whether mobilised NPC bases with no siege of their own send hunting forces against bountied hives (ThreatSoftening).
-- `ThreatIncConfig.softenFleetFP()` :1176 - Most combat FP in one fleet of a hunting force.
-- `ThreatIncConfig.softenDays()` :1178 - Days a hunt order - an NPC hunting force, a coalition answer, or the player's Hunt - stays on the hunt.
-- `ThreatIncConfig.softenIntervalDays()` :1180 - Days a base waits between hunting forces.
-- `ThreatIncConfig.softenRetreatStrength()` :1182 - A hunting force below this share of its strength at launch (or its last move-on) goes home whole.
-- `ThreatIncConfig.softenPool()` :1184 - Whether a hunting force draws fleets from every base of the faction in reach, not just the nearest.
-- `ThreatIncConfig.stagedLaunch()` :1186 - STAGED LAUNCHES (the user, 2026-10-11):
-- `ThreatIncConfig.softenMusterDays()` :1188 - Days a hunting force waits at its muster point for stragglers.
-- `ThreatIncConfig.softenMusterStragglerMult()` :1190 - Muster spells a force short at the muster waits for stragglers that would carry it.
-- `ThreatIncConfig.softenMerge()` :1192 - Whether a hunting force's fleets fold into its lead once gathered, to sail and fight as one fleet.
-- `ThreatIncConfig.fleetMaxFP()` :1202 - THE FLEET CAP (the user, 2026-10-29:
-- `ThreatIncConfig.fitsFleet(float fp, float more)` :1204 - Whether a fleet of fp points takes another of more points under #fleetMaxFP.
-- `ThreatIncConfig.swarmScouting()` :1206 - The swarm strikes only systems its Scouting Swarms have charted (ThreatSwarmScouts).
-- `ThreatIncConfig.swarmScoutFleetPoints()` :1208 - Fleet points of a Scouting Swarm.
-- `ThreatIncConfig.convoyMinLoadFraction()` :1210 - Shortfall (in convoy loads) below which no convoy sails.
-- `ThreatIncConfig.frontRunsEnabled()` :1212 - Whether mobilised factions run supply and withdrawal convoys to their ground fronts.
-- `ThreatIncConfig.frontResupplyDays()` :1214 - Days of armaments a supply run tops a front up to.
-- `ThreatIncConfig.frontRunWaitDays()` :1216 - Days a front run waits at the hive system's jump-point for the orbit to clear before turning home.
-- `ThreatIncConfig.convoyBlockadeWaitDays()` :1218 - Days a convoy waits off a colony the Threat blockades (ThreatBlockade.penalty) before turning home with its cargo (user, 2026-10-17).
-- `ThreatIncConfig.donorKeepFraction()` :1220 - Fraction of its own cap a donor colony keeps back.
-- `ThreatIncConfig.stagingTargetMult()` :1222 - Staging target as a multiple of one expedition's draw.
-- `ThreatIncConfig.stagingHorizonMonths()` :1224 - Months of the faction's banking, on top of its stock in reach, a siege's fuel and supplies must fit in for a base to stage for it rather than for a hunt.
-- `ThreatIncConfig.convoyTimeoutDays()` :1226 - Days after which a convoy that has not arrived is written off.
-- `ThreatIncConfig.ordersEnabled()` :1228 - Whether the war board's fleet orders (guard, stage, intercept, siege, recall) are offered.
-- `ThreatIncConfig.guardFleetFP()` :1230 - Least combat fleet points of an NPC guard or intercept task force (it sails sized to the need), and the free points a player colony needs to be picked first as a source;
-- `ThreatIncConfig.reliefFleetFP()` :1232 - Combat points of each fleet a relief force is built from (merged into one before it sails).
-- `ThreatIncConfig.reliefOrbitMargin()` :1234 - Fleet points a relief brings per fleet point of swarm over an invaded world (2026-10-22, the user, after the siege's 1.5 held every relief for Sindria):
-- `ThreatIncConfig.reliefFightsTogether()` :1236 - THE RELIEF OVER A WORLD FIGHTS AS ONE (the user, 2026-12-15):
-- `ThreatIncConfig.reliefFollowsPlayer()` :1238 - THE PLAYER AT THE WALL (2026-10-23, the user, Sindria):
-- `ThreatIncConfig.reliefPlayerMinFP()` :1240 - The player's fleet points over an invaded world from which the player is at the wall (ThreatFleetOrders.playerAtTheWall;
-- `ThreatIncConfig.reliefMinFP()` :1242 - THE LEAST RELIEF (2026-12-14):
-- `ThreatIncConfig.strikeLandsOnlyToEat()` :1244 - NO LANDING FOR NOTHING (2026-12-14):
-- `ThreatIncConfig.strikeSparesGutted()` :1246 - Whether a strike makes no first landing on a world inside its gutted hold, whatever world of the system it was aimed at (ThreatStrikeFGI.doCustomRaidAction;
-- `ThreatIncConfig.restoreYardsFirst()` :1248 - YARDS FIRST, DEFENCES LAST (the user, 2026-12-14):
-- `ThreatIncConfig.restoreFree()` :1250 - Whether an NPC faction restores what the swarm ate at no supplies, for the build time alone (the user, 2026-12-15;
-- `ThreatIncConfig.reliefRetask()` :1252 - RELIEF GOES WHERE THE SWARM IS (2026-10-23, the user, the Hegemony relief idling over Volturn while Sindria burned):
-- `ThreatIncConfig.reliefQuietDays()` :1254 - HOME WHEN THE SYSTEM IS QUIET (2026-10-24, the user):
-- `ThreatIncConfig.guardDays()` :1256 - Days a guard task force holds a colony's orbit.
-- `ThreatIncConfig.guardTermDays(int tier)` :1258 - The fronts' Days lever (2026-10-31):
-- `ThreatIncConfig.guardOwnDays()` :1262 - Days a task force guarding one of the player's own colonies stays;
-- `ThreatIncConfig.supportEnabled()` :1264 - Whether Support sorties (holding a besieged world's orbit and suppressing it) are offered and flown.
-- `ThreatIncConfig.supportDays()` :1266 - Days a Support task force holds a besieged world's orbit.
-- `ThreatIncConfig.defendEnabled()` :1268 - Whether Defend sorties (holding a world's orbit, bombarding only while the faction's front there cannot hold) are offered and flown.
-- `ThreatIncConfig.defendDays()` :1270 - Days a Defend task force holds a world's orbit.
-- `ThreatIncConfig.landingDefendEnabled()` :1272 - Whether an expedition fleet that has landed or reinforced a front stays over it on Defend (and one with nothing left to land joins it).
-- `ThreatIncConfig.strikeGuardWhole()` :1274 - Whether an unspawned strike leaves its share of its fleets over each landing, all of them over the last (off:
-- `ThreatIncConfig.defendMinStrength()` :1276 - A landing's Defend stands down once the batteries have ground the fleet below this fraction of its strength.
-- `ThreatIncConfig.fabricateEnabled()` :1278 - Whether a Defend fleet with nothing left to bombard breaks up its own hulls into troops for its front (docs/ground-war.md "Fabricating troops from the fleet").
-- `ThreatIncConfig.fabricateDefendEnabled()` :1284 - Whether a swarm Defend fleet over its own failing front breaks up hulls into troops (fabricateEnabled must be on too).
-- `ThreatIncConfig.fabricateTroopsPerFP()` :1286 - Troops landed per fleet point of hulls broken up:
-- `ThreatIncConfig.fabricateHoldMargin()` :1288 - How far past the hold line fabrication aims, so the front does not oscillate on the boundary.
-- `ThreatIncConfig.fabricateSupplyDays()` :1290 - Days of armaments a batch of fabricated troops brings down with it.
-- `ThreatIncConfig.orbitFleetsHunt()` :1291
-- `ThreatIncConfig.orbitContestFraction()` :1293 - Defenders at a world hold its orbit against a faction while their points are at least this fraction of that faction's warships there;
-- `ThreatIncConfig.returnRefundMult()` :1295 - Fraction of the fuel and supplies drawn at launch refunded when a fleet returns home at full strength.
-- `ThreatIncConfig.returnHullShare()` :1297 - Share of an NPC fleet's supplies draw that paid for its hulls:
-- `ThreatIncConfig.hullPool()` :1302 - One hull economy from vanilla's figures, every side (ThreatHulls;
-- `ThreatIncConfig.hullPoolMult()` :1304 - Multiplies every market's standing hulls (1 = vanilla's patrol figure).
-- `ThreatIncConfig.hullAidKeepFraction()` :1306 - The share of its built navy's free hulls a faction keeps when an ally is short of hulls (ThreatHulls.spareUnits).
-- `ThreatIncConfig.hullCreditsPerFP()` :1308 - Credits a fleet point of ship hulls is worth to the player's aid contracts and standing;
-- `ThreatIncConfig.aidCreditsPerMarine()` :1310 - Credits a marine counts for in aid standing, sent or received;
-- `ThreatIncConfig.aidEnabled()` :1312 - Whether the player can send aid from their colonies and the capacity ledger applies.
-- `ThreatIncConfig.aidBaseFP()` :1314 - Fleet points a player colony can have at sea at 100% fleet size.
-- `ThreatIncConfig.aidRebuildDays()` :1316 - Days before a lost fleet's points return to its colony.
-- `ThreatIncConfig.aidGuardMinFP()` :1318 - Smallest task force a player colony will send.
-- `ThreatIncConfig.aidMinRelation()` :1320 - Relationship (-1..1) below which a faction refuses the player's aid;
-- `ThreatIncConfig.aidRepPerCredits()` :1322 - Credits of delivered goods, at the receiving market's price, per point of standing.
-- `ThreatIncConfig.aidRepMaxPerDelivery()` :1324 - Most standing points one delivery earns.
-- `ThreatIncConfig.aidRepCurve()` :1326 - The power a delivery's value in rate units is raised to for its standing (ThreatAid.pointsFor):
-- `ThreatIncConfig.aidRepGuardArrived()` :1328 - The least standing a guard earns arriving on station (its fleet points as ship hulls when worth more, ThreatAid.standingFor).
-- `ThreatIncConfig.aidRepGuardCompleted()` :1330 - Standing points for a guard serving its full term.
-- `ThreatIncConfig.aidRepFrontTotal()` :1332 - Standing points split among every faction in a hive's strike reach for a task force at its door.
-- `ThreatIncConfig.landingBombardRepMult()` :1334 - Scales the standing a day of the player's bombardment of a Threat landing on another faction's world earns with it (ThreatincAidCMD.bombardStanding:
-- `ThreatIncConfig.aidRequestsEnabled()` :1336 - REQUEST AID (2026-10-23, docs/war-effort-rework.md 3):
-- `ThreatIncConfig.aidRequestMinSpare()` :1338 - The least a colony must spare of a good to answer the player's request with it (ThreatAidRequests.donors;
-- `ThreatIncConfig.aidRequestCheckDays()` :1340 - Days between one faction's looks at a request for aid (2026-10-29 evening:
-- `ThreatIncConfig.aidRequestBesetWeight()` :1342 - How hard a faction's besetness (the share of its worlds under a Threat army, blockade or strike) gates its answer:
-- `ThreatIncConfig.aidRequestBesetDelay()` :1344 - How a faction's besetness stretches the days between its looks at a call (2026-10-31):
-- `ThreatIncConfig.aidAskTier()` :1346 - THE SECTOR'S ASKS OF THE PLAYER (2026-10-31 evening):
-- `ThreatIncConfig.aidAskGraceDays()` :1348 - Days an NPC world's ask is the player's alone before other factions may answer it (ThreatAidRequests.sectorMayAnswer).
-- `ThreatIncConfig.aidAnswerShownDays()` :1350 - Days an answered ask stays on the faction's tab after the answer lands (ThreatAidRequests.tickAsks).
-- `ThreatIncConfig.aidAskPriceMin()` :1352 - Price multipliers of asking at Min / Med / Max, on the giving rate (aidRepPerCredits, aidRepGuardArrived).
-- `ThreatIncConfig.aidAskPriceMed()` :1353
-- `ThreatIncConfig.aidAskPriceMax()` :1354
-- `ThreatIncConfig.aidExpeditionNoteDays()` :1356 - Days a postponed siege's provisions need stands on the ledger (ThreatNeeds.notePostponed).
-- `ThreatIncConfig.aidRepWeightCritical()` :1358 - Standing weights for giving, by purpose (ThreatNeeds.weight):
-- `ThreatIncConfig.aidRepWeightUrgent()` :1359
-- `ThreatIncConfig.aidRepWeightRoutine()` :1360
-- `ThreatIncConfig.aidRepWeightSurplus()` :1361
-- `ThreatIncConfig.defendRequestRatio()` :1363 - A defence is requested when the strike's strength exceeds the defenders' times this.
-- `ThreatIncConfig.missionAidShortageDays()` :1365 - Days a vanilla deficit must stand before a colony's depot need goes on the ledger (ThreatAidRequests.shortageStanding).
-- `ThreatIncConfig.allyAidEnabled()` :1367 - Whether allied mobilised factions guard and resupply each other's colonies.
-- `ThreatIncConfig.allyAidChance()` :1369 - Chance per tick per need that a fully willing ally sends aid;
-- `ThreatIncConfig.coalitionRelief()` :1371 - Whether a faction and its partners relieve an invaded world together when none is enough alone (ThreatCoalition.jointRelief).
-- `ThreatIncConfig.reliefOneBody()` :1373 - ONE BODY OR NONE (2026-10-20):
-- `ThreatIncConfig.siegeStockMonths()` :1375 - A SIEGE IS PAID FROM THE STOCK (2026-10-21):
-- `ThreatIncConfig.coalitionHullCap()` :1377 - Hull cap once a faction in joint relief (2026-10-20, ThreatCoalition.capHulls);
-- `ThreatIncConfig.reliefCoalitionNoBase()` :1379 - A:
-- `ThreatIncConfig.allyAidJointRelief()` :1381 - B:
-- `ThreatIncConfig.alarmEnabled()` :1386 - Master switch for grudge, alarm and retaliation.
-- `ThreatIncConfig.alarmPerStratum()` :1388 - Grudge points a faction earns per stratum its front takes.
-- `ThreatIncConfig.alarmPerEradication()` :1390 - Grudge points per hive eradicated.
-- `ThreatIncConfig.alarmPerRaid()` :1392 - Grudge points per successful raid or tactical pass on a hive world.
-- `ThreatIncConfig.alarmDecayPer30()` :1394 - Fraction of every grudge that fades per 30 days.
-- `ThreatIncConfig.alarmTargetMult()` :1396 - Strike-target weight bonus per point of a faction's grudge (0.2 = grudge 10 is x3).
-- `ThreatIncConfig.retaliationEnabled()` :1398 - Whether a ground victory draws an immediate strike at the winner.
-- `ThreatIncConfig.coalitionEnabled()` :1403 - Whether a mobilised faction's siege calls other mobilised factions to intercept at the door.
-- `ThreatIncConfig.coalitionCallDays()` :1405 - Days a coalition call stays open.
-- `ThreatIncConfig.coalitionSupportChance()` :1407 - Chance per tick that an eligible ally answers a call with an Intercept task force.
-- `ThreatIncConfig.outpostsEnabled()` :1412 - Whether outposts can be built on purged worlds.
-- `ThreatIncConfig.outpostTier()` :1414 - Station tier:
-- `ThreatIncConfig.outpostCredits()` :1416 - Credits the player pays for an outpost.
-- `ThreatIncConfig.outpostSupplies()` :1418 - Supplies an NPC faction's base pays for an outpost.
-- `ThreatIncConfig.outpostFuel()` :1420 - Fuel an NPC faction's base pays for an outpost.
-- `ThreatIncConfig.frontlinesEnabled()` :1424
-- `ThreatIncConfig.frontlinePlanDays()` :1425
-- `ThreatIncConfig.frontlineLinkLY()` :1426
-- `ThreatIncConfig.frontlineReachLY()` :1427
-- `ThreatIncConfig.frontlineKeepLY()` :1428
-- `ThreatIncConfig.frontlineGrowDays()` :1429
-- `ThreatIncConfig.frontlineStarveDays()` :1430
-- `ThreatIncConfig.frontlineAbandonDays()` :1431
-- `ThreatIncConfig.frontlineRearGraceDays()` :1432
-- `ThreatIncConfig.pathTithes()` :1433
-- `ThreatIncConfig.pathTitheSuppliesPerSize()` :1434
-- `ThreatIncConfig.pathTitheFuelPerSize()` :1435
-- `ThreatIncConfig.pathTitheMarinesPerSize()` :1436
-- `ThreatIncConfig.pathTitheSleeperFraction()` :1437
-- `ThreatIncConfig.pathMilitiaMult()` :1438
-- `ThreatIncConfig.pathZealotMarines()` :1439
-- `ThreatIncConfig.frontlineRelayAccess()` :1440
-- `ThreatIncConfig.frontlineStrikeWeight()` :1441
-- `ThreatIncConfig.frontlineReliefEnabled()` :1442
-- `ThreatIncConfig.strikeDetection()` :1443
-- `ThreatIncConfig.strikeDetectLY()` :1444
-- `ThreatIncConfig.permaHostile()` :1449 - Pin the Threat faction to vengeful with every other faction (perma-hostile to all).
-- `ThreatIncConfig.bombardNoAtrocity()` :1451 - Waive the vanilla saturation-bombardment atrocity reputation penalty when the bombed colony is a Threat colony.
-- `ThreatIncConfig.debugMode()` :1455
-- `ThreatIncConfig.debugLogging()` :1456
-- `ThreatIncConfig.debugForceStart()` :1457
-- `ThreatIncConfig.debugFastClock()` :1458
-- `ThreatIncConfig.debugGrantSensorMods()` :1459
-- `ThreatIncConfig.debugPlayerIgnored()` :1460
-- `ThreatIncConfig.debugSimDump()` :1461
-- `ThreatIncConfig.debugReset()` :1462
-- `ThreatIncConfig.debugInstantWar()` :1465
-- `ThreatIncConfig.debugInstantWarSystemsMin()` :1466
-- `ThreatIncConfig.debugInstantWarSystemsMax()` :1467
-- `ThreatIncConfig.debugInstantWarCoreMin()` :1468
-- `ThreatIncConfig.debugInstantWarCoreMax()` :1469
-- `ThreatIncConfig.debugInstantWarLinkLY()` :1470
-- `ThreatIncConfig.debugInstantWarCoreLY()` :1471
-- `ThreatIncConfig.debugInstantWarHomeSize()` :1472
-- `ThreatIncConfig.debugHiveFloorSize()` :1473
-- `ThreatIncConfig.debugReclaimedSwarm()` :1474
-- `ThreatIncConfig.debugReclaimedSwarmFP()` :1475
-- `ThreatIncConfig.debugReclaimedSeedFP()` :1476
-- `ThreatIncConfig.debugInstantWarColonySize()` :1477
-- `ThreatIncConfig.log(String msg)` :1479
-- `ThreatIncConfig.logQuiet(String key, String msg)` :1493 - A line a poll repeats:
-- `ThreatIncConfig.logOnChange(String key, String state, String msg)` :1511 - A line a poll repeats, logged only when state changes - a verdict, not the figures behind it - and no more than once in ten days:
-- `ThreatIncConfig.forgetQuiet()` :1521 - Called on load:
+- `ThreatIncConfig.occupationRelandKept()` :496 - The share of the fleet points it rose with that lets a swarm which won the orbit land again though short of the troops to hold (ThreatOccupation.keptEnough);
+- `ThreatIncConfig.occupationConsume()` :498 - CONSUMPTION (the user, 2026-10-28, docs/occupation.md 7):
+- `ThreatIncConfig.occupationConsumeMult()` :499
+- `ThreatIncConfig.occupationConsumeMilitary()` :501 - The military structures are consumed too, after every producer.
+- `ThreatIncConfig.occupationDefenceFirst()` :503 - The swarm claims the structure that raises the world's ground defence most first (ThreatOccupation.next, defenceBonus), then the rest easiest first;
+- `ThreatIncConfig.occupationYardsNext()` :505 - With occupationDefenceFirst, the swarm claims the shipyards (Heavy Industry, Orbital Works) straight after the military structures, ahead of every other producer (ThreatOccupation.claimRank).
+- `ThreatIncConfig.occupationConsumeDefences()` :507 - The swarm also claims and consumes any other structure that raises the world's ground defence, a Planetary Shield (ThreatOccupation.military);
+- `ThreatIncConfig.occupationConsumeStations()` :509 - With occupationConsumeDefences, the orbital station is consumed too, while it cannot fight (ThreatOccupation.stationFights);
+- `ThreatIncConfig.coreStationLadder()` :511 - An NPC core colony upgrades its station to a star fortress whatever its size, after every other build of the pass (ThreatCoreBuild.stationStep);
+- `ThreatIncConfig.occupationHoldsStationDown()` :513 - A station the swarm has claimed stays disrupted until the claim is released (ThreatOccupation.holdDown);
+- `ThreatIncConfig.occupationGuttedDays()` :515 - Days a gutted world is no strike's target and vanilla's deciv is held off after the swarm lifts off.
+- `ThreatIncConfig.noticeIntelDays()` :517 - Days a notice stays in the Intel tab after it is posted (ThreatNotice.send, pruned daily by ThreatNotice.pruneExpired);
+- `ThreatIncConfig.colonyMaxSize()` :518
+- `ThreatIncConfig.strataSizeBase()` :525 - Strata a size-1 hive begins at, and the stratum a ground front holds (ThreatStrata.sizeAt / perSize).
+- `ThreatIncConfig.strataSizeRatio()` :527 - The size table's ratio:
+- `ThreatIncConfig.strataPerFP()` :529 - Strata a fleet point (3;
+- `ThreatIncConfig.coreStrataPerSizeMonth()` :531 - Strata a month a size the Fabrication Core grows a world fed in full (ThreatColonyManager.coreState).
+- `ThreatIncConfig.coreInputPerSize()` :533 - Scale on the Core's demand:
+- `ThreatIncConfig.hiveOutputOffset()` :535 - Units added to a hive Mining's and Fuel Production's supply and taken off Refining's demand, so a hive industry produces at its size (ThreatColonyManager.applyHiveOutput).
+- `ThreatIncConfig.starveMinDays()` :537 - The fastest a starving world loses a size, in days (starveDaysPerSize / (units short - 1), never under this).
+- `ThreatIncConfig.densityLY()` :539 - Strata density:
+- `ThreatIncConfig.densityRangeLY()` :541 - Strata density:
+- `ThreatIncConfig.densityRef()` :543 - Strata density:
+- `ThreatIncConfig.densityRefMedianMult()` :545 - Strata density:
+- `ThreatIncConfig.densityByShipping()` :547 - Strata density:
+- `ThreatIncConfig.groundRaidsEnabled()` :549 - Ground raids:
+- `ThreatIncConfig.raidGateParty()` :551 - Whether a raid sends the smallest party that passes vanilla's 25% gate and loses marines from that party alone (ThreatPurgeFGI.groundRaid).
+- `ThreatIncConfig.raidPortFirst()` :553 - Whether a raid takes the port and only what would feed the world's Core with the port down (ThreatPurgeFGI.raidTargets).
+- `ThreatIncConfig.reRaidDays()` :555 - Days of disruption left at which an industry counts as about to work again:
+- `ThreatIncConfig.blockadeGroupEnabled()` :557 - Whether an expedition leaves fleets to hold the orbit of a hive its marines cannot raid (ThreatPurgeFGI.formBlockade).
+- `ThreatIncConfig.splitEnabled()` :559 - Whether an expedition with marines divides into task groups in the target system (ThreatPurgeFGI.split).
+- `ThreatIncConfig.splitGroupMargin()` :561 - A task group's fleet points as a multiple of the swarm over its world;
+- `ThreatIncConfig.splitGroupMinFP()` :563 - The smallest task group, fleet points.
+- `ThreatIncConfig.splitBodyShare()` :565 - The share of the expedition's fleet points the body keeps when it divides.
+- `ThreatIncConfig.splitFallback()` :567 - A task group falls back when its fleet points are under this share of the swarm over its world.
+- `ThreatIncConfig.expeditionGoesOn()` :569 - A front that eradicates a hive goes on to the system's next world with the fleets over it (ThreatOnward).
+- `ThreatIncConfig.onwardOrbitMargin()` :571 - Going on, the fleets must outweigh the swarms over the next world by this.
+- `ThreatIncConfig.onwardDays()` :573 - Going on, the days the fleets have to take the next world's orbit before the survivors go home.
+- `ThreatIncConfig.onwardCoverDays()` :575 - Off screen, the days a landing force takes between two worlds of a system (ThreatOnward, an expedition that never spawned).
+- `ThreatIncConfig.npcNavyDoctrine()` :577 - An NPC navy's offence is a typed expedition (siege, raid, bombing - ThreatSuppression) in place of the grand fleet.
+- `ThreatIncConfig.navyStagesAlone()` :579 - Only the navy's muster base stocks for a mission;
+- `ThreatIncConfig.npcPartMissions()` :581 - OFF (tried and failed, hw365c 2026-12-15:
+- `ThreatIncConfig.reserveFuelByFooting()` :583 - Fuel banks by the War footing:
+- `ThreatIncConfig.navyExpeditionsAtOnce()` :585 - The most expeditions an NPC navy has out at once (ThreatGrandFleets.musterDoctrine);
+- `ThreatIncConfig.prongStagingDays()` :587 - Days a prong of the offensive waits for its staging colony to hold its bill before it is dropped (ThreatOffensive.poll);
+- `ThreatIncConfig.npcMissionWaitShare()` :589 - A navy that has this share of the marines a higher mission takes waits for it instead of launching a lower one.
+- `ThreatIncConfig.npcMissionWaitDays()` :591 - ...
+- `ThreatIncConfig.splitSatBomb()` :593 - A task group sat bombs its world from the expedition's fuel when that covers it, and raids where it does not.
+- `ThreatIncConfig.splitBombFP()` :595 - The weight of a task group's sat bomb in fleet points (its price and its strata), never more than the group has over the world.
+- `ThreatIncConfig.splitMarineReserve()` :597 - A task group carries its world's raid party times this.
+- `ThreatIncConfig.splitLandReserve()` :599 - The body keeps the landing world's dig-in times this in marines when the parties are dealt.
+- `ThreatIncConfig.suppressSealDays()` :601 - Days a hive system buds before its worlds are sealed, in the fleet a siege is said to take (ThreatSuppression.assess).
+- `ThreatIncConfig.suppressDays()` :603 - Days in the system a siege is said to take:
+- `ThreatIncConfig.densityAccessPerDoubling()` :605 - Strata density:
+- `ThreatIncConfig.densityAccessMin()` :606
+- `ThreatIncConfig.densityAccessMax()` :607
+- `ThreatIncConfig.densitySelfWeight()` :609 - Strata density:
+- `ThreatIncConfig.shiftFloorStrata()` :611 - Strata a world keeps from the hive's strikes and shifts (800:
+- `ThreatIncConfig.structureStrata()` :613 - Strata a structure the hive planner builds costs the building world (750:
+- `ThreatIncConfig.seedStrata()` :615 - Strata a seed is founded with, paid by its source beyond the Seeding Swarm's hulls (400:
+- `ThreatIncConfig.arrivalFuel()` :617 - Fuel the swarm arrives with, banked once when its home chain is launched (ThreatFuel.grantArrival;
+- `ThreatIncConfig.strataFlowPerDay()` :619 - Strata a hive world moves a day, budding or absorbing, at least (400:
+- `ThreatIncConfig.strataFlowFractionPerDay()` :621 - The flow as a fraction of the world's strata a day (0.02:
+- `ThreatIncConfig.defendLingerDays()` :623 - Days a Defend fleet lingers over its world after the last hostile left the orbit before it is absorbed.
+- `ThreatIncConfig.fleetsNeedPort()` :625 - Whether a hive world needs a working port and an unblockaded orbit to bud, absorb or break up a swarm (ThreatBudding.sealed).
+- `ThreatIncConfig.budOnSystemEntry()` :627 - Whether a hive system buds its defence when a hostile warfleet enters it, not when one stands over a world (ThreatBudding.pollEntry).
+- `ThreatIncConfig.budOnSiegeSighted()` :629 - Whether a siege the swarm has seen bound for a hive system weighs as one in it:
+- `ThreatIncConfig.holdOnSiegeSighted()` :631 - Whether a hive with a siege seen bound for its system gives nothing out of it:
+- `ThreatIncConfig.stagedDefendsAtOnce()` :633 - Whether a hive's staged points (swarms flown in for a strike) stand up in one go for its own defence, not at the budding flow (ThreatBudding.advance).
+- `ThreatIncConfig.entryBudMinFP()` :635 - The smallest swarm a world is ordered to bud against intruders in its system (ThreatBudding.pollEntry), in fleet points.
+- `ThreatIncConfig.bombardStrataPerFPDay()` :637 - Strata a day of bombardment by one fleet point razes off a hive (1:
+- `ThreatIncConfig.bombardFuelPerStratum()` :639 - Fuel a stratum razed burns (2:
+- `ThreatIncConfig.finalBlowDays()` :641 - Days after a bombardment of the player's that its next one on the same hive is still the final blow (ThreatGroundFronts.finalBlow);
+- `ThreatIncConfig.siegeStabilityDays()` :643 - Days of a Threat landing on a human world per point of stability it costs (ThreatSiegeMalus.siegeStabilityPenalty);
+- `ThreatIncConfig.satBombEnabled()` :645 - THE SAT BOMB (the user, 2026-10-27, docs/suppression-balance.md 10):
+- `ThreatIncConfig.satBombFuelMult()` :647 - The sat bomb's fuel:
+- `ThreatIncConfig.satBombStrataDays()` :649 - Days of the tac raze the sat bomb delivers at a stroke.
+- `ThreatIncConfig.satBombDisruptDays()` :651 - Days the sat bomb disrupts the hive's industries for (never the Fabrication Core).
+- `ThreatIncConfig.attackMedShare()` :653 - The Attack's Med share of the staging colony's fuel above the passage and of its marines (0.5).
+- `ThreatIncConfig.defenseWearDays()` :655 - Disruption days on a structure's clock at which its bonus has worn to nothing (0 = no wear);
+- `ThreatIncConfig.hiveMarineLossMult()` :657 - Marine-loss multiplier when raiding hive worlds.
+- `ThreatIncConfig.frontsEnabled()` :662 - Master switch for the ground-front siege mechanic.
+- `ThreatIncConfig.frontAutoPush()` :664 - Troops that land push:
+- `ThreatIncConfig.attritionTroopsPer()` :666 - THE ATTRITION RULE's one knob (ThreatGroundFronts.attritionPerDay):
+- `ThreatIncConfig.frontArmamentsPerMarinePer30Days()` :668 - Heavy armaments consumed per marine per 30 days - the front's upkeep.
+- `ThreatIncConfig.frontEntrenchDays()` :670 - Days of entrenchment to reach the full effectiveness multiplier.
+- `ThreatIncConfig.frontEntrenchMaxMult()` :672 - Effectiveness multiplier of a fully entrenched front.
+- `ThreatIncConfig.frontLandingMult()` :674 - Effectiveness multiplier of a fresh landing, before any entrenchment.
+- `ThreatIncConfig.frontMinMarines()` :676 - Troops under which a landing is not attempted, a raid not crewed, a drop not worth making.
+- `ThreatIncConfig.frontCollapseTroops()` :678 - Troops below which a standing front is ground down and removed;
+- `ThreatIncConfig.frontLineBaseDays()` :680 - THE LINE (2026-10-23, the user):
+- `ThreatIncConfig.frontGrindBand()` :682 - The line's rate inside which the front reads grinding (both pushing) or stalled, and the landing holds the defence structures rather than wearing everything.
+- `ThreatIncConfig.doctrineDwellDays()` :684 - THE DWELL (2026-10-29):
+- `ThreatIncConfig.groundEnabled()` :686 - GONE TO GROUND (2026-12-16, the user):
+- `ThreatIncConfig.groundLossMult()` :688 - The share of its losses a landing gone to ground takes, from orbit and on the ground.
+- `ThreatIncConfig.groundLossShare()` :690 - The share of its troops a day a landing must be losing standing before it weighs going to ground (half of it keeps one down there).
+- `ThreatIncConfig.groundDwellDays()` :692 - Days on end without losses worth hiding from before a landing gone to ground comes up.
+- `ThreatIncConfig.frontOverrunRate()` :694 - The line's rate past which a side reads overrunning (the other overrun).
+- `ThreatIncConfig.frontPushBackRate()` :696 - The rate toward the defenders a colony's marines ask is sized to (ThreatGroundFronts.reliefNeed):
+- `ThreatIncConfig.frontBreakRate()` :698 - THE STATE WORD (2026-10-28):
+- `ThreatIncConfig.frontPushShareExponent()` :700 - THE SHARE RULE (2026-10-28):
+- `ThreatIncConfig.frontCoverStripMult()` :702 - PRESSURE BREAKS COVER (2026-10-28):
+- `ThreatIncConfig.doctrinePushBleedMargin()` :704 - THE BLEED-OUT TEST (2026-10-28):
+- `ThreatIncConfig.doctrineMinPushGain()` :706 - THE HOPELESS PUSH (2026-12-17):
+- `ThreatIncConfig.marineCounterAttackMult()` :711 - Weight the colony's stockpiled marines enter a COUNTER-ATTACK at;
+- `ThreatIncConfig.marineArmingDays()` :713 - Days a colony takes to call up, arm and post its whole marine stockpile;
+- `ThreatIncConfig.defenderArmsEnabled()` :715 - Whether a colony's armed marines burn heavy armaments from its stockpile while an army stands on it (frontArmamentsPerMarinePer30Days per engaged marine), fighting at frontDryEffectivenessMult with no
+- `ThreatIncConfig.marineVeterancyEffectMax()` :717 - Strength bonus of a fully elite pool (vanilla's own figure is 1.0, ie +100%).
+- `ThreatIncConfig.marineVeterancyLossReduction()` :719 - Casualty reduction of a fully elite pool (vanilla's own figure is 0.5, ie half losses).
+- `ThreatIncConfig.marineXpPerBattle()` :721 - Experience multiplier per ground action, on vanilla's raid figure - what a fight teaches the side that was outmatched.
+- `ThreatIncConfig.npcLandingVeterancy()` :723 - Veterancy level an NPC or Threat landing musters at (0 = raw, 1 = elite).
+- `ThreatIncConfig.marineFleetXpTransfer()` :725 - Whether landings inherit the player fleet's marine rank, write it back on withdrawal, and read the ground skills.
+- `ThreatIncConfig.hiveBreakUpEnabled()` :727 - Whether a swarm fleet over its own besieged hive breaks up its ships into the hive's ground troops (ThreatGroundFronts.breakUpForHive).
+- `ThreatIncConfig.reliefBombardEnabled()` :729 - Whether every fleet under orders over an invaded world bombards the Threat army while the Threat does not hold the space, at the hive's troops-per-FP rate (ThreatGroundFronts.tickReliefBombard).
+- `ThreatIncConfig.reliefStays()` :731 - Whether a relief force holds its world's orbit until the Threat army there is gone (ThreatFleetOrders.sendRelief);
+- `ThreatIncConfig.swarmOrbitMinFleetFP()` :733 - Minimum total Threat fleet points in orbit for the swarm to hold it (a bombardment is a fleet operation, not a lone frigate).
+- `ThreatIncConfig.frontPushUpkeepMult()` :738 - Armaments-upkeep multiplier while pushing.
+- `ThreatIncConfig.frontDryEffectivenessMult()` :740 - Effectiveness multiplier of a dry (no armaments) front.
+- `ThreatIncConfig.threatFrontNeedsArms()` :742 - Whether the SWARM's own ground fronts burn heavy armaments and take the dry penalties.
+- `ThreatIncConfig.frontEntrenchDefenseBonus()` :744 - Defense multiplier of an entrenched (non-pushing) front against counter-attacks.
+- `ThreatIncConfig.frontCheckpointDays()` :746 - Days a front regroups after each district taken before the doctrine picks its stance;
+- `ThreatIncConfig.npcFrontSupplyDays()` :748 - Days of armaments supply an NPC expedition's landing force carries.
+- `ThreatIncConfig.playerFrontSupplyDays()` :750 - Days of armaments the player's landings and transfers size their heavy armaments to, for the army then on the ground (ThreatincMarketCMD.armsToLand).
+- `ThreatIncConfig.coreDownFactor()` :755 - Fabrication factor while the Core is disrupted (weakens the colony;
+- `ThreatIncConfig.growthStallHealth()` :757 - Health at or below which growth stops entirely.
+- `ThreatIncConfig.growthFullHealth()` :759 - Health at or above which the colony grows at full pace.
+- `ThreatIncConfig.phase3Enabled()` :763
+- `ThreatIncConfig.strikeLYPerFuel()` :767
+- `ThreatIncConfig.reachFuelCarry()` :769 - Fuel units an expedition carries at a fleet-size figure of 100 percent (vanilla's Fleets figure;
+- `ThreatIncConfig.strikeMinSize()` :770
+- `ThreatIncConfig.strikeStrengthMult()` :771
+- `ThreatIncConfig.fleetArchetypes()` :772
+- `ThreatIncConfig.convertedHulls()` :774 - Converted vanilla hulls (Threat skins, tools/converted-hulls/gen.py) in the archetypes' mixes.
+- `ThreatIncConfig.fabricatorPerFP()` :776 - A budded fleet carries a fabricator (600 FP) per this many fleet points of its budget;
+- `ThreatIncConfig.fabricatorsMax()` :778 - The most fabricators one budded fleet carries.
+- `ThreatIncConfig.fabricatorsLast()` :780 - A Threat fleet in battle deploys its fabricators after every other reserve (ThreatFabricatorsLast).
+- `ThreatIncConfig.swarmDoctrine()` :782 - Threat fleets with no fabricator or hive deployed fight as a swarm in battle (ThreatSwarmDoctrine).
+- `ThreatIncConfig.swarmDoctrinePersonality()` :784 - The swarm doctrine's ship personality id:
+- `ThreatIncConfig.swarmDoctrineNoVent()` :786 - Swarm-doctrine ships never pull out of the fight to vent (vanilla's aggro recipe);
+- `ThreatIncConfig.swarmDoctrineRange()` :788 - Range in units a swarm-doctrine ship holds from its target;
+- `ThreatIncConfig.swarmDoctrineFullAssault()` :790 - A swarming fleet's task manager is put in full assault - the engine then treats every ship of it as reckless.
+- `ThreatIncConfig.reclaimStrataShare()` :792 - Strata a wreck the swarm claims adds, as a share of the hull's fleet points (ThreatReclaimed.strata).
+- `ThreatIncConfig.reclaimBackfillShapes()` :794 - Shapes each hive world of reclaimBackfillMinSize+ gets once, the first time a mid-war save loads with converted hulls (ThreatReclaimed.backfillOnLoad).
+- `ThreatIncConfig.reclaimBackfillMinSize()` :795
+- `ThreatIncConfig.playerGraceDays()` :796
+- `ThreatIncConfig.responseEnabled()` :800
+- `ThreatIncConfig.responseMinDifficulty()` :801
+- `ThreatIncConfig.responseStrengthDivisor()` :802
+- `ThreatIncConfig.responsePurgeEnabled()` :803
+- `ThreatIncConfig.purgeCooldownDays()` :804
+- `ThreatIncConfig.purgePreemptMaxSize()` :806 - Max colony size navies preemptively purge while its garrison still lives;
+- `ThreatIncConfig.purgeDefendedCooldownMult()` :808 - Cooldown multiplier for full assaults on defended entrenched colonies (rarer).
+- `ThreatIncConfig.purgeFollowUpDays()` :810 - Short cooldown for follow-up expeditions against wounded colonies.
+- `ThreatIncConfig.remnantResists()` :819 - Whether a wave must destroy a system's live Remnant Nexus before anything is founded there (ThreatColonyManager.assaultNexus).
+- `ThreatIncConfig.gateFragments()` :824 - Whether a Remnant Nexus the player destroys leaves a Gate Control Fragment in the salvage (ThreatincGateCMD).
+- `ThreatIncConfig.strategyEnabled()` :829 - Master switch for war mode, per-colony reserves, convoys and fleet orders.
+- `ThreatIncConfig.warModeStandDownDays()` :831 - Days after its last strike a faction stands down (if no hive is in reach);
+- `ThreatIncConfig.warStandDownOnEradication()` :833 - Every mobilised NPC faction stands down once the swarm is eradicated (ThreatIncursionIntel.isEradicated);
+- `ThreatIncConfig.warExcludedFactions()` :840 - Faction ids that never mobilise (comma-separated;
+- `ThreatIncConfig.mobiliseAtPhase()` :849 - Every faction not excluded mobilises once IncursionManager.getPhase reaches this, struck or not (IncursionManager.mobiliseAtPhase);
+- `ThreatIncConfig.reserveSurplusMult()` :851 - Reserve banked per 30 days per unit of vanilla SURPLUS (availability above demand):
+- `ThreatIncConfig.reserveTroopSurplusMult()` :852
+- `ThreatIncConfig.hiveSurplusMult()` :854 - The hive's banking rate per unit its plants and forges make (ThreatFuel.perMonth, ThreatColonyUpkeep):
+- `ThreatIncConfig.investFuelWhenTight()` :856 - Whether idle supplies build a fuel plant instead of a forge while fuel is tight (ThreatColonyManager's invest step, ThreatFuel.wantsSpare).
+- `ThreatIncConfig.warFuelPerFP()` :858 - Fuel a month the planner expects the coming war to draw per fleet point the strike fund gains a month (ThreatFuel.warFlow);
+- `ThreatIncConfig.frontShiftAtWar()` :860 - Whether strata are hauled to the front system only once the war has opened, above the fuel of the campaign being saved for (ThreatBudding.shift).
+- `ThreatIncConfig.investFuelMinPlants()` :862 - The fuel plants the hive needs before investFuelWhenTight applies:
+- `ThreatIncConfig.seedingWaveStallDays()` :864 - Days a seeding wave may take beyond 30 a light year before it counts as stalled:
+- `ThreatIncConfig.strikeWaitBooksFuel()` :866 - A strike muster every world in reach of which waits on fuel books what the stock is short of the cheapest passage as demand (IncursionManager.pickStrikeTarget, ThreatFuel.heldShort).
+- `ThreatIncConfig.frontlineGarrisonEnabled()` :868 - A frontline link is founded only with a garrison to hold it, which stays as long as the link stands.
+- `ThreatIncConfig.frontlineHeavyIndustry()` :869
+- `ThreatIncConfig.coreBuild()` :871 - The core builds up (2026-10-18, replaces yards at home):
+- `ThreatIncConfig.yardsFirst()` :873 - YARDS FIRST (the user, 2026-10-19):
+- `ThreatIncConfig.marineStep()` :874
+- `ThreatIncConfig.warWants()` :876 - WAR WANTS (2026-10-20):
+- `ThreatIncConfig.convertSurplusHuman()` :878 - A human faction converts a surplus Fuel Production to the producer of its short stock (ThreatCoreBuild.convertStep).
+- `ThreatIncConfig.scrapIdleHulls()` :880 - Idle built hulls the supplies cannot keep are scrapped into supplies while a supplies want stands (ThreatHulls.scrapIdle).
+- `ThreatIncConfig.marineLevy()` :882 - MARINES FOLLOW THE WAR FOOTING (the user, 2026-10-19 18:50):
+- `ThreatIncConfig.marineLevySuppliesEach()` :884 - Supplies one levied marine costs (vanilla:
+- `ThreatIncConfig.marineLevyDays()` :886 - Days a levy trains before its marines stand at the colonies that paid.
+- `ThreatIncConfig.homeFirst()` :888 - HOME FIRST (2026-10-20):
+- `ThreatIncConfig.homeFirstMaxDays()` :890 - Days after which an unfinished HOME FIRST hold ends anyway (0 = never):
+- `ThreatIncConfig.homeUnderAttack()` :892 - HOME UNDER ATTACK (2026-10-20):
+- `ThreatIncConfig.recallSiegeMaxProgress()` :894 - A siege this far (0-1) along its voyage from base to target commits when home comes under attack;
+- `ThreatIncConfig.reliefOnlyIfEnough()` :896 - A marine relief sails only when the donors in reach can meet the world's whole need in one body this pass (hw66's rule for hulls;
+- `ThreatIncConfig.reliefBringsAll()` :898 - THE DRIBBLE (the user, 2026-10-28):
+- `ThreatIncConfig.alliedStaging()` :899
+- `ThreatIncConfig.invadeStaging()` :900
+- `ThreatIncConfig.invadeStagingMax()` :902 - S1 (the user, 2026-10-19 15:30):
+- `ThreatIncConfig.stagingCommitment()` :904 - S1:
+- `ThreatIncConfig.stagingCommitDays()` :905
+- `ThreatIncConfig.councilWaitWhileRising()` :907 - S1:
+- `ThreatIncConfig.frontlineFuelProduction()` :908
+- `ThreatIncConfig.frontlineGarrisonFP()` :910 - Smallest garrison a link gets, in fleet points, whatever the strikes in reach.
+- `ThreatIncConfig.frontlineGarrisonMargin()` :912 - Garrison plus station must weigh this times the strongest Threat strike in reach (vanilla's raid strength).
+- `ThreatIncConfig.frontlineUpkeepStockMonths()` :913
+- `ThreatIncConfig.reserveBankFromProduction()` :915 - A faction banks at most what its own markets produce above their own demand, shared across its markets (ThreatReserves.productionShare).
+- `ThreatIncConfig.reserveBankImportsMult()` :917 - With banking by production:
+- `ThreatIncConfig.reserveWartimeFuel()` :918
+- `ThreatIncConfig.reserveWartimeSuppliesShare()` :920 - The share of a colony's peacetime supplies demand that banks on top of its surplus in wartime:
+- `ThreatIncConfig.warFootingDemandUnits()` :922 - Vanilla demand units the War footing condition adds at colony size 5 (scaled by size / 5, rounded up);
+- `ThreatIncConfig.reserveShortageCoverFraction()` :924 - Most of the stock at hand the depot spends per issue covering the colony's own shortage (rule 3).
+- `ThreatIncConfig.reserveShortageCoverDays()` :926 - Days one issue from the depot holds the colony's availability up;
+- `ThreatIncConfig.reserveShortageCoverFuel()` :928 - Whether a depot issues FUEL to cover its colony's fuel shortage (ThreatReserves.coverShortage);
+- `ThreatIncConfig.navySavesThenSends()` :930 - SAVE, THEN SEND (the user, 2026-12-15;
+- `ThreatIncConfig.navyStageMargin()` :932 - What a funded mission's muster base is stocked to, as a multiple of the mission's needs (ThreatConvoys.stageForNavy).
+- `ThreatIncConfig.navyHoldShare()` :934 - The share of a mission's needs at which a saving navy holds its faction's other spending (ThreatGrandFleets.holding);
+- `ThreatIncConfig.navyHoldDays()` :936 - The most days a navy holds its faction's other spending on one stretch;
+- `ThreatIncConfig.navyDefendsHome()` :938 - DEFENCE FIRST, FOR THE WORLDS THAT MATTER (the user, 2026-12-15):
+- `ThreatIncConfig.navyHomeGuardShare()` :940 - THE HOME GUARD:
+- `ThreatIncConfig.navyLoadBombardDays()` :942 - Days of tactical bombardment over the landing world an NPC navy's expedition loads fuel for, past its passage and planned sat bombs (ThreatGrandFleets.fuelLoad);
+- `ThreatIncConfig.reserveCapMonths()` :944 - Months of its own production a colony's floor and donor keep are measured against - not a ceiling (2026-09-29).
+- `ThreatIncConfig.reserveInitialMonths()` :946 - Months of production each colony holds the moment its faction mobilises.
+- `ThreatIncConfig.reserveFloorFraction()` :948 - Fraction of an NPC colony's cap that expeditions and sorties never draw it below (the home garrison's stock).
+- `ThreatIncConfig.playerReserveFloorFraction()` :950 - The same floor for the player's own colonies;
+- `ThreatIncConfig.reserveBaselinePerSize()` :952 - Militia marines every colony accrues per size per 30 days, regardless of industry.
+- `ThreatIncConfig.baseRequiresWaystation()` :954 - A base needs a functional Waystation (a hive world its Swarm Nexus) to stage, sail, send or receive.
+- `ThreatIncConfig.mobilisationBuildsWaystation()` :956 - An NPC faction's mobilisation builds a Waystation at every military world with a spaceport.
+- `ThreatIncConfig.humansRebuildOnly()` :965 - REBUILD ONLY, a trial switch (the user, 2026-12-14):
+- `ThreatIncConfig.lateWarFromDay()` :967 - The day on the war clock a war usually opens by;
+- `ThreatIncConfig.lateWarBoostMult()` :969 - Months of banking and of yard output a mobilising faction starts with for each month the war opened late;
+- `ThreatIncConfig.lateWarMaxMonths()` :971 - The most months the late war's head start counts.
+- `ThreatIncConfig.groundStrengthExponent()` :973 - Exponent on every ground-war strength ratio:
+- `ThreatIncConfig.expeditionMinMarinesFraction()` :975 - Fraction of the marines an expedition wants that its base must hold, or it waits.
+- `ThreatIncConfig.expeditionMinProvisionsFraction()` :977 - An NPC siege waits unless its base can pay this fraction of the fuel and supplies its flotilla burns.
+- `ThreatIncConfig.expeditionFuelPerPointLY()` :979 - Fuel an expedition draws per fleet point per light-year.
+- `ThreatIncConfig.threatPaysPassage()` :980
+- `ThreatIncConfig.billedReach()` :982 - The hive's fleets go any distance whose trip it can pay (ThreatReach);
+- `ThreatIncConfig.humanBilledReach()` :984 - The factions' reach is their bill too:
+- `ThreatIncConfig.factionStanceEnabled()` :986 - Each mobilised faction keeps its own stance - PRESS, EXPAND, CONSOLIDATE - as the hive does (ThreatFactionStance).
+- `ThreatIncConfig.standingUpkeepMult()` :988 - Standing upkeep (the user, 2026-10-06):
+- `ThreatIncConfig.structuresCostSupplies()` :989
+- `ThreatIncConfig.structureSuppliesMult()` :990
+- `ThreatIncConfig.hiveConvertSurplus()` :992 - The hive planner turns a fuel plant its stock can spare into what it lacks, one a month (ThreatColonyManager.convertSurplus).
+- `ThreatIncConfig.sizeUpkeep()` :994 - The factions' forward bases pay a supplies upkeep by size (ThreatColonyUpkeep);
+- `ThreatIncConfig.sizeUpkeepAt3()` :995
+- `ThreatIncConfig.sizeUpkeepRatio()` :996
+- `ThreatIncConfig.upkeepBreakEven()` :997
+- `ThreatIncConfig.starveDaysPerSize()` :998
+- `ThreatIncConfig.feedConvoys()` :1000 - TANGIBLE FEEDING (the user, 2026-10-18):
+- `ThreatIncConfig.feedConvoyLoadMonths()` :1002 - Months of a world's imported bill one feeding sailing carries.
+- `ThreatIncConfig.feedConvoyReserveMonths()` :1004 - A feeding sailing is called when the larder (and what is at sea to it) holds under this many months of the bill.
+- `ThreatIncConfig.coreSizeUpkeep()` :1006 - Size upkeep on the humans' core colonies (2026-10-18):
+- `ThreatIncConfig.coreSizeUpkeepPlayer()` :1008 - Whether the player's own colonies pay it too.
+- `ThreatIncConfig.expeditionSuppliesPerPoint()` :1010 - Supplies an expedition draws per fleet point.
+- `ThreatIncConfig.fleetUpkeep()` :1011
+- `ThreatIncConfig.sortieStayDays()` :1013 - Days of its ships' maintenance a task force, hunt or raid carries at launch beside the voyage (docs/fleet-provisions.md).
+- `ThreatIncConfig.siegeHoldDays()` :1015 - Days at the target the player's siege carries its ships' maintenance for beyond the voyage (the user, 2026-10-12:
+- `ThreatIncConfig.sortieHomeStayDays()` :1017 - Days of upkeep a task force carries to a world in its base's own system, where it restocks from the base (the user, 2026-10-11:
+- `ThreatIncConfig.fleetResupply()` :1019 - Whether a fleet low on supplies restocks from a base of its faction in its system before turning home.
+- `ThreatIncConfig.expeditionTransportMult()` :1021 - Troop-transport share of a cargo-carrying expedition fleet (vanilla composition multiplier).
+- `ThreatIncConfig.convoyEnabled()` :1023 - Whether mobilised factions run supply convoys between their colonies.
+- `ThreatIncConfig.playerAutoConvoys()` :1025 - Whether the player's colonies run their own convoys unordered - staging stock, relief, front runs, outpost returns (the user, 2026-10-30:
+- `ThreatIncConfig.convoyMarineCapacity()` :1027 - The reference marine load a worthwhile sailing is measured in, and a pooled haul billed per (ThreatConvoys.haulPerUnit) - not a cap (2026-09-29).
+- `ThreatIncConfig.convoyCargoCapacity()` :1029 - The reference cargo load (armaments, fuel, supplies) a worthwhile sailing is measured in, and a pooled haul billed per - not a cap (2026-09-29).
+- `ThreatIncConfig.convoyExtraLoadFactor()` :1031 - Load the board's "Med" tier asks for, as a multiple of what the front or colony is short of.
+- `ThreatIncConfig.convoyEscortFP()` :1033 - Base combat fleet points escorting a convoy.
+- `ThreatIncConfig.convoyEscortPerThousand()` :1035 - Extra escort fleet points per 1,000 of cargo value (marines 1, armaments 0.5, fuel/supplies 0.1).
+- `ThreatIncConfig.raiderEnabled()` :1037 - Whether hive colonies detach Defense Swarms to hunt convoys passing near them.
+- `ThreatIncConfig.raiderRangeLY()` :1039 - Light-years from a convoy route's midpoint within which a hive may send a raider.
+- `ThreatIncConfig.raiderChance()` :1041 - Chance each eligible hive colony detaches a raider at a convoy (nearest rolls first, one raider per convoy).
+- `ThreatIncConfig.raiderDays()` :1043 - Days a raider hunts before turning home.
+- `ThreatIncConfig.raiderMargin()` :1045 - Hives detach swarms at a convoy until the pack's fleet points reach the convoy's times this (ThreatRaiders.consider;
+- `ThreatIncConfig.hiveFogOfWar()` :1047 - Strikes hide their origin;
+- `ThreatIncConfig.scoutLeadRadiusLY()` :1049 - Light-years around a strike's origin a struck faction's scouts sweep.
+- `ThreatIncConfig.scoutRangeLY()` :1051 - Light-years around a military world a mobilised faction's routine sweep covers.
+- `ThreatIncConfig.scoutIntervalDays()` :1053 - Days between a mobilised faction's routine sweeps (while it has no lead).
+- `ThreatIncConfig.scoutStayDays()` :1055 - Days a scout sweeps an empty system before moving on.
+- `ThreatIncConfig.scoutLegMaxDays()` :1057 - Days a scout may spend reaching one stop before it skips it.
+- `ThreatIncConfig.scoutMemoryDays()` :1059 - Days a system swept clear is left alone by routine sweeps.
+- `ThreatIncConfig.scoutFleetPoints()` :1061 - Combat fleet points of a scouting party.
+- `ThreatIncConfig.intelFogOfWar()` :1063 - Fog of war on the swarm:
+- `ThreatIncConfig.intelHalfLifeDays()` :1065 - Days in which a report's trust halves.
+- `ThreatIncConfig.responseKeep()` :1067 - How much of the earlier strikes' met-over-sized sums each new strike leaves (ThreatSwarmIntel.noteMet;
+- `ThreatIncConfig.responseRatioMax()` :1069 - The most the learned answer multiplies a strike's expected defence by (ThreatSwarmIntel.responseRatio;
+- `ThreatIncConfig.swarmNavyOncePerSystem()` :1071 - The swarm's figure for a faction's navy (ThreatSwarmIntel.knownNavyFP) counts a system's fleets once, not once a world of it (the user, 2026-12-15).
+- `ThreatIncConfig.swarmNavyLessAttacks()` :1073 - ...
+- `ThreatIncConfig.swarmFogOfWar()` :1075 - The swarm's own fog of war:
+- `ThreatIncConfig.swarmContactDays()` :1077 - Days a sighted human attack still counts toward a hive system's pressure after it was last seen.
+- `ThreatIncConfig.swarmPicketLY()` :1079 - Hyperspace range (LY) at which a live hive sees a human attack force in flight (ThreatSwarmIntel.sees);
+- `ThreatIncConfig.attackPlanner()` :1081 - Mobilised factions plan sieges, raids and recon (ThreatAttackPlanner);
+- `ThreatIncConfig.warCouncil()` :1083 - Mobilised factions hold a strategy and run plays (ThreatWarCouncil, docs/war-council.md);
+- `ThreatIncConfig.councilAssessDays()` :1085 - Days between a council's assessments of what it knows.
+- `ThreatIncConfig.councilReviewDays()` :1087 - Days a council holds its strategy before it reviews it (jittered).
+- `ThreatIncConfig.councilTemperature()` :1089 - How random a council's choices are:
+- `ThreatIncConfig.councilSwitchMargin()` :1091 - A challenger strategy must outscore the held one by this share.
+- `ThreatIncConfig.councilEvenRatio()` :1093 - Our weight over the known swarm's at which a council reads the war as even.
+- `ThreatIncConfig.councilAheadRatio()` :1095 - Our weight over the known swarm's at which a council reads itself ahead.
+- `ThreatIncConfig.councilBandHysteresis()` :1097 - The band changes only once the ratio is past its edge by this share.
+- `ThreatIncConfig.councilThreatLY()` :1099 - Light-years within which a known hive threatens a colony.
+- `ThreatIncConfig.councilJitter()` :1101 - Phase and review timings vary by up to this share either way.
+- `ThreatIncConfig.councilLearning()` :1103 - Factions learn which plays work (weights x1.25 on success, x0.8 on failure).
+- `ThreatIncConfig.councilHammerShare()` :1105 - Share of the faction's means a hammer musters.
+- `ThreatIncConfig.councilMusterFloor()` :1107 - A play's muster below this share of what it was sent with disbands instead of going in.
+- `ThreatIncConfig.councilStarveShare()` :1110 - Share of the faction's fuel a bombing campaign may burn.
+- `ThreatIncConfig.councilFeintShare()` :1112 - Share of the faction's means a feint sails with.
+- `ThreatIncConfig.councilOpportunityShare()` :1114 - Share of the faction's fuel bombers of opportunity may burn a month.
+- `ThreatIncConfig.councilSquadronFP()` :1116 - Fleet points of a doctrine bombing squadron.
+- `ThreatIncConfig.councilEscortMargin()` :1118 - A play's escort:
+- `ThreatIncConfig.councilInvadeDays()` :1120 - Days between a faction's invasion passes (ThreatPlays.invade).
+- `ThreatIncConfig.councilStrikeWaitDays()` :1122 - Days a strike short of stock for any siege waits past its day before the play fails.
+- `ThreatIncConfig.councilPrepareDays()` :1124 - Days a play stages and scouts before it musters.
+- `ThreatIncConfig.councilExploitDays()` :1126 - Days after the strike a play judges the damage done.
+- `ThreatIncConfig.councilStarveCheckDays()` :1128 - Days between a bombing campaign's checks.
+- `ThreatIncConfig.councilStarveAbortRaids()` :1130 - Raids driven off in a row that end a bombing campaign.
+- `ThreatIncConfig.councilInvadeNexusDays()` :1132 - Days a target's Nexus must be down before a bombing campaign hands over to an invasion.
+- `ThreatIncConfig.councilFeintWatchDays()` :1134 - Days a feint has to draw the swarm before the strike goes anyway.
+- `ThreatIncConfig.councilStrikeMaxDays()` :1136 - Most days' sail from a feint's striking base to its target.
+- `ThreatIncConfig.planIntervalDays()` :1138 - Days between a faction's plans, besides re-plans on news.
+- `ThreatIncConfig.planConfidence()` :1140 - The chance that at least one prong lands, reached by adding prongs.
+- `ThreatIncConfig.raidLossFraction()` :1142 - A raid goes home once it has lost this share of the fleet points it arrived with.
+- `ThreatIncConfig.threatSeesBookedSieges()` :1144 - The swarm counts a booked siege as an attack from dispatch, its fleets spawned or not (ThreatPosture.attacksBySystem).
+- `ThreatIncConfig.npcSiegeFullStrength()` :1146 - NPC sieges sail only with the marines and fleets their target needs;
+- `ThreatIncConfig.npcSiegeOrbitGate()` :1148 - NPC sieges sail only when their flotilla outweighs the target system's Defense Swarms;
+- `ThreatIncConfig.npcSiegeOrbitMargin()` :1150 - Fleet points an NPC flotilla brings per point of Defense Swarm its faction last saw over the strongest world it takes.
+- `ThreatIncConfig.siegeBreakOffRatio()` :1152 - An NPC siege not yet landed turns home when hostile fleets over a world it is taking reach this x its own (0:
+- `ThreatIncConfig.abstractDefendersFight()` :1154 - An off-screen fight costs the defending fleets too:
+- `ThreatIncConfig.siegeOutpostKeepMonths()` :1156 - Months of its garrison's supply upkeep a forward base keeps back when a sibling's siege pools its stock.
+- `ThreatIncConfig.npcSiegeOrbitSystem()` :1158 - The orbit gate also weighs every Defense Swarm reported in the target system (off:
+- `ThreatIncConfig.strikeReliefFirst()` :1160 - A Threat strike relieves a front of its own that is losing ground, in reach, before it opens a new one.
+- `ThreatIncConfig.defenceFirst()` :1162 - DEFENCE FIRST (the user, 2026-10-10, C1):
+- `ThreatIncConfig.abstractResolveOnArrival()` :1164 - An unspawned expedition resolves a day after reaching its target, not at the end of vanilla's payload segment.
+- `ThreatIncConfig.strikeDefenceGate()` :1166 - The swarm passes over a world whose system's defence outweighs the strike it can muster.
+- `ThreatIncConfig.npcSiegeOrbitPerWorld()` :1168 - The orbit gate weighs the strongest single world's swarms, not the whole system's.
+- `ThreatIncConfig.swarmBountiesEnabled()` :1170 - Whether an outweighed NPC siege posts a bounty on the hive system's swarms.
+- `ThreatIncConfig.swarmBountyPerFrigate()` :1172 - Credits a swarm bounty pays per frigate destroyed (destroyer x2, cruiser x3, capital x5, vanilla's).
+- `ThreatIncConfig.swarmBountyDays()` :1174 - Days a swarm bounty runs.
+- `ThreatIncConfig.softenEnabled()` :1176 - Whether mobilised NPC bases with no siege of their own send hunting forces against bountied hives (ThreatSoftening).
+- `ThreatIncConfig.softenFleetFP()` :1178 - Most combat FP in one fleet of a hunting force.
+- `ThreatIncConfig.softenDays()` :1180 - Days a hunt order - an NPC hunting force, a coalition answer, or the player's Hunt - stays on the hunt.
+- `ThreatIncConfig.softenIntervalDays()` :1182 - Days a base waits between hunting forces.
+- `ThreatIncConfig.softenRetreatStrength()` :1184 - A hunting force below this share of its strength at launch (or its last move-on) goes home whole.
+- `ThreatIncConfig.softenPool()` :1186 - Whether a hunting force draws fleets from every base of the faction in reach, not just the nearest.
+- `ThreatIncConfig.stagedLaunch()` :1188 - STAGED LAUNCHES (the user, 2026-10-11):
+- `ThreatIncConfig.softenMusterDays()` :1190 - Days a hunting force waits at its muster point for stragglers.
+- `ThreatIncConfig.softenMusterStragglerMult()` :1192 - Muster spells a force short at the muster waits for stragglers that would carry it.
+- `ThreatIncConfig.softenMerge()` :1194 - Whether a hunting force's fleets fold into its lead once gathered, to sail and fight as one fleet.
+- `ThreatIncConfig.fleetMaxFP()` :1204 - THE FLEET CAP (the user, 2026-10-29:
+- `ThreatIncConfig.fitsFleet(float fp, float more)` :1206 - Whether a fleet of fp points takes another of more points under #fleetMaxFP.
+- `ThreatIncConfig.swarmScouting()` :1208 - The swarm strikes only systems its Scouting Swarms have charted (ThreatSwarmScouts).
+- `ThreatIncConfig.swarmScoutFleetPoints()` :1210 - Fleet points of a Scouting Swarm.
+- `ThreatIncConfig.convoyMinLoadFraction()` :1212 - Shortfall (in convoy loads) below which no convoy sails.
+- `ThreatIncConfig.frontRunsEnabled()` :1214 - Whether mobilised factions run supply and withdrawal convoys to their ground fronts.
+- `ThreatIncConfig.frontResupplyDays()` :1216 - Days of armaments a supply run tops a front up to.
+- `ThreatIncConfig.frontRunWaitDays()` :1218 - Days a front run waits at the hive system's jump-point for the orbit to clear before turning home.
+- `ThreatIncConfig.convoyBlockadeWaitDays()` :1220 - Days a convoy waits off a colony the Threat blockades (ThreatBlockade.penalty) before turning home with its cargo (user, 2026-10-17).
+- `ThreatIncConfig.donorKeepFraction()` :1222 - Fraction of its own cap a donor colony keeps back.
+- `ThreatIncConfig.stagingTargetMult()` :1224 - Staging target as a multiple of one expedition's draw.
+- `ThreatIncConfig.stagingHorizonMonths()` :1226 - Months of the faction's banking, on top of its stock in reach, a siege's fuel and supplies must fit in for a base to stage for it rather than for a hunt.
+- `ThreatIncConfig.convoyTimeoutDays()` :1228 - Days after which a convoy that has not arrived is written off.
+- `ThreatIncConfig.ordersEnabled()` :1230 - Whether the war board's fleet orders (guard, stage, intercept, siege, recall) are offered.
+- `ThreatIncConfig.guardFleetFP()` :1232 - Least combat fleet points of an NPC guard or intercept task force (it sails sized to the need), and the free points a player colony needs to be picked first as a source;
+- `ThreatIncConfig.reliefFleetFP()` :1234 - Combat points of each fleet a relief force is built from (merged into one before it sails).
+- `ThreatIncConfig.reliefOrbitMargin()` :1236 - Fleet points a relief brings per fleet point of swarm over an invaded world (2026-10-22, the user, after the siege's 1.5 held every relief for Sindria):
+- `ThreatIncConfig.reliefFightsTogether()` :1238 - THE RELIEF OVER A WORLD FIGHTS AS ONE (the user, 2026-12-15):
+- `ThreatIncConfig.reliefFollowsPlayer()` :1240 - THE PLAYER AT THE WALL (2026-10-23, the user, Sindria):
+- `ThreatIncConfig.reliefPlayerMinFP()` :1242 - The player's fleet points over an invaded world from which the player is at the wall (ThreatFleetOrders.playerAtTheWall;
+- `ThreatIncConfig.reliefMinFP()` :1244 - THE LEAST RELIEF (2026-12-14):
+- `ThreatIncConfig.strikeLandsOnlyToEat()` :1246 - NO LANDING FOR NOTHING (2026-12-14):
+- `ThreatIncConfig.strikeSparesGutted()` :1248 - Whether a strike makes no first landing on a world inside its gutted hold, whatever world of the system it was aimed at (ThreatStrikeFGI.doCustomRaidAction;
+- `ThreatIncConfig.restoreYardsFirst()` :1250 - YARDS FIRST, DEFENCES LAST (the user, 2026-12-14):
+- `ThreatIncConfig.restoreFree()` :1252 - Whether an NPC faction restores what the swarm ate at no supplies, for the build time alone (the user, 2026-12-15;
+- `ThreatIncConfig.reliefRetask()` :1254 - RELIEF GOES WHERE THE SWARM IS (2026-10-23, the user, the Hegemony relief idling over Volturn while Sindria burned):
+- `ThreatIncConfig.reliefQuietDays()` :1256 - HOME WHEN THE SYSTEM IS QUIET (2026-10-24, the user):
+- `ThreatIncConfig.guardDays()` :1258 - Days a guard task force holds a colony's orbit.
+- `ThreatIncConfig.guardTermDays(int tier)` :1260 - The fronts' Days lever (2026-10-31):
+- `ThreatIncConfig.guardOwnDays()` :1264 - Days a task force guarding one of the player's own colonies stays;
+- `ThreatIncConfig.supportEnabled()` :1266 - Whether Support sorties (holding a besieged world's orbit and suppressing it) are offered and flown.
+- `ThreatIncConfig.supportDays()` :1268 - Days a Support task force holds a besieged world's orbit.
+- `ThreatIncConfig.defendEnabled()` :1270 - Whether Defend sorties (holding a world's orbit, bombarding only while the faction's front there cannot hold) are offered and flown.
+- `ThreatIncConfig.defendDays()` :1272 - Days a Defend task force holds a world's orbit.
+- `ThreatIncConfig.landingDefendEnabled()` :1274 - Whether an expedition fleet that has landed or reinforced a front stays over it on Defend (and one with nothing left to land joins it).
+- `ThreatIncConfig.strikeGuardWhole()` :1276 - Whether an unspawned strike leaves its share of its fleets over each landing, all of them over the last (off:
+- `ThreatIncConfig.defendMinStrength()` :1278 - A landing's Defend stands down once the batteries have ground the fleet below this fraction of its strength.
+- `ThreatIncConfig.fabricateEnabled()` :1280 - Whether a Defend fleet with nothing left to bombard breaks up its own hulls into troops for its front (docs/ground-war.md "Fabricating troops from the fleet").
+- `ThreatIncConfig.fabricateDefendEnabled()` :1286 - Whether a swarm Defend fleet over its own failing front breaks up hulls into troops (fabricateEnabled must be on too).
+- `ThreatIncConfig.fabricateTroopsPerFP()` :1288 - Troops landed per fleet point of hulls broken up:
+- `ThreatIncConfig.fabricateHoldMargin()` :1290 - How far past the hold line fabrication aims, so the front does not oscillate on the boundary.
+- `ThreatIncConfig.fabricateSupplyDays()` :1292 - Days of armaments a batch of fabricated troops brings down with it.
+- `ThreatIncConfig.orbitFleetsHunt()` :1293
+- `ThreatIncConfig.orbitContestFraction()` :1295 - Defenders at a world hold its orbit against a faction while their points are at least this fraction of that faction's warships there;
+- `ThreatIncConfig.returnRefundMult()` :1297 - Fraction of the fuel and supplies drawn at launch refunded when a fleet returns home at full strength.
+- `ThreatIncConfig.returnHullShare()` :1299 - Share of an NPC fleet's supplies draw that paid for its hulls:
+- `ThreatIncConfig.hullPool()` :1304 - One hull economy from vanilla's figures, every side (ThreatHulls;
+- `ThreatIncConfig.hullPoolMult()` :1306 - Multiplies every market's standing hulls (1 = vanilla's patrol figure).
+- `ThreatIncConfig.hullAidKeepFraction()` :1308 - The share of its built navy's free hulls a faction keeps when an ally is short of hulls (ThreatHulls.spareUnits).
+- `ThreatIncConfig.hullCreditsPerFP()` :1310 - Credits a fleet point of ship hulls is worth to the player's aid contracts and standing;
+- `ThreatIncConfig.aidCreditsPerMarine()` :1312 - Credits a marine counts for in aid standing, sent or received;
+- `ThreatIncConfig.aidEnabled()` :1314 - Whether the player can send aid from their colonies and the capacity ledger applies.
+- `ThreatIncConfig.aidBaseFP()` :1316 - Fleet points a player colony can have at sea at 100% fleet size.
+- `ThreatIncConfig.aidRebuildDays()` :1318 - Days before a lost fleet's points return to its colony.
+- `ThreatIncConfig.aidGuardMinFP()` :1320 - Smallest task force a player colony will send.
+- `ThreatIncConfig.aidMinRelation()` :1322 - Relationship (-1..1) below which a faction refuses the player's aid;
+- `ThreatIncConfig.aidRepPerCredits()` :1324 - Credits of delivered goods, at the receiving market's price, per point of standing.
+- `ThreatIncConfig.aidRepMaxPerDelivery()` :1326 - Most standing points one delivery earns.
+- `ThreatIncConfig.aidRepCurve()` :1328 - The power a delivery's value in rate units is raised to for its standing (ThreatAid.pointsFor):
+- `ThreatIncConfig.aidRepGuardArrived()` :1330 - The least standing a guard earns arriving on station (its fleet points as ship hulls when worth more, ThreatAid.standingFor).
+- `ThreatIncConfig.aidRepGuardCompleted()` :1332 - Standing points for a guard serving its full term.
+- `ThreatIncConfig.aidRepFrontTotal()` :1334 - Standing points split among every faction in a hive's strike reach for a task force at its door.
+- `ThreatIncConfig.landingBombardRepMult()` :1336 - Scales the standing a day of the player's bombardment of a Threat landing on another faction's world earns with it (ThreatincAidCMD.bombardStanding:
+- `ThreatIncConfig.aidRequestsEnabled()` :1338 - REQUEST AID (2026-10-23, docs/war-effort-rework.md 3):
+- `ThreatIncConfig.aidRequestMinSpare()` :1340 - The least a colony must spare of a good to answer the player's request with it (ThreatAidRequests.donors;
+- `ThreatIncConfig.aidRequestCheckDays()` :1342 - Days between one faction's looks at a request for aid (2026-10-29 evening:
+- `ThreatIncConfig.aidRequestBesetWeight()` :1344 - How hard a faction's besetness (the share of its worlds under a Threat army, blockade or strike) gates its answer:
+- `ThreatIncConfig.aidRequestBesetDelay()` :1346 - How a faction's besetness stretches the days between its looks at a call (2026-10-31):
+- `ThreatIncConfig.aidAskTier()` :1348 - THE SECTOR'S ASKS OF THE PLAYER (2026-10-31 evening):
+- `ThreatIncConfig.aidAskGraceDays()` :1350 - Days an NPC world's ask is the player's alone before other factions may answer it (ThreatAidRequests.sectorMayAnswer).
+- `ThreatIncConfig.aidAnswerShownDays()` :1352 - Days an answered ask stays on the faction's tab after the answer lands (ThreatAidRequests.tickAsks).
+- `ThreatIncConfig.aidAskPriceMin()` :1354 - Price multipliers of asking at Min / Med / Max, on the giving rate (aidRepPerCredits, aidRepGuardArrived).
+- `ThreatIncConfig.aidAskPriceMed()` :1355
+- `ThreatIncConfig.aidAskPriceMax()` :1356
+- `ThreatIncConfig.aidExpeditionNoteDays()` :1358 - Days a postponed siege's provisions need stands on the ledger (ThreatNeeds.notePostponed).
+- `ThreatIncConfig.aidRepWeightCritical()` :1360 - Standing weights for giving, by purpose (ThreatNeeds.weight):
+- `ThreatIncConfig.aidRepWeightUrgent()` :1361
+- `ThreatIncConfig.aidRepWeightRoutine()` :1362
+- `ThreatIncConfig.aidRepWeightSurplus()` :1363
+- `ThreatIncConfig.defendRequestRatio()` :1365 - A defence is requested when the strike's strength exceeds the defenders' times this.
+- `ThreatIncConfig.missionAidShortageDays()` :1367 - Days a vanilla deficit must stand before a colony's depot need goes on the ledger (ThreatAidRequests.shortageStanding).
+- `ThreatIncConfig.allyAidEnabled()` :1369 - Whether allied mobilised factions guard and resupply each other's colonies.
+- `ThreatIncConfig.allyAidChance()` :1371 - Chance per tick per need that a fully willing ally sends aid;
+- `ThreatIncConfig.coalitionRelief()` :1373 - Whether a faction and its partners relieve an invaded world together when none is enough alone (ThreatCoalition.jointRelief).
+- `ThreatIncConfig.reliefOneBody()` :1375 - ONE BODY OR NONE (2026-10-20):
+- `ThreatIncConfig.siegeStockMonths()` :1377 - A SIEGE IS PAID FROM THE STOCK (2026-10-21):
+- `ThreatIncConfig.coalitionHullCap()` :1379 - Hull cap once a faction in joint relief (2026-10-20, ThreatCoalition.capHulls);
+- `ThreatIncConfig.reliefCoalitionNoBase()` :1381 - A:
+- `ThreatIncConfig.allyAidJointRelief()` :1383 - B:
+- `ThreatIncConfig.alarmEnabled()` :1388 - Master switch for grudge, alarm and retaliation.
+- `ThreatIncConfig.alarmPerStratum()` :1390 - Grudge points a faction earns per stratum its front takes.
+- `ThreatIncConfig.alarmPerEradication()` :1392 - Grudge points per hive eradicated.
+- `ThreatIncConfig.alarmPerRaid()` :1394 - Grudge points per successful raid or tactical pass on a hive world.
+- `ThreatIncConfig.alarmDecayPer30()` :1396 - Fraction of every grudge that fades per 30 days.
+- `ThreatIncConfig.alarmTargetMult()` :1398 - Strike-target weight bonus per point of a faction's grudge (0.2 = grudge 10 is x3).
+- `ThreatIncConfig.retaliationEnabled()` :1400 - Whether a ground victory draws an immediate strike at the winner.
+- `ThreatIncConfig.coalitionEnabled()` :1405 - Whether a mobilised faction's siege calls other mobilised factions to intercept at the door.
+- `ThreatIncConfig.coalitionCallDays()` :1407 - Days a coalition call stays open.
+- `ThreatIncConfig.coalitionSupportChance()` :1409 - Chance per tick that an eligible ally answers a call with an Intercept task force.
+- `ThreatIncConfig.outpostsEnabled()` :1414 - Whether outposts can be built on purged worlds.
+- `ThreatIncConfig.outpostTier()` :1416 - Station tier:
+- `ThreatIncConfig.outpostCredits()` :1418 - Credits the player pays for an outpost.
+- `ThreatIncConfig.outpostSupplies()` :1420 - Supplies an NPC faction's base pays for an outpost.
+- `ThreatIncConfig.outpostFuel()` :1422 - Fuel an NPC faction's base pays for an outpost.
+- `ThreatIncConfig.frontlinesEnabled()` :1426
+- `ThreatIncConfig.frontlinePlanDays()` :1427
+- `ThreatIncConfig.frontlineLinkLY()` :1428
+- `ThreatIncConfig.frontlineReachLY()` :1429
+- `ThreatIncConfig.frontlineKeepLY()` :1430
+- `ThreatIncConfig.frontlineGrowDays()` :1431
+- `ThreatIncConfig.frontlineStarveDays()` :1432
+- `ThreatIncConfig.frontlineAbandonDays()` :1433
+- `ThreatIncConfig.frontlineRearGraceDays()` :1434
+- `ThreatIncConfig.pathTithes()` :1435
+- `ThreatIncConfig.pathTitheSuppliesPerSize()` :1436
+- `ThreatIncConfig.pathTitheFuelPerSize()` :1437
+- `ThreatIncConfig.pathTitheMarinesPerSize()` :1438
+- `ThreatIncConfig.pathTitheSleeperFraction()` :1439
+- `ThreatIncConfig.pathMilitiaMult()` :1440
+- `ThreatIncConfig.pathZealotMarines()` :1441
+- `ThreatIncConfig.frontlineRelayAccess()` :1442
+- `ThreatIncConfig.frontlineStrikeWeight()` :1443
+- `ThreatIncConfig.frontlineReliefEnabled()` :1444
+- `ThreatIncConfig.strikeDetection()` :1445
+- `ThreatIncConfig.strikeDetectLY()` :1446
+- `ThreatIncConfig.permaHostile()` :1451 - Pin the Threat faction to vengeful with every other faction (perma-hostile to all).
+- `ThreatIncConfig.bombardNoAtrocity()` :1453 - Waive the vanilla saturation-bombardment atrocity reputation penalty when the bombed colony is a Threat colony.
+- `ThreatIncConfig.debugMode()` :1457
+- `ThreatIncConfig.debugLogging()` :1458
+- `ThreatIncConfig.debugForceStart()` :1459
+- `ThreatIncConfig.debugFastClock()` :1460
+- `ThreatIncConfig.debugGrantSensorMods()` :1461
+- `ThreatIncConfig.debugPlayerIgnored()` :1462
+- `ThreatIncConfig.debugSimDump()` :1463
+- `ThreatIncConfig.debugReset()` :1464
+- `ThreatIncConfig.debugInstantWar()` :1467
+- `ThreatIncConfig.debugInstantWarSystemsMin()` :1468
+- `ThreatIncConfig.debugInstantWarSystemsMax()` :1469
+- `ThreatIncConfig.debugInstantWarCoreMin()` :1470
+- `ThreatIncConfig.debugInstantWarCoreMax()` :1471
+- `ThreatIncConfig.debugInstantWarLinkLY()` :1472
+- `ThreatIncConfig.debugInstantWarCoreLY()` :1473
+- `ThreatIncConfig.debugInstantWarHomeSize()` :1474
+- `ThreatIncConfig.debugHiveFloorSize()` :1475
+- `ThreatIncConfig.debugReclaimedSwarm()` :1476
+- `ThreatIncConfig.debugReclaimedSwarmFP()` :1477
+- `ThreatIncConfig.debugReclaimedSeedFP()` :1478
+- `ThreatIncConfig.debugInstantWarColonySize()` :1479
+- `ThreatIncConfig.log(String msg)` :1481
+- `ThreatIncConfig.logQuiet(String key, String msg)` :1495 - A line a poll repeats:
+- `ThreatIncConfig.logOnChange(String key, String state, String msg)` :1513 - A line a poll repeats, logged only when state changes - a verdict, not the figures behind it - and no more than once in ten days:
+- `ThreatIncConfig.forgetQuiet()` :1523 - Called on load:
 
 ## ThreatIncData (526 lines)
 - `ThreatIncData.list(String key)` :74
@@ -4122,7 +4123,7 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatObjectives.what(String industry)` :231
 - `ThreatObjectives.n(float v)` :235
 
-## ThreatOccupation (1919 lines)
+## ThreatOccupation (1932 lines)
 - `ThreatOccupation.aliasPlugins(com.thoughtworks.xstream.XStream x)` :98 - XStream:
 - `ThreatOccupation.ensurePlugins(MarketAPI market, List<String> claims)` :114 - The alias's fallback:
 - `ThreatOccupation.registerPlugins()` :144 - At application load:
@@ -4258,14 +4259,15 @@ section banners inside a class. Grep a word of the behaviour ("landing", "bounty
 - `ThreatOccupation.relandTroops(MarketAPI market)` :1578 - The fewest troops a swarm that left the ground whole lands again with:
 - `ThreatOccupation.canReland(CampaignFleetAPI fleet, MarketAPI market)` :1583 - Whether a swarm that left the ground whole can land again:
 - `ThreatOccupation.relandBlock(CampaignFleetAPI fleet, MarketAPI market)` :1588 - Why the swarm cannot land again (#canReland), null when it can.
-- `ThreatOccupation.riseLog(MarketAPI market, String key, String what)` :1602 - The rise's own log line, "Rise:
-- `ThreatOccupation.reland(CampaignFleetAPI fleet, MarketAPI market)` :1613 - Lands the swarm again:
-- `ThreatOccupation.budLast(GroundFront front, MarketAPI market)` :1654 - The landing dies under the bombs (ThreatGroundFronts.landingBombardedOut):
-- `ThreatOccupation.contesting(CampaignFleetAPI fleet, MarketAPI market)` :1660 - Whether the fleet is a swarm an occupation raised with hostile ships still over its world:
-- `ThreatOccupation.shift(GroundFront front, MarketAPI market, float elapsedDays)` :1683 - The swarm shifts its strata between the ground and the orbit over time (the user, 2026-10-27:
-- `ThreatOccupation.absorb(GroundFront front, MarketAPI market, float fp)` :1800 - The smallest swarm over the world gives up to fp of its hulls to the pool, smallest first, the whole fleet when it is down to the bite or one ship (the shape of ThreatBudding.absorbHulls);
-- `ThreatOccupation.standDown(GroundFront front, MarketAPI market)` :1848 - A quiet orbit with a full pool (the user, 2026-10-27 23:00):
-- `ThreatOccupation.bud(GroundFront front, MarketAPI market, float against, boolean whole)` :1880 - The strata risen become a swarm over the world, whole:
+- `ThreatOccupation.keptEnough(CampaignFleetAPI fleet)` :1607 - Whether the swarm still has occupationRelandKept of the fleet points it rose with:
+- `ThreatOccupation.riseLog(MarketAPI market, String key, String what)` :1614 - The rise's own log line, "Rise:
+- `ThreatOccupation.reland(CampaignFleetAPI fleet, MarketAPI market)` :1625 - Lands the swarm again:
+- `ThreatOccupation.budLast(GroundFront front, MarketAPI market)` :1667 - The landing dies under the bombs (ThreatGroundFronts.landingBombardedOut):
+- `ThreatOccupation.contesting(CampaignFleetAPI fleet, MarketAPI market)` :1673 - Whether the fleet is a swarm an occupation raised with hostile ships still over its world:
+- `ThreatOccupation.shift(GroundFront front, MarketAPI market, float elapsedDays)` :1696 - The swarm shifts its strata between the ground and the orbit over time (the user, 2026-10-27:
+- `ThreatOccupation.absorb(GroundFront front, MarketAPI market, float fp)` :1813 - The smallest swarm over the world gives up to fp of its hulls to the pool, smallest first, the whole fleet when it is down to the bite or one ship (the shape of ThreatBudding.absorbHulls);
+- `ThreatOccupation.standDown(GroundFront front, MarketAPI market)` :1861 - A quiet orbit with a full pool (the user, 2026-10-27 23:00):
+- `ThreatOccupation.bud(GroundFront front, MarketAPI market, float against, boolean whole)` :1893 - The strata risen become a swarm over the world, whole:
 
 ## ThreatOffensive (1281 lines)
 - `ThreatOffensive.startDay()` :126 - The campaign's start (the last launch), or NaN for none - never -1:
