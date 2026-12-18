@@ -412,7 +412,10 @@ on the ground-front poll (it was monthly):
   `planRelief` then sends what the swarm there asks. While it holds the orbit nothing comes down: the swarm's
   landings, its guard's bombardment (`supportSlice`) and its break-up (`fabricateTroops`) all refuse a contested
   orbit, as they always did, and the marine convoys get through. Before, relief left after `guardDays` (90).
-- **Gone to ground (the user, 2026-12-16).** A Threat landing on a human world hides from losses it cannot take, from
+- **Under bombardment a landing rises (the user, 2026-12-18; compiled, not run).** It raises a swarm against the ships
+  over it within `occupationFireRiseDays` (1), twice their points, or every troop it has when the rest could not hold the ground
+  (`ThreatGroundFronts.underFire`, `ThreatOccupation.shift`; `occupation.md` 6). Replaces going to ground, below, now off.
+- **Gone to ground (the user, 2026-12-16; OFF since 2026-12-18).** A Threat landing on a human world hides from losses it cannot take, from
   orbit or the ground alike; no other side can. `tickGround` runs first in `tickFront`. Down it goes when standing it
   loses `groundLossShare` (0.05) of its troops a day or more, it would not take the last district before dying, and it
   outlasts itself standing: the sooner of its last troop and being thrown off, the world taken to push either way.

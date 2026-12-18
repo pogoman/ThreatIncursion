@@ -452,6 +452,7 @@ public class ThreatincMarketCMD extends MarketCMD {
 		if (!options.hasOption(ThreatincAidCMD.OPTION_BOMBARD)) {
 			options.addOption(ThreatincAidCMD.BOMBARD_LABEL, ThreatincAidCMD.OPTION_BOMBARD);
 		}
+		ThreatincAidCMD.gateBombard(options, market);
 	}
 
 	/**

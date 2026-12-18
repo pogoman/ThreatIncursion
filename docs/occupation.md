@@ -309,6 +309,12 @@ the claims stay ("so you are saying remove the infestation of individual industr
   Rising", a garrison swarm on Defend over the world as before). The force gone before it
   spawns, the rising goes back to the pool; short of enough, the swarm stays in the ground
   ("cannot match N FP over it" in the log). No more 60-FP drips to be annihilated.
+- **Up under fire (2026-12-18, the user; compiled, not run).** Bombarded (`ThreatGroundFronts.underFire`: a fleet firing,
+  or the player's dock bombardment within 2 days, the Threat not holding the space), the swarm rises over
+  `occupationFireRiseDays` (1) rather than at the flow, as one swarm of at least
+  `occupationBudFP`, and leaves the rest on the ground only if the rest can hold it (`groundWant`). If not, every troop
+  goes up and the front ends; the swarm lands again (`reland`) after `defendLingerDays` with the orbit won, if it still
+  has the hulls to hold the ground (`relandTroops`), and flies to the nearest hive otherwise. It stays up while hostile ships are over the world, its landing standing or not (`contesting`). Merely standing over it still meets "only if enough".
 - **Back.** The orbit quiet for `defendLingerDays` (10): the swarms above are absorbed into
   the pool at the flow (`absorb`: the smallest first, a hull at a time, the fleet whole when
   down to the bite). The ground quiet (every district held, both gaps 0): troops beyond the
@@ -739,7 +745,7 @@ Not checked in game: how long vanilla keeps a beaten station disrupted against h
 the swarm ever gets its claim in), a claimed station's card, a station claimed while upgrading, the release of a
 part-eaten station (`releaseClaim` puts it under vanilla's build, which keeps it out of the fight until rebuilt).
 
-## 13. A LANDING GONE TO GROUND EATS NOTHING (2026-12-16, the user; run in hw375b/c)
+## 13. A LANDING GONE TO GROUND EATS NOTHING (2026-12-16, the user; run in hw375b/c; going to ground is OFF since 2026-12-18, section 6 "Up under fire")
 
 The user: "they should start rebuilding as the swarm are essentially dormant". While `GroundFront.grounded`
 (`ground-war-orbit-control.md`, "Gone to ground") `ThreatOccupation.tick` releases every claim (`releaseAll`, as section 7

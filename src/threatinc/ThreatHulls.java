@@ -57,6 +57,8 @@ public class ThreatHulls {
 	public static final String KEY_BUILT = "threatinc_hullBuilt";
 	/** Persistent: marketId -> fleet points of hulls that came home to it from another of the player's colonies (+) or left it so (-). */
 	public static final String KEY_MOVED = "threatinc_hullMoved";
+	/** Persistent: the market id of the player's hull port, so it moves only by {@link #keepPlayerPort}. */
+	public static final String KEY_PLAYER_PORT = "threatinc_hullPlayerPort";
 
 	/** Mean combat points of vanilla's patrol weights (MilitaryBase.getPatrolCombatFP: 15-25, 30-45, 50-75). */
 	public static final float LIGHT_FP = 20f, MEDIUM_FP = 37.5f, HEAVY_FP = 62.5f;
@@ -294,6 +296,82 @@ public class ThreatHulls {
 	 */
 	public static MarketAPI hullPort(String factionId) {
 		if (factionId == null || !enabled()) return null;
+		MarketAPI picked = pickPort(factionId);
+		if (Factions.PLAYER.equals(factionId)) return keepPlayerPort(picked);
+		return picked;
+	}
+
+	/** Whether the market has a Heavy Industry or Orbital Works at all - working, disrupted, upgrading or building. */
+	public static boolean hasYard(MarketAPI market) {
+		return market != null && (market.hasIndustry(Industries.HEAVYINDUSTRY) || market.hasIndustry(Industries.ORBITALWORKS));
+	}
+
+	/**
+	 * The player's hull port holds still (the user, 2026-12-18: Pelesius's only yard was upgrading - an upgrading
+	 * industry produces nothing - so {@link #pickPort} skipped the idle yard and fell back to the largest colony, and the whole built
+	 * navy jumped to Agiel's Hulls cell while Pelesius kept the debt of the fleets it had sent out). The port stays
+	 * while the player owns it and it has a yard in any state ({@link #hasYard}); it moves only to a working yard
+	 * making more while its own works too, or when it is lost. A move between two colonies the player still owns
+	 * leaves every colony's hulls where they are ({@link #rebasePort}): only what the yards build from then on lands at
+	 * the new port. A save from before the stored port is repaired once ({@link #repairPort}).
+	 */
+	protected static MarketAPI keepPlayerPort(MarketAPI picked) {
+		Map<String, Object> data = Global.getSector().getPersistentData();
+		Object stored = data.get(KEY_PLAYER_PORT);
+		MarketAPI old = stored instanceof String ? Global.getSector().getEconomy().getMarket((String) stored) : null;
+		if (old != null && !old.isPlayerOwned()) old = null;
+		MarketAPI port = picked;
+		if (old != null && hasYard(old)) {
+			boolean better = picked != null && picked != old && shipUnits(old) > 0f && shipUnits(picked) > shipUnits(old);
+			if (!better) port = old;
+		} else if (port != null && !hasYard(port)) {
+			// no port to keep: a yard idle by a disruption still outranks a colony with none
+			for (MarketAPI m : marketsOf(Factions.PLAYER)) {
+				if (m.getStarSystem() == null || m.getPrimaryEntity() == null || !hasYard(m)) continue;
+				if (!hasYard(port) || m.getSize() > port.getSize()) port = m;
+			}
+		}
+		if (port == null) return null;
+		if (!(stored instanceof String)) {
+			data.put(KEY_PLAYER_PORT, port.getId());
+			repairPort(port);
+		} else if (!port.getId().equals(stored)) {
+			data.put(KEY_PLAYER_PORT, port.getId());
+			if (old != null) rebasePort(old, port);
+			else ThreatIncConfig.log("Hulls: the player's hull port is now " + port.getName() + " (the last one was lost)");
+		}
+		return port;
+	}
+
+	/** The built navy stays at the old port when the port moves: its share keeps it as moved hulls, the new port's share does not gain it. */
+	protected static void rebasePort(MarketAPI from, MarketAPI to) {
+		float b = built(Factions.PLAYER);
+		Map<String, Float> moved = movedMap();
+		moved.put(from.getId(), moved(from) + b);
+		moved.put(to.getId(), moved(to) - b);
+		ThreatIncConfig.log("Hulls: the player's hull port moves from " + from.getName() + " to " + to.getName()
+				+ "; the built navy (" + (int) b + " FP) stays at " + from.getName());
+	}
+
+	/**
+	 * Once, on a save from before the stored port: a player colony other than the port with hulls owed (moved below 0)
+	 * owes them from a time it was the port and the built navy was in its share - the port wandered off it and took the
+	 * navy along (Pelesius -2,405 and Agiel's -3,500 sent from that navy, 2026-12-18). The debt goes back to the port.
+	 */
+	protected static void repairPort(MarketAPI port) {
+		Map<String, Float> moved = movedMap();
+		for (MarketAPI m : marketsOf(Factions.PLAYER)) {
+			if (m == port) continue;
+			float owed = moved(m);
+			if (owed >= 0f) continue;
+			moved.put(m.getId(), 0f);
+			moved.put(port.getId(), moved(port) + owed);
+			ThreatIncConfig.log("Hulls: " + m.getName() + "'s " + (int) -owed + " FP owed goes back to the hull port " + port.getName());
+		}
+	}
+
+	/** The faction's hull port by its yards and patrols as they are now - what {@link #hullPort} returns for an NPC faction. */
+	protected static MarketAPI pickPort(String factionId) {
 		MarketAPI best = null;
 		float most = 0f;
 		for (MarketAPI m : marketsOf(factionId)) {

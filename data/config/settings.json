@@ -577,6 +577,9 @@
 	# to 0.5"): 7.5 a day there
 	"threatinc_occupationRateMult": 0.5,
 	"threatinc_occupationBudFP": 60,
+	# UNDER BOMBARDMENT (the user, 2026-12-18: "they obvious bud and meet the ships in space"): the landing raises
+	# its swarm in this many days instead of at the strata flow, and every troop when what stayed could not hold the ground ("if that means losing districts so be it")
+	"threatinc_occupationFireRiseDays": 1,
 	# CONSUMPTION (the user, 2026-10-28, docs/occupation.md 7): a claimed industry is CONSUMED over its vanilla
 	# build time x occupationConsumeMult - as many at once as districts held, the oldest claims first, the
 	# military structures last (occupationConsumeMilitary) - and removed from the world. THE LUMP (the user, 12:50):
@@ -879,12 +882,13 @@
 	# flip wiping the push progress): a stance the doctrine chose holds this many days before it
 	# looks again, a landing's and the defenders' alike; 0 = every tick
 	"threatinc_doctrineDwellDays": 10,
-	# GONE TO GROUND (the user, 2026-12-16: "this can be a generalised response to attrition rates being too
+	# OFF since 2026-12-18 (the user: a landing under bombardment rises to meet the ships instead,
+	# occupationFireRiseDays). GONE TO GROUND (the user, 2026-12-16: "this can be a generalised response to attrition rates being too
 	# high that only the threat can do"): a Threat landing on a human world losing groundLossShare of its troops
 	# a day or more, from orbit and the ground together, goes to ground when it lasts longer there than standing.
 	# Down there it has no force - it neither pushes nor holds, the world's push meets nothing - and takes
 	# groundLossMult of every loss; it eats nothing and what it was eating rebuilds; it stays until groundDwellDays on end were quiet
-	"threatinc_groundEnabled": true,
+	"threatinc_groundEnabled": false,
 	"threatinc_groundLossMult": 0.1,
 	"threatinc_groundLossShare": 0.05,
 	"threatinc_groundDwellDays": 3,

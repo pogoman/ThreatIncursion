@@ -167,6 +167,15 @@ spent every supply it made holding a garrison it could not use and the humans wo
     later losing patrols, or the hull port moving) reads 0; `ownFreeFP`'s cap at the faction's
     free keeps the rows from paying out hulls that do not exist. Staging is only ever an explicit
     Fleet order to a colony.
+  - **the player's hull port holds still (2026-12-18).** `ThreatHulls.hullPort` for the player goes through
+    `keepPlayerPort`, the port kept in persistent `threatinc_hullPlayerPort`. It stays while the player owns it
+    and it has a yard in any state (`hasYard`: disrupted, upgrading, building). It moves only to a working yard
+    making more while its own works too, or when it is lost. A move between two colonies the player still owns
+    leaves the built navy in the old port's share (`rebasePort`), so no cell gains or loses hulls; only later
+    production lands at the new port. The trigger was Pelesius's only yard and its Patrol HQ upgrading (an
+    upgrading industry produces nothing) after a Threat landing had disrupted them; `pickPort` fell back to the largest colony (Agiel), and the built 3,574 jumped there while
+    Pelesius kept -2,405 owed: a 2,000-hull transfer landed and the cell stayed at "-". `repairPort` folds a
+    non-port colony's negative `moved` into the port once, on the first call in a save without the stored port.
 
 ## 4. What it shows
 

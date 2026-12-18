@@ -62,7 +62,7 @@ public class ThreatincAidCMD extends BaseCommandPlugin {
 	/** Vanilla's military options (MarketCMD's marketConsiderHostile row) and their Go back. */
 	public static final String VANILLA_MILITARY = "marketConsiderHostile";
 	public static final String VANILLA_GO_BACK = "mktGoBack";
-	public static final String BOMBARD_LABEL = "Bombard the Threat landing";
+	public static final String BOMBARD_LABEL = "Prepare to bombard the Threat landing"; // vanilla's wording: Prepare opens the figures, Launch flies it (the user, 2026-12-18)
 
 	@Override
 	public boolean execute(String ruleId, InteractionDialogAPI dialog, List<Misc.Token> params,
@@ -105,6 +105,7 @@ public class ThreatincAidCMD extends BaseCommandPlugin {
 			// Nexerelin's military options (NexPostShowDefenses, the last step of its build): added last, below its Go back
 			if (!ThreatGroundFronts.landingBombardable(market) || dialog.getOptionPanel().hasOption(OPTION_BOMBARD)) return false;
 			dialog.getOptionPanel().addOption(BOMBARD_LABEL, OPTION_BOMBARD);
+			gateBombard(dialog.getOptionPanel(), market);
 			return true;
 		}
 		if ("deliver".equals(command) && params.size() > 2) {
@@ -401,6 +402,15 @@ public class ThreatincAidCMD extends BaseCommandPlugin {
 		return null;
 	}
 
+	/** Greys Bombard the Threat landing in a military menu while no day can be flown, with why ({@link #bombardBlocked}; the user, 2026-12-18: just after a bombardment the menu offered another). Last, after every option is added. */
+	protected static void gateBombard(OptionPanelAPI options, MarketAPI market) {
+		if (options == null || !options.hasOption(OPTION_BOMBARD)) return;
+		String why = bombardBlocked(market, Global.getSector().getPlayerFleet());
+		if (why == null) return;
+		options.setEnabled(OPTION_BOMBARD, false);
+		options.setTooltip(OPTION_BOMBARD, why);
+	}
+
 	/** The player's own colony's military options: the landing's troops, Bombard, and vanilla's Go back to the dock. */
 	protected void military(InteractionDialogAPI dialog, MarketAPI market) {
 		OptionPanelAPI options = dialog.getOptionPanel();
@@ -413,10 +423,7 @@ public class ThreatincAidCMD extends BaseCommandPlugin {
 		options.addOption(BOMBARD_LABEL, OPTION_BOMBARD);
 		options.addOption("Go back", VANILLA_GO_BACK);
 		// shape first, state last (CLAUDE.md)
-		if (!ThreatGroundFronts.landingBombardable(market)) {
-			options.setEnabled(OPTION_BOMBARD, false);
-			options.setTooltip(OPTION_BOMBARD, "No Threat landing stands here.");
-		}
+		gateBombard(options, market);
 		options.setShortcut(VANILLA_GO_BACK, org.lwjgl.input.Keyboard.KEY_ESCAPE, false, false, false, true);
 	}
 

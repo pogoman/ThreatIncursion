@@ -2856,7 +2856,13 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 	 */
 	public static boolean reliefDone(CampaignFleetAPI fleet, String marketId) {
 		MarketAPI market = marketId != null ? Global.getSector().getEconomy().getMarket(marketId) : null;
-		if (market == null || !isThreatOwned(getFront(marketId))) return true;
+		// a landing that rose whole to fight for the orbit is still the relief's fight (2026-12-18)
+		if (market == null) return true;
+		if (!isThreatOwned(getFront(marketId))) {
+			if (!ThreatOccupation.risenOver(market)) return true;
+			if (fleet != null && fleet.getFaction() != null) ThreatOccupation.riseLog(market, "relief-" + fleet.getFaction().getId(), fleet.getFaction().getId()
+					+ "'s relief of " + (int) fleet.getFleetPoints() + " FP stays for the risen swarm");
+		}
 		if (fleet == null || fleet.getFaction() == null) return true;
 		if (ThreatReturns.orderHealth(fleet) >= ThreatIncConfig.defendMinStrength()) return false;
 		float ratio = ThreatIncConfig.siegeBreakOffRatio();
@@ -3058,6 +3064,17 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 		return fp;
 	}
 
+	/** Market memory, expires: the player's fleet bombarded the Threat landing here ({@link #bombardLanding}; once a day at most). */
+	public static final String PLAYER_FIRE_KEY = "$threatinc_landingFire";
+	/** How long the player's bombardment counts as fire, days. */
+	protected static final float PLAYER_FIRE_DAYS = 2f;
+
+	/** Whether the Threat landing on the world is being bombarded: a fleet there fires on it ({@link #fireOverFP}) or the player's did within PLAYER_FIRE_DAYS, the Threat not holding the space. What makes it rise to meet the ships (ThreatOccupation.shift). */
+	public static boolean underFire(MarketAPI market) {
+		if (market == null || threatHoldsSpace(market)) return false;
+		return market.getMemoryWithoutUpdate().getBoolean(PLAYER_FIRE_KEY) || fireOverFP(market) > 0f;
+	}
+
 	/**
 	 * Whether a Threat landing on a human world is better gone to ground, {@code extraLoss} troops a day
 	 * of fire expected on top of the fleets' over it (the player's, {@link #underPlayerFire}). Standing it
@@ -3202,6 +3219,7 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 				.line("The surface is clear.")
 				.send();
 		ThreatIncConfig.log("Front at " + market.getName() + " (threat) destroyed by " + by);
+		ThreatOccupation.budLast(front, market);
 		remove(front.marketId);
 		reapply(front.marketId);
 		return true;
@@ -3236,6 +3254,7 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 		float loss = Math.min(Math.max(0f, troops), landingBombardTroops(market, fp));
 		if (loss <= 0f) return 0f;
 		GroundFront front = getFront(market.getId());
+		market.getMemoryWithoutUpdate().set(PLAYER_FIRE_KEY, true, PLAYER_FIRE_DAYS);
 		if (underPlayerFire(market, fp)) goToGround(front, market, "under the player's " + (int) fp + " FP");
 		ThreatMarineXP.frontLose(front, loss);
 		ThreatIncConfig.log("Player over " + market.getName() + ": " + (int) fp + " FP bombard the Threat army - "
@@ -5141,6 +5160,8 @@ protected static void takeStratum(GroundFront front, MarketAPI market) {
 		if (!Factions.THREAT.equals(factionId) || market == null) return false;
 		GroundFront front = getFront(market.getId());
 		if (front == null || !factionId.equals(ownerOf(front))) return false;
+		// risen against the ships over the world: not back down while they are there (2026-12-18)
+		if (ThreatOccupation.contesting(fleet, market)) return false;
 		// past the hold line, to where it repels the counter-attack (counterGap, 2026-10-09)
 		if (frontCanHold(front, market) && counterGap(front, market) <= 0f) return false;
 		return orbitDoneFor(market, fleet, factionId);

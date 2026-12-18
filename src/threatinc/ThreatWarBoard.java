@@ -2846,7 +2846,7 @@ public class ThreatWarBoard {
 	/** Comma-joins non-blank strings. */
 	/**
 	 * " Needs 520 troops to push." - the count that side needs for the next tier its
-	 * way (losing: hold, the line standing; standing: push, gaining past the band;
+	 * way (losing: "to stop losing ground", the line standing, "on Push" added while it holds; standing: push, gaining past the band;
 	 * gaining: overrun), solved by ThreatGroundFronts.troopsFor at the stances as
 	 * they stand except that pushing or overrunning means that side attacks.
 	 * Empty once overrunning or when no number reaches it.
@@ -2874,7 +2874,12 @@ public class ThreatWarBoard {
 		if (!forLanding) target = -target;
 		float need = ThreatGroundFronts.troopsFor(f, m, forLanding, target, lp, wp);
 		if (need < 0f) return "";
-		if ("hold".equals(tier)) return " Needs " + n(need) + " " + unit + " pushing to hold.";
+		if ("hold".equals(tier)) {
+			// "pushing to hold" read as an oxymoron (the user, Hadria 2026-12-18): say what the number buys, and name the
+			// stance only while that side is not already on it
+			boolean onPush = forLanding ? pushing : worldPushes;
+			return " Needs " + n(need) + " " + unit + (onPush ? "" : " on Push") + " to stop losing ground.";
+		}
 		return " Needs " + n(need) + " " + unit + " to " + tier + ".";
 	}
 

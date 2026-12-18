@@ -490,6 +490,8 @@ public class ThreatIncConfig {
 	public static float occupationRateMult() { return f("threatinc_occupationRateMult"); }
 	/** The least swarm an occupied world's pool buds against a force over it; 0 never buds. */
 	public static float occupationBudFP()     { return f("threatinc_occupationBudFP"); }
+	/** Days a Threat landing under bombardment takes to raise its swarm against the ships (ThreatOccupation.shift). */
+	public static float occupationFireRiseDays() { return f("threatinc_occupationFireRiseDays"); }
 	/** CONSUMPTION (the user, 2026-10-28, docs/occupation.md 7): a claimed industry is consumed over its build time x occupationConsumeMult and removed; a world with nothing left is left. */
 	public static boolean occupationConsume() { return b("threatinc_occupationConsume", true); }
 	public static float occupationConsumeMult() { return f("threatinc_occupationConsumeMult"); }
@@ -678,8 +680,8 @@ public class ThreatIncConfig {
 	public static float frontGrindBand()      { return f("threatinc_frontGrindBand"); }
 	/** THE DWELL (2026-10-29): days a stance NPC / swarm doctrine chose holds before the doctrine looks again (a landing's and the defenders' alike); 0 = every tick. */
 	public static float doctrineDwellDays()   { return f("threatinc_doctrineDwellDays"); }
-	/** GONE TO GROUND (2026-12-16, the user): whether a Threat landing on a human world hides from losses it cannot take (ThreatGroundFronts.tickGround). */
-	public static boolean groundEnabled()     { return b("threatinc_groundEnabled", true); }
+	/** GONE TO GROUND (2026-12-16, the user): whether a Threat landing on a human world hides from losses it cannot take (ThreatGroundFronts.tickGround). Off since 2026-12-18: it rises against the ships instead (ThreatOccupation.shift). */
+	public static boolean groundEnabled()     { return b("threatinc_groundEnabled", false); }
 	/** The share of its losses a landing gone to ground takes, from orbit and on the ground. */
 	public static float groundLossMult()      { return f("threatinc_groundLossMult"); }
 	/** The share of its troops a day a landing must be losing standing before it weighs going to ground (half of it keeps one down there). */

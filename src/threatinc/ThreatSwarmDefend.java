@@ -46,6 +46,8 @@ public class ThreatSwarmDefend {
 		public long since;
 		/** Fleet points on arrival: the station ends when the batteries have ground it below defendMinStrength of this. */
 		public float fp0;
+		/** Days on end with nothing hostile over the world, of a swarm that left the ground whole: it lands again at defendLingerDays. */
+		public float quietDays;
 	}
 
 	@SuppressWarnings("unchecked")
@@ -136,6 +138,8 @@ public class ThreatSwarmDefend {
 		for (Entry e : new ArrayList<Entry>(all)) {
 			if (e.fleet == null || !e.fleet.isAlive() || e.fleet.isExpired()) {
 				all.remove(e);
+				if (risen(e)) ThreatOccupation.riseLog(Global.getSector().getEconomy().getMarket(e.marketId), null, "its swarm is gone: "
+						+ (int) e.fp0 + " FP at the start, " + stood(e) + " d up" + (e.quietDays > 0f ? ", the orbit won " + (int) e.quietDays + " d before" : ""));
 				continue;
 			}
 			MarketAPI market = Global.getSector().getEconomy().getMarket(e.marketId);
@@ -151,6 +155,23 @@ public class ThreatSwarmDefend {
 					&& !ThreatGroundFronts.defendCommitted(e.fleet, e.factionId, e.marketId)) {
 				done = true;
 			}
+			// a swarm a bombed landing raised fights on for the orbit with no landing under it, and lands again once it is won (2026-12-18)
+			boolean noFront = done && market != null && market.getPrimaryEntity() != null
+					&& ThreatGroundFronts.getFront(e.marketId) == null && !e.factionId.equals(market.getFactionId());
+			boolean contesting = noFront && ThreatOccupation.contesting(e.fleet, market);
+			if (contesting || (noFront && ThreatOccupation.canReland(e.fleet, market))) {
+				if (!contesting && e.quietDays <= 0f) ThreatOccupation.riseLog(market, null, "orbit won: " + (int) e.fleet.getFleetPoints() + " of "
+						+ (int) e.fp0 + " FP left after " + stood(e) + " d, to land again in " + (int) ThreatIncConfig.defendLingerDays() + " d");
+				e.quietDays = contesting ? 0f : e.quietDays + elapsedDays;
+				if (e.quietDays >= ThreatIncConfig.defendLingerDays() + 5f) ThreatOccupation.riseLog(market, "stuck", "STUCK: " + (int) e.quietDays + " quiet days and not down");
+				if (e.quietDays >= ThreatIncConfig.defendLingerDays() && ThreatOccupation.reland(e.fleet, market)) {
+					e.quietDays = 0f;
+					e.fp0 = e.fleet.getFleetPoints(); // the hulls landed are not losses: it stands over them, not worn out (Orthrus, hw394b)
+				}
+				holdOrbit(e.fleet, market, "defending the orbit of " + market.getName());
+				ThreatFleetOrders.fightOrbit(e.fleet, true);
+				continue;
+			}
 			if (done) {
 				all.remove(e);
 				// the world is the swarm's now: its conquerors hold it
@@ -158,6 +179,8 @@ public class ThreatSwarmDefend {
 				if (Factions.THREAT.equals(e.factionId)
 						&& (market == null || Factions.THREAT.equals(market.getFactionId()))
 						&& ThreatColonyManager.digInAtConquest(e.fleet)) continue;
+				if (risen(e)) ThreatOccupation.riseLog(market, null, "its swarm goes home: " + (int) e.fleet.getFleetPoints() + " of " + (int) e.fp0
+						+ " FP left after " + stood(e) + " d; no landing: " + ThreatOccupation.relandBlock(e.fleet, market));
 				sendHome(e);
 				continue;
 			}
@@ -184,6 +207,16 @@ public class ThreatSwarmDefend {
 		}
 	}
 
+	/** Whether the entry's fleet is a swarm raised off a landing (ThreatOccupation.BUD_KEY). */
+	protected static boolean risen(Entry e) {
+		return e.fleet != null && e.fleet.getMemoryWithoutUpdate().getBoolean(ThreatOccupation.BUD_KEY);
+	}
+
+	/** Days the entry's fleet has stood over its world. */
+	protected static int stood(Entry e) {
+		return (int) Global.getSector().getClock().getElapsedDaysSince(e.since);
+	}
+
 	/**
 	 * The front is gone: the swarm's fleet goes back to its staging colony and
 	 * despawns there, a faction's on the tracked leg. Both settle (2026-09-29:
@@ -201,6 +234,11 @@ public class ThreatSwarmDefend {
 			String home = e.homeMarketId != null ? e.homeMarketId : ThreatReturns.homeOf(fleet);
 			ThreatReturns.sendHome(fleet, e.factionId, home);
 			return;
+		}
+		if (!ThreatColonyManager.ledgerBound(fleet) && fleet.getMemoryWithoutUpdate().getBoolean(ThreatOccupation.BUD_KEY)) {
+			// raised off a landing, on no ledger: to the nearest hive's bank, as one stood down is (ThreatOccupation.standDown)
+			String bound = ThreatColonyManager.bindStrayToNearest(fleet);
+			if (bound != null && e.homeMarketId == null) e.homeMarketId = bound;
 		}
 		if (!ThreatColonyManager.ledgerBound(fleet)) {
 			// a strike from before the ledger: nothing was drawn for it, nothing is owed back

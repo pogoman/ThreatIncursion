@@ -48,6 +48,9 @@ public class ThreatFragmentOverlay extends BaseHullMod {
 			if (LOADED.add(path)) Global.getSettings().loadTexture(path);
 			SpriteAPI sprite = Global.getSettings().getSprite(path);
 			if (sprite == null || sprite.getTextureId() == 0) return false;
+			// a loaded sprite pivots on its middle; the hull pivots on its .ship "center" (the Onslaught 52 px lower)
+			SpriteAPI old = ship.getSpriteAPI();
+			if (old != null) sprite.setCenter(old.getCenterX(), old.getCenterY());
 			ship.setSprite(sprite);
 			return true;
 		} catch (Exception e) {
