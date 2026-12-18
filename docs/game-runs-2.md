@@ -3338,3 +3338,24 @@ cloned, 62 days, 0 exceptions, 114 of 123 strikes and 48 of 58 task forces prune
 **The two fixes run (hw392, 2026-12-17 08:08-08:40, jar 07:55:04, seeds e and d from the day-642 snapshots of hw376e / hw376d, 2,300 days, 0 exceptions):** the war plants were built before the war (a plant a month from w646) and nothing was hauled to a front before one existed; neither swarm ran short of fuel. Seed e lost all the same: opened w891 with 58 hives (w1,095 with 73 without the fixes), 0 hives from w2,400. Seed d opened w1,040, 216 hives at w2,900 (257 without). The harness died at 08:19 on a Ctrl+C of unknown origin; the games ran on, were stopped by process id at their last day and the settings restored by hand, so the last snapshots are hw392ed1591 and hw392dd1300 and no dumps were digested. Figures in `facts.md`, the 2026-12-17 DECISION entry.
 
 **The 100,000 bar on a new sector (hw393f, 2026-12-17 08:59-09:45, jar 07:55:04 + `strikeStagedOpenFP` 100000, seed f `save_AutumnChase_5191021596082440855`, normal, from day 0, 3,800 days, snapshots every ~300 days, 0 mod exceptions):** opened w972 with 66 hives; 97 hives at +300, 98 at +600, 120 at +900, 134 at +1,500, 220 at w3,802. Saves 10 MB at day 0, 19 MB at w3,211, 18 MB at w3,529. The founders' low was 17 of 105 hives at +540. Human worlds 50 at the start and the end. The pristine save is kept.
+
+## s121 - 2026-12-18 21:34-22:18: general seed test, a bombed landing rises (hw394b from day 0 to w1,277, jar 21:34:40; hw395b from hw394b's w1,053 to w3,812, jar 21:43:42 = 0.9.7)
+
+The user: "can we do general seed test now and make sure we log these parts specifically". Seed b, one game, snapshots every ~300 days, read with
+`tools/test-harness/reads/check-rise.sh`. hw394b was stopped at w1,277: 1 of 6 orbit winners landed again (a strike's overrun bar) and that one stood down
+at once (worn against its size before the landing). Both fixed and resumed from w1,053. hw395b: 2,754 days in 1,945 s, 0 exceptions.
+
+- **The rise works.** 154 rises under bombardment (125 all go up, 29 leave a garrison); 253 swarms up, 108 of them the whole landing, mean 729 FP, 70 of the 108
+  smaller than the ships over them. At most 17 troops left behind by a whole rise, never all up unbombed, no swarm that could not be built. The 2 STUCK lines: Eventide landed on the same poll, Ilm a day later.
+- **After the rise:** 27 land again (21 bombed up again, 3 destroyed, 2 ate the world and left), 52 go home short of hulls, 29 are destroyed. 36 of the 52 had under
+  half their hulls left. Of the 16 with more, 10 had enough counting the flagship, which a landing spares (Chicomoztoc class: 1,280 of 1,280 FP, 3,400 troops without it, 6,082 needed).
+- **Against hw375b (same seed, going to ground on; w1,060 to the end).** Not the rise alone: the opening bar, the hopeless garrisons' hold and the 12-17 build are between them.
+
+| | hw375b | hw395b |
+|---|---|---|
+| strikes | 192 | 109 |
+| landings | 214 | 162 |
+| lifted off, the world eaten | 139 | 43 |
+| industries eaten | 571 | 200 |
+| hives eradicated | 32 | 151 |
+| hives at w1,500 / 2,500 / 3,500 / end | 119 / 223 / 318 / 388 | 147 / 185 / 279 / 305 |
